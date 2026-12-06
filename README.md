@@ -9,20 +9,21 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 | Bereich | Was es macht |
 |---|---|
 | **Lebenskugel** | Statt Herzen eine große Kugel links neben der Hotbar, mit Lebenspunkten als Zahl. Herzen, Hunger, Rüstung, Luft und Erfahrungsleiste werden vom Pack ausgeblendet. Rechts: Stufe (★) und Kristalle. |
-| **Feste Slots** | 1 Nahkampfwaffe · 2 Bogen/Armbrust · 3–5 Artefakte · 6 Heiltrank · 9 Ausrüstungsmenü. Das Inventar ist gesperrt, Pfeile sind unendlich. |
+| **Feste Slots** | 1 Nahkampfwaffe · 2 Bogen/Armbrust · 3–5 Artefakte · 6 Heiltrank · 7 Trankgürtel · 9 Ausrüstungsmenü. Das Inventar ist gesperrt, Pfeile sind unendlich. |
 | **Heiltrank** | Rechtsklick heilt 45 %, danach 25 s Abklingzeit (wird auf dem Item angezeigt). |
 | **Artefakte** | Heilkreis, Flammenwelle, Erdstoß, Windschritt, Pfeilhagel, Giftnebel, Donnerruf, Wolfsruf. Jedes hat eine eigene Abklingzeit. |
 | **Ausrüstung** | 15 Waffen und Rüstungen mit *Stärke* und Seltenheit (gewöhnlich, selten, einzigartig). |
 | **Verzauberungen** | 13 eigene Verzauberungen (Schärfe, Lebensraub, Mehrfachschuss, Vitalität …), jeweils Stufe I–III. Bezahlt wird mit Verzauberungspunkten aus Stufenaufstiegen. Beim Zerlegen bekommt man alle Punkte zurück. |
 | **Währung** | Virtuelle *Kristalle*. Monster lassen sie fallen, man sammelt sie im Vorbeilaufen ein. Der Kontostand steht im HUD. |
 | **Händler** | Schmiedin (Waffen, Bögen, Rüstung), Runenhändler (Artefakte), Verzauberin, Kartentisch (Missionen). Jeder Händler hat 3 Angebote, eine Glückskiste und „Angebote erneuern“. Mit jedem Kauf steigen die Preise. |
+| **Trank-Händler** | Kräuterbrauer Fennick verkauft 5 Tränke gegen Kristalle: Glutsud (+30 % Schaden, 20 s), Windtinktur (+35 % Tempo, 20 s), Steinhaut-Elixier (30 % weniger Schaden, 15 s), Moostrunk (heilt 40 % über 10 s) und Uhrwerk-Phiole (alle Artefakte sofort bereit). Gekaufte Tränke liegen im Trankgürtel (Slot 7, bis zu 5 pro Sorte): Rechtsklick trinkt, Schleichen + Rechtsklick wechselt die Sorte. Gemeinsame Abklingzeit 3 s, der Heiltrank bleibt davon unberührt. Alles in `shops.yml` einstellbar. |
 | **Missionen** | Wellen mit Monstern, eine Bosswelle, 3 gemeinsame Leben für die Gruppe (statt zu sterben, wird man zurückgesetzt). Drei Schwierigkeitsgrade, Belohnung in Kristallen, Erfahrung und Items. Spieler im Umkreis von 10 Blöcken kommen automatisch mit. |
 | **Bosse & Spezialgegner** | 3 eigene Bosse mit mehreren Phasen und 6 Elite-Gegner, gebaut aus Block-Displays (keine eigenen Texturen nötig). Gefährliche Angriffe werden vorher am Boden angezeigt. Details siehe unten. |
 | **Datensicherheit** | Das normale Inventar wird beim Betreten gesichert und beim Verlassen wiederhergestellt, auch nach einem Absturz oder Logout. |
 
 ## Installation
 
-1. `dist/DungeonCrawler-1.0.1.jar` in den Ordner `plugins/` des Servers legen.
+1. `dist/DungeonCrawler-1.1.0.jar` in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Port für das Resource Pack freigeben:** Das Plugin liefert das Pack selbst über Port **8163** aus. Dieser Port muss von außen erreichbar sein (Firewall, Router, beim Hoster einen Zusatzport anfragen).
    - Kann man keinen Port freigeben: `plugins/DungeonCrawler/pack.zip` irgendwo hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -39,6 +40,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 /dc shop setzen runenhaendler
 /dc shop setzen verzauberer
 /dc shop setzen kartentisch
+/dc shop setzen trankhaendler
    … zum Missionsgebiet gehen …
 /dc mission start-setzen verfallene-mine
 /dc mission spawn-hinzu verfallene-mine     (optional, mehrmals; sonst Kreis um den Start)
@@ -93,7 +95,7 @@ Ausprobieren ohne Mission: `/dc gegner spawnen kryos`, wegräumen mit `/dc gegne
 | `config.yml` | Welten, Pack-Server, Lebenspunkte (Standard 100), Schaden, Drops, Stufen, Schwierigkeitsgrade |
 | `items.yml` | Waffen, Rüstungen, Artefakte (Werte, Seltenheit) und Startausrüstung |
 | `artifacts.yml` | Abklingzeit und Werte jedes Artefakts |
-| `shops.yml` | Händler (Name, Beruf, Sortiment, Preise) |
+| `shops.yml` | Händler (Name, Beruf, Sortiment, Preise) und Tränke des Trank-Händlers |
 | `missions.yml` | Missionen, Wellen, Bosse, Belohnungen. Bestehende Dateien werden beim Update einmalig auf die neuen Bosse umgestellt (`format: 2`), eigene Missionen bleiben unverändert. |
 | `mobs.yml` | Werte der Bosse und Spezialgegner |
 
@@ -138,4 +140,5 @@ mvn package
 
 ## Änderungen
 
+- **1.1.0:** Neuer Trank-Händler (Villager „Kräuterbrauer Fennick“, `/dc shop setzen trankhaendler`) mit 5 kaufbaren Tränken und Trankgürtel in Slot 7. Eine vorhandene `shops.yml` bekommt Händler und Tränke beim Start automatisch ergänzt, Kommentare und eigene Werte bleiben.
 - **1.0.1:** Der Schlackenkoloss ist nur noch etwa 2 Blöcke hoch (Modell auf halbe Größe, Trefferbox `scale: 1.0`). Eine vorhandene `mobs.yml` mit dem alten Standardwert `scale: 2.1` wird beim Start automatisch umgestellt, eigene Werte bleiben. Angriffe und Reichweiten sind unverändert.

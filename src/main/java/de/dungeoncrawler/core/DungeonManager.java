@@ -53,7 +53,7 @@ import java.util.UUID;
  * verwaltet feste Slots, Lebenspunkte, Stufen und Kristalle.
  */
 public final class DungeonManager implements Listener {
-    public static final int SLOT_MELEE = 0, SLOT_RANGED = 1, SLOT_ART = 2, SLOT_POTION = 5, SLOT_MENU = 8, SLOT_ARROWS = 9;
+    public static final int SLOT_MELEE = 0, SLOT_RANGED = 1, SLOT_ART = 2, SLOT_POTION = 5, SLOT_TONIC = 6, SLOT_MENU = 8, SLOT_ARROWS = 9;
 
     private final DungeonCrawler plugin;
     private final Set<UUID> active = new HashSet<>();
@@ -165,6 +165,7 @@ public final class DungeonManager implements Listener {
         boolean wasActive = active.remove(p.getUniqueId());
         plugin.missions().onLeave(p);
         plugin.abilities().cleanup(p);
+        plugin.tonics().cleanup(p);
         if (!wasActive && !prof.inDungeon) return;
 
         removeModifier(p, Attribute.MAX_HEALTH, Keys.MOD_HEALTH);
@@ -225,6 +226,7 @@ public final class DungeonManager implements Listener {
         inv.setItem(SLOT_RANGED, rebuild(prof.ranged));
         for (int i = 0; i < Profile.ARTIFACT_SLOTS; i++) inv.setItem(SLOT_ART + i, rebuild(prof.artifacts[i]));
         inv.setItem(SLOT_POTION, potionItem());
+        plugin.tonics().refreshSlot(p);
         inv.setItem(SLOT_MENU, menuItem());
         inv.setItem(SLOT_ARROWS, new ItemStack(Material.ARROW, 64));
         inv.setChestplate(rebuild(prof.armor));
@@ -354,6 +356,7 @@ public final class DungeonManager implements Listener {
         Player p = e.getPlayer();
         plugin.missions().onLeave(p);
         plugin.abilities().cleanup(p);
+        plugin.tonics().cleanup(p);
         active.remove(p.getUniqueId());
         building.remove(p.getUniqueId());
         // inDungeon bleibt gesetzt: beim nächsten Login wird der Zustand korrekt wiederhergestellt

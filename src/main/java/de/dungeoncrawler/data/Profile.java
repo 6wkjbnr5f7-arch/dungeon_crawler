@@ -28,6 +28,9 @@ public final class Profile {
     public final ItemStack[] artifacts = new ItemStack[ARTIFACT_SLOTS];
     public final List<ItemStack> stash = new ArrayList<>();
     public final Map<String, List<ItemStack>> offers = new HashMap<>();
+    /** Gekaufte Tränke: Trank-ID -> Anzahl. */
+    public final Map<String, Integer> tonics = new HashMap<>();
+    public String selectedTonic;
 
     // Vanilla-Zustand, der beim Betreten der Dungeon-Welt gesichert wird
     public boolean inDungeon;
@@ -57,6 +60,8 @@ public final class Profile {
         y.set("points", points);
         y.set("difficulty", difficulty);
         y.set("purchases", purchases);
+        y.set("tonics", tonics.isEmpty() ? null : tonics);
+        y.set("selected-tonic", selectedTonic);
         y.set("gear.melee", Serial.item(melee));
         y.set("gear.ranged", Serial.item(ranged));
         y.set("gear.armor", Serial.item(armor));
@@ -85,6 +90,9 @@ public final class Profile {
         difficulty = y.getString("difficulty", "normal");
         ConfigurationSection p = y.getConfigurationSection("purchases");
         if (p != null) for (String k : p.getKeys(false)) purchases.put(k, p.getInt(k));
+        ConfigurationSection t = y.getConfigurationSection("tonics");
+        if (t != null) for (String k : t.getKeys(false)) if (t.getInt(k) > 0) tonics.put(k, t.getInt(k));
+        selectedTonic = y.getString("selected-tonic");
         melee = Serial.item(y.getString("gear.melee"));
         ranged = Serial.item(y.getString("gear.ranged"));
         armor = Serial.item(y.getString("gear.armor"));

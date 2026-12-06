@@ -8,6 +8,7 @@ import de.dungeoncrawler.gear.GearType;
 import de.dungeoncrawler.gear.ItemDef;
 import de.dungeoncrawler.gui.EnchantMenu;
 import de.dungeoncrawler.gui.MissionMenu;
+import de.dungeoncrawler.gui.PotionMenu;
 import de.dungeoncrawler.gui.ShopMenu;
 import de.dungeoncrawler.hud.Glyphs;
 import de.dungeoncrawler.util.Text;
@@ -135,6 +136,7 @@ public final class ShopManager implements Listener {
             case GEAR -> new ShopMenu(plugin, p, def).open();
             case ENCHANT -> new EnchantMenu(plugin, p, def).open();
             case MISSIONS -> new MissionMenu(plugin, p, def.theme(), def.title()).open();
+            case POTIONS -> new PotionMenu(plugin, p, def).open();
         }
     }
 

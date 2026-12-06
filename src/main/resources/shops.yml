@@ -1,11 +1,18 @@
 # ============================================================
 #  Händler. Setzen mit:  /dc shop setzen <typ>
 #  kind:   GEAR (verkauft Ausrüstung) | ENCHANT (Verzauberer) | MISSIONS (Missionstisch)
+#          POTIONS (Trank-Händler, verkauft die Tränke aus 'tonics' weiter unten)
 #  pool:   Welche Item-Typen angeboten werden (MELEE, RANGED, ARMOR, ARTIFACT)
 #  base-price: Grundpreis in Kristallen (RARE x1.8, UNIQUE x3)
 #  price-increase: Preisaufschlag pro bisherigem Kauf (0.1 = +10 %)
 # ============================================================
 shops:
+  trankhaendler:
+    kind: POTIONS
+    name: '<#e07cff>Kräuterbrauer Fennick'
+    title: 'Tränke'
+    theme: shop
+    profession: CLERIC
   schmiedin:
     kind: GEAR
     name: '<gold>Schmiedin Hilde'
@@ -40,3 +47,52 @@ shops:
     title: 'Missionen'
     theme: missions
     profession: CARTOGRAPHER
+
+# ============================================================
+#  Tränke des Trank-Händlers (kind: POTIONS)
+#  Gekaufte Tränke kommen in den Trankgürtel (Hotbar-Slot 7).
+#  Rechtsklick trinkt, Schleichen + Rechtsklick wechselt den Trank.
+#  effect:   DAMAGE (mehr Schaden) | SPEED (Tempo) | DEFENSE (weniger erlittener Schaden)
+#            REGEN (heilt strength % Leben über seconds) | COOLDOWN (Artefakte sofort bereit)
+#  strength: Stärke in Prozent    seconds: Wirkdauer    price: Kristalle pro Stück
+#  color:    Farbe der Flasche (Hex)
+# ============================================================
+tonic-settings:
+  # gemeinsame Abklingzeit aller gekauften Tränke (Sekunden)
+  cooldown-seconds: 3
+  # so viele Tränke einer Sorte passen in den Gürtel
+  max-carry: 5
+tonics:
+  glutsud:
+    name: '<#ff7a3d>Glutsud'
+    effect: DAMAGE
+    strength: 30
+    seconds: 20
+    price: 35
+    color: '#ff6a2a'
+  windtinktur:
+    name: '<#9fe8ff>Windtinktur'
+    effect: SPEED
+    strength: 35
+    seconds: 20
+    price: 25
+    color: '#8fe3ff'
+  steinhaut:
+    name: '<#c8b89a>Steinhaut-Elixier'
+    effect: DEFENSE
+    strength: 30
+    seconds: 15
+    price: 35
+    color: '#a89a7c'
+  moostrunk:
+    name: '<#7cd46a>Moostrunk'
+    effect: REGEN
+    strength: 40
+    seconds: 10
+    price: 30
+    color: '#5fbf4a'
+  uhrwerkphiole:
+    name: '<#f2d36b>Uhrwerk-Phiole'
+    effect: COOLDOWN
+    price: 50
+    color: '#f2c84b'
