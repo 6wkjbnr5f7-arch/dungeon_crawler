@@ -1,11 +1,13 @@
 name: Release
 
-# Bei einem Tag wie "v1.1.1": Plugin bauen und ein GitHub-Release mit JAR und
-# Resource Pack anlegen. Das Pack im Release ist byte-genau das Pack im JAR, das
-# Plugin lädt es von dort (resource-pack.mode: github).
+# Legt ein GitHub-Release mit Plugin-JAR und Resource Pack an. Das Plugin lädt das Pack
+# von dort (resource-pack.mode: github).
+# Start: Actions → Release → "Run workflow" (Tag v<Version aus pom.xml> wird angelegt)
+# oder einen Tag wie "v1.1.1" pushen.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -20,12 +22,13 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - name: Version prüfen
+      - name: Version bestimmen
         run: |
           POM=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)
-          TAG="${GITHUB_REF_NAME#v}"
-          echo "pom=$POM tag=$TAG"
-          test "$POM" = "$TAG" || { echo "Tag passt nicht zur pom.xml-Version"; exit 1; }
+          echo "pom=$POM"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            test "$POM" = "${GITHUB_REF_NAME#v}" || { echo "Tag passt nicht zur pom.xml-Version"; exit 1; }
+          fi
           echo "VERSION=$POM" >> "$GITHUB_ENV"
       - name: Maven-Build
         run: mvn -B package
@@ -34,13 +37,16 @@ jobs:
           cp target/classes/pack.zip "DungeonCrawler-pack-${VERSION}.zip"
           unzip -p "target/DungeonCrawler-${VERSION}.jar" pack.zip | cmp - "DungeonCrawler-pack-${VERSION}.zip"
           sha1sum "DungeonCrawler-pack-${VERSION}.zip" | tee "DungeonCrawler-pack-${VERSION}.zip.sha1"
-      - name: Release anlegen
+      - name: Release anlegen oder aktualisieren
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            "target/DungeonCrawler-${VERSION}.jar" \
-            "DungeonCrawler-pack-${VERSION}.zip" \
-            "DungeonCrawler-pack-${VERSION}.zip.sha1" \
-            --title "DungeonCrawler ${VERSION}" \
-            --notes "Plugin-JAR und Resource Pack. Das Plugin lädt das Pack automatisch aus diesem Release (kein offener Port nötig)."
+          TAG="v${VERSION}"
+          FILES=("target/DungeonCrawler-${VERSION}.jar" "DungeonCrawler-pack-${VERSION}.zip" "DungeonCrawler-pack-${VERSION}.zip.sha1")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            gh release create "$TAG" "${FILES[@]}" --target "$GITHUB_SHA" \
+              --title "DungeonCrawler ${VERSION}" \
+              --notes "Plugin-JAR und Resource Pack. Das Plugin lädt das Pack automatisch aus diesem Release (kein offener Port nötig)."
+          fi

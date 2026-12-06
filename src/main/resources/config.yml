@@ -27,10 +27,11 @@ resource-pack:
   # GitHub-Repository mit den Releases (Besitzer/Name). Das Plugin lädt
   # https://github.com/<repo>/releases/download/v<Version>/DungeonCrawler-pack-<Version>.zip
   github-repo: '6wkjbnr5f7-arch/dungeon_crawler'
-  # Eigene, vollständige Direkt-URL zum Pack (überschreibt mode). Die Datei muss
-  # byte-genau plugins/DungeonCrawler/pack.zip entsprechen.
+  # Eigene, vollständige Direkt-URL zum Pack (überschreibt mode), z. B. eine Kopie von
+  # plugins/DungeonCrawler/pack.zip auf einem Webspace.
   url-override: ''
-  # Beim Start das externe Pack einmal laden und den SHA-1 prüfen (Warnung im Log bei Problemen).
+  # Beim Start das externe Pack einmal laden: Warnung im Log, wenn es fehlt, und Übernahme
+  # seines SHA-1, falls er vom eingebauten Pack abweicht (z. B. anderer Build derselben Version).
   verify: true
   # Nur für mode: builtin – Port des eingebauten Webservers.
   port: 8163
