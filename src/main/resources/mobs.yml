@@ -11,7 +11,7 @@
 # ============================================================
 mobs:
   # --- Bosse
-  schlackenkoloss: {name: 'Schlackenkoloss', health: 320, damage: 7, speed: 0.75, scale: 2.1}
+  schlackenkoloss: {name: 'Schlackenkoloss', health: 320, damage: 7, speed: 0.75, scale: 1.0}
   moorkoenigin: {name: 'Moorkönigin', health: 240, damage: 4, speed: 1.0, scale: 1.5}
   kryos: {name: 'Kryos, der Eisritter', health: 360, damage: 8, speed: 0.85, scale: 2.0}
   # --- Spezialgegner

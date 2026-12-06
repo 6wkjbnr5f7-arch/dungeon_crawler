@@ -26,12 +26,12 @@ import java.util.UUID;
 
 /**
  * Schlackenkoloss – ein Riese aus erkalteter Lava. Stampft, reißt glühende Risse in den Boden,
- * brütet Glutlinge aus und zerfällt beim Tod in zwei Schlackenbrocken.
+ * brütet Glutlinge aus und zerfällt beim Tod in zwei Schlackenbrocken. Etwa 2 Blöcke hoch.
  */
 public final class Schlackenkoloss extends MobType {
 
     public Schlackenkoloss(CustomMobs mobs) {
-        super(mobs, "schlackenkoloss", true, "Schlackenkoloss", 320, 7, 0.75, 2.1);
+        super(mobs, "schlackenkoloss", true, "Schlackenkoloss", 320, 7, 0.75, 1.0);
         info = "Boss: Erdstampfer, Schlackenriss, Glutbrut, Kernschmelze, zerfällt beim Tod";
     }
 
@@ -57,7 +57,8 @@ public final class Schlackenkoloss extends MobType {
                 .part("faust#l", Material.BLACKSTONE, 1.2f, 1.25f, 0, 0.8f, 0.6f, 0.8f, "armL", false)
                 .part("faust#r", Material.BLACKSTONE, -1.2f, 1.25f, 0, 0.8f, 0.6f, 0.8f, "armR", false)
                 .part("riss", Material.MAGMA_BLOCK, 0.3f, 2.0f, 0.51f, 0.15f, 0.7f, 0.04f, null, true)
-                .part("kiefer", Material.BLACKSTONE, 0, 3.12f, 0.2f, 0.8f, 0.15f, 0.6f);
+                .part("kiefer", Material.BLACKSTONE, 0, 3.12f, 0.2f, 0.8f, 0.15f, 0.6f)
+                .scale(0.5f); // Bauplan ist ~4 Blöcke hoch, der Koloss soll nur 2 Blöcke hoch sein
     }
 
     @Override
@@ -80,7 +81,7 @@ public final class Schlackenkoloss extends MobType {
         }
         if (am.age % 6 == 0) {
             l.getWorld().spawnParticle(am.phase >= 2 ? Particle.FLAME : Particle.SMOKE,
-                    l.clone().add(0, 2.6, 0), 2, 0.6, 0.8, 0.6, 0.01);
+                    l.clone().add(0, 1.3, 0), 2, 0.4, 0.4, 0.4, 0.01);
         }
         double hf = am.healthFraction();
         if (am.phase == 1 && hf < 0.5) {
@@ -229,7 +230,7 @@ public final class Schlackenkoloss extends MobType {
                     cancel();
                     return;
                 }
-                c.getWorld().spawnParticle(Particle.FLAME, c.clone().add(0, 2.5, 0), 12, 0.8, 0.8, 0.8, 0.05);
+                c.getWorld().spawnParticle(Particle.FLAME, c.clone().add(0, 1.25, 0), 12, 0.5, 0.5, 0.5, 0.05);
                 t += 5;
             }
         }.runTaskTimer(plugin(), 0L, 5L);
@@ -262,7 +263,7 @@ public final class Schlackenkoloss extends MobType {
     public void onDeath(ActiveMob am, EntityDeathEvent e) {
         Location l = am.entity.getLocation();
         sound(l, Sound.ENTITY_IRON_GOLEM_DEATH, 2f, 0.5f);
-        l.getWorld().spawnParticle(Particle.BLOCK, l.clone().add(0, 2, 0), 150, 1, 1.5, 1, 0,
+        l.getWorld().spawnParticle(Particle.BLOCK, l.clone().add(0, 1, 0), 150, 0.6, 0.8, 0.6, 0,
                 Material.BLACKSTONE.createBlockData());
         // Überraschung: der Koloss zerfällt in zwei Brocken
         for (int i = 0; i < 2; i++) {

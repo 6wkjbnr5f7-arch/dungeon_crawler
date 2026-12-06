@@ -22,7 +22,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 
 ## Installation
 
-1. `dist/DungeonCrawler-1.0.0.jar` in den Ordner `plugins/` des Servers legen.
+1. `dist/DungeonCrawler-1.0.1.jar` in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Port für das Resource Pack freigeben:** Das Plugin liefert das Pack selbst über Port **8163** aus. Dieser Port muss von außen erreichbar sein (Firewall, Router, beim Hoster einen Zusatzport anfragen).
    - Kann man keinen Port freigeben: `plugins/DungeonCrawler/pack.zip` irgendwo hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -69,7 +69,7 @@ Alle Modelle bestehen aus Block-Displays, die einem unsichtbaren Vanilla-Mob fol
 
 | Boss | Mission | Mechaniken |
 |---|---|---|
-| **Schlackenkoloss** | verfallene-mine | Riese aus Basalt und Magma. Stampfer (Kreis), Schlackenspalten (Linien, die aufbrechen), ruft Glutlinge. Unter 50 % glüht sein Kern und er wird schneller. Bei 25 % **Kernschmelze**: großer Kreis, 3 s Zeit zum Fliehen. *Überraschung:* Nach dem Tod zerfällt er in 2 Schlackenbrocken. |
+| **Schlackenkoloss** | verfallene-mine | Gedrungener Koloss aus Basalt und Magma, nur 2 Blöcke hoch. Stampfer (Kreis), Schlackenspalten (Linien, die aufbrechen), ruft Glutlinge. Unter 50 % glüht sein Kern und er wird schneller. Bei 25 % **Kernschmelze**: großer Kreis, 3 s Zeit zum Fliehen. *Überraschung:* Nach dem Tod zerfällt er in 2 Schlackenbrocken. |
 | **Moorkönigin** | sumpfwacht | Hexe mit schwebender Krone. Wurzeln unter den Spielern, Schlammwelle, Moorleichen aus dem Boden. Teleportiert sich und lässt **Spiegelbilder** zurück: 1 Treffer genügt, aber sie platzen zu Giftwolken. Phase 2: Giftregen und 5 Spiegelbilder. |
 | **Kryos, der Eisritter** | frostzitadelle | Eisritter mit Schwert. **Eisschild:** unverwundbar, solange seine 3 Frostwächter (Bogenschützen, Leuchteffekt) leben, Eisfäden zeigen die Verbindung. Schwerthieb (Kegel), Eisstacheln, Schneesturm (zieht heran), in Phase 2 Sprungangriff und erneutes Schild. *Überraschung:* Beim Tod ein Todesfrost-Ring. |
 
@@ -135,3 +135,7 @@ mvn package
 - Alle Modell-, Textur- und Schrift-Verweise im Pack sind gegen die 26.3-Client-JAR geprüft.
 - Bosse und Spezialgegner: mit einem Test-Bot auf dem Server geprüft. Alle 15 Typen spawnen, alle Boss-Fähigkeiten inklusive Phase 2 lösen ohne Fehler aus, Spezialgegner greifen an bzw. stehlen, und die Beschwörungen beim Tod funktionieren.
 - **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.
+
+## Änderungen
+
+- **1.0.1:** Der Schlackenkoloss ist nur noch etwa 2 Blöcke hoch (Modell auf halbe Größe, Trefferbox `scale: 1.0`). Eine vorhandene `mobs.yml` mit dem alten Standardwert `scale: 2.1` wird beim Start automatisch umgestellt, eigene Werte bleiben. Angriffe und Reichweiten sind unverändert.

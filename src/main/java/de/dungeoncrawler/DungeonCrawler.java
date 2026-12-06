@@ -48,6 +48,7 @@ public final class DungeonCrawler extends JavaPlugin {
         missions = new MissionManager(this);
         mobs = new CustomMobs(this);
         migrateMissions();
+        migrateMobs();
         loadConfigs();
         loadWorlds();
 
@@ -106,6 +107,33 @@ public final class DungeonCrawler extends JavaPlugin {
             } catch (Exception e) {
                 getLogger().warning("Welt '" + name + "' konnte nicht geladen werden: " + e.getMessage());
             }
+        }
+    }
+
+    /**
+     * mobs.yml älterer Versionen: Der Schlackenkoloss ist jetzt nur noch 2 Blöcke hoch. Steht in der Datei
+     * noch der alte Standardwert (scale: 2.1), wird er auf 1.0 gesetzt. Selbst gewählte Werte bleiben.
+     * Ersetzt nur die eine Zeile im Text, damit Kommentare und Formatierung erhalten bleiben.
+     */
+    private void migrateMobs() {
+        File f = new File(getDataFolder(), "mobs.yml");
+        if (!f.exists()) return;
+        try {
+            java.nio.file.Path path = f.toPath();
+            List<String> lines = java.nio.file.Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8);
+            boolean changed = false;
+            for (int i = 0; i < lines.size(); i++) {
+                String line = lines.get(i);
+                if (line.trim().startsWith("schlackenkoloss:") && line.matches(".*\\bscale:\\s*2\\.1\\b.*")) {
+                    lines.set(i, line.replaceFirst("\\bscale:\\s*2\\.1\\b", "scale: 1.0"));
+                    changed = true;
+                }
+            }
+            if (!changed) return;
+            java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
+            getLogger().info("mobs.yml: Schlackenkoloss auf die neue Größe (scale: 1.0) umgestellt.");
+        } catch (java.io.IOException e) {
+            getLogger().warning("mobs.yml konnte nicht aktualisiert werden: " + e.getMessage());
         }
     }
 
