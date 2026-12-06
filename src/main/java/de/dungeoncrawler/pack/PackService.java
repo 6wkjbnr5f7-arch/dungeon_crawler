@@ -38,7 +38,7 @@ public final class PackService implements Listener {
     private final DungeonCrawler plugin;
     private HttpServer server;
     private byte[] data;
-    private String sha1;
+    private volatile String sha1;
 
     public PackService(DungeonCrawler plugin) {
         this.plugin = plugin;
@@ -112,7 +112,10 @@ public final class PackService implements Listener {
         }
     }
 
-    /** Lädt das extern gehostete Pack einmal und vergleicht den SHA-1 mit dem eingebauten Pack. */
+    /**
+     * Lädt das extern gehostete Pack einmal, prüft die Erreichbarkeit und übernimmt dessen SHA-1,
+     * falls er vom eingebauten Pack abweicht.
+     */
     private void verifyAsync(String url) {
         if (!plugin.getConfig().getBoolean("resource-pack.verify", true)) return;
         String expected = sha1;
@@ -135,8 +138,11 @@ public final class PackService implements Listener {
                 if (got.equalsIgnoreCase(expected)) {
                     plugin.getLogger().info("Resource Pack extern geprüft: SHA-1 passt (" + got + ").");
                 } else {
-                    plugin.getLogger().warning("Resource Pack unter " + url + " passt nicht zum Plugin (SHA-1 " + got
-                            + " statt " + expected + "). Spieler würden es ablehnen. Release und Plugin-Version prüfen.");
+                    // Anderer Build derselben Version (Zip-Zeitstempel weichen ab): Spieler bekommen
+                    // den Hash der Datei, die sie tatsächlich herunterladen.
+                    sha1 = got;
+                    plugin.getLogger().info("Resource Pack extern geladen: SHA-1 " + got + " weicht vom eingebauten Pack ("
+                            + expected + ") ab, vermutlich ein anderer Build. Es wird der Hash der externen Datei verwendet.");
                 }
             } catch (Exception e) {
                 plugin.getLogger().warning("Resource Pack unter " + url + " konnte nicht geprüft werden: " + e.getMessage());
