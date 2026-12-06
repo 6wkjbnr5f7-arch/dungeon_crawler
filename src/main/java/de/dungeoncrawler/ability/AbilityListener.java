@@ -4,6 +4,7 @@ import de.dungeoncrawler.DungeonCrawler;
 import de.dungeoncrawler.gear.Gear;
 import de.dungeoncrawler.gear.GearType;
 import de.dungeoncrawler.gui.GearMenu;
+import de.dungeoncrawler.potion.TonicManager;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -16,7 +17,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
-/** Rechtsklick mit Heiltrank, Artefakt oder Ausrüstungs-Item. */
+/** Rechtsklick mit Heiltrank, Trankgürtel, Artefakt oder Ausrüstungs-Item. */
 public final class AbilityListener implements Listener {
     private final DungeonCrawler plugin;
 
@@ -35,6 +36,11 @@ public final class AbilityListener implements Listener {
         if (Gear.isSpecial(item, "potion")) {
             e.setCancelled(true);
             drinkPotion(p);
+            return;
+        }
+        if (Gear.isSpecial(item, TonicManager.SPECIAL)) {
+            e.setCancelled(true);
+            plugin.tonics().use(p);
             return;
         }
         if (Gear.isSpecial(item, "menu")) {

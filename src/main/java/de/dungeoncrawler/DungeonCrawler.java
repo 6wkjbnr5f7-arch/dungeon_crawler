@@ -12,10 +12,12 @@ import de.dungeoncrawler.gui.MenuListener;
 import de.dungeoncrawler.hud.HudTask;
 import de.dungeoncrawler.mission.MissionManager;
 import de.dungeoncrawler.pack.PackService;
+import de.dungeoncrawler.potion.TonicManager;
 import de.dungeoncrawler.shop.ShopManager;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -31,6 +33,7 @@ public final class DungeonCrawler extends JavaPlugin {
     private MissionManager missions;
     private Abilities abilities;
     private CustomMobs mobs;
+    private TonicManager tonics;
 
     @Override
     public void onEnable() {
@@ -45,10 +48,12 @@ public final class DungeonCrawler extends JavaPlugin {
         dungeon = new DungeonManager(this);
         abilities = new Abilities(this);
         shops = new ShopManager(this);
+        tonics = new TonicManager(this);
         missions = new MissionManager(this);
         mobs = new CustomMobs(this);
         migrateMissions();
         migrateMobs();
+        migrateShops();
         loadConfigs();
         loadWorlds();
 
@@ -66,6 +71,7 @@ public final class DungeonCrawler extends JavaPlugin {
                 event.registrar().register("dc", "Dungeon-Crawler-Befehle", List.of("dungeon"), new DcCommand(this)));
 
         pack.start();
+        tonics.start();
         new HudTask(this).runTaskTimer(this, 20L, 2L);
         getServer().getScheduler().runTaskTimer(this, profiles::saveDirty, 20L * 60, 20L * 60);
         getServer().getScheduler().runTaskTimer(this, missions::tick, 20L, 20L);
@@ -91,6 +97,7 @@ public final class DungeonCrawler extends JavaPlugin {
         catalog.load(yaml("items.yml"), yaml("artifacts.yml"), getLogger());
         dungeon.loadSettings();
         shops.load(yaml("shops.yml"));
+        tonics.load(yaml("shops.yml"));
         mobs.load(yaml("mobs.yml"));
         missions.load(yaml("missions.yml"));
     }
@@ -107,6 +114,55 @@ public final class DungeonCrawler extends JavaPlugin {
             } catch (Exception e) {
                 getLogger().warning("Welt '" + name + "' konnte nicht geladen werden: " + e.getMessage());
             }
+        }
+    }
+
+    /**
+     * shops.yml älterer Versionen: Trank-Händler und Tränke ergänzen, falls sie fehlen.
+     * Fügt nur Text ein (Händler direkt unter "shops:", Tränke am Ende), Kommentare und eigene Werte bleiben.
+     */
+    private void migrateShops() {
+        File f = new File(getDataFolder(), "shops.yml");
+        var res = getResource("shops.yml");
+        if (!f.exists() || res == null) return;
+        try {
+            java.nio.file.Path path = f.toPath();
+            List<String> lines = new java.util.ArrayList<>(java.nio.file.Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8));
+            List<String> def;
+            try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(res, java.nio.charset.StandardCharsets.UTF_8))) {
+                def = reader.lines().toList();
+            }
+            YamlConfiguration cur = YamlConfiguration.loadConfiguration(f);
+            boolean changed = false;
+            if (!cur.contains("tonics")) {
+                int start = -1;
+                for (int i = 0; i < def.size(); i++) if (def.get(i).startsWith("#  Tränke des Trank-Händlers")) start = i - 1;
+                if (start > 0) {
+                    lines.add("");
+                    lines.addAll(def.subList(start, def.size()));
+                    changed = true;
+                }
+            }
+            boolean hasPotionShop = false;
+            ConfigurationSection shopSec = cur.getConfigurationSection("shops");
+            if (shopSec != null) for (String k : shopSec.getKeys(false)) {
+                if ("POTIONS".equalsIgnoreCase(shopSec.getString(k + ".kind"))) hasPotionShop = true;
+            }
+            int shopsLine = lines.indexOf("shops:");
+            if (!hasPotionShop && !cur.contains("shops.trankhaendler") && shopsLine >= 0) {
+                int from = def.indexOf("  trankhaendler:");
+                int to = from + 1;
+                while (to < def.size() && def.get(to).startsWith("    ")) to++;
+                if (from >= 0) {
+                    lines.addAll(shopsLine + 1, def.subList(from, to));
+                    changed = true;
+                }
+            }
+            if (!changed) return;
+            java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
+            getLogger().info("shops.yml: Trank-Händler und Tränke ergänzt.");
+        } catch (java.io.IOException e) {
+            getLogger().warning("shops.yml konnte nicht aktualisiert werden: " + e.getMessage());
         }
     }
 
@@ -174,4 +230,5 @@ public final class DungeonCrawler extends JavaPlugin {
     public MissionManager missions() { return missions; }
     public Abilities abilities() { return abilities; }
     public CustomMobs mobs() { return mobs; }
+    public TonicManager tonics() { return tonics; }
 }

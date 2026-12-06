@@ -59,7 +59,8 @@ public final class CombatListener implements Listener {
         if (e instanceof EntityDamageByEntityEvent) return; // separat behandelt
         if (e.getCause() == EntityDamageEvent.DamageCause.VOID || e.getCause() == EntityDamageEvent.DamageCause.KILL) return;
         // Umgebungsschaden an die höheren Lebenspunkte anpassen
-        e.setDamage(e.getDamage() * cfg("combat.mob-damage-multiplier", 4.0) * (1 - dm.armorReduction(victim) * 0.5));
+        e.setDamage(e.getDamage() * cfg("combat.mob-damage-multiplier", 4.0) * (1 - dm.armorReduction(victim) * 0.5)
+                * plugin.tonics().defenseFactor(victim));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -80,7 +81,7 @@ public final class CombatListener implements Listener {
             }
             Entity source = damager instanceof Projectile pr && pr.getShooter() instanceof Entity sh ? sh : damager;
             double mult = cfg("combat.mob-damage-multiplier", 4.0) * Keys.dbl(source, Keys.DMG_MULT, 1.0);
-            double dmg = e.getDamage() * mult * (1 - dm.armorReduction(victim));
+            double dmg = e.getDamage() * mult * (1 - dm.armorReduction(victim)) * plugin.tonics().defenseFactor(victim);
             e.setDamage(dmg);
             int thorns = dm.enchantLevel(victim, GearType.ARMOR, Ench.DORNEN);
             if (thorns > 0 && source instanceof LivingEntity le && !(le instanceof Player)) {
@@ -96,8 +97,12 @@ public final class CombatListener implements Listener {
             e.setCancelled(true);
             return;
         }
-        if (Abilities.isAbilityDamage()) return; // Artefakt-Schaden ist schon berechnet
-        double playerMult = cfg("combat.player-damage-multiplier", 1.6);
+        // Trank-Wirkung "Schaden" gilt für Artefakte, Pfeile und Nahkampf
+        double playerMult = cfg("combat.player-damage-multiplier", 1.6) * plugin.tonics().damageFactor(attacker);
+        if (Abilities.isAbilityDamage()) { // Artefakt-Schaden ist schon berechnet
+            e.setDamage(e.getDamage() * plugin.tonics().damageFactor(attacker));
+            return;
+        }
 
         if (damager instanceof Projectile proj) {
             double m = Keys.dbl(proj, Keys.ARROW_MULT, 0);
@@ -128,7 +133,7 @@ public final class CombatListener implements Listener {
         if (thunder > 0 && ThreadLocalRandom.current().nextDouble() < thunder * Ench.DONNERSCHLAG.perLevel / 100.0) {
             Location l = target.getLocation();
             l.getWorld().strikeLightningEffect(l);
-            double dmg = g.damage() * 1.5 * playerMult;
+            double dmg = g.damage() * 1.5 * cfg("combat.player-damage-multiplier", 1.6); // Trank wirkt über Abilities.damage
             for (LivingEntity le : Abilities.enemiesNear(l, 3.0)) Abilities.damage(le, dmg, attacker);
         }
     }
