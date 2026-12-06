@@ -1,0 +1,42 @@
+# ============================================================
+#  Händler. Setzen mit:  /dc shop setzen <typ>
+#  kind:   GEAR (verkauft Ausrüstung) | ENCHANT (Verzauberer) | MISSIONS (Missionstisch)
+#  pool:   Welche Item-Typen angeboten werden (MELEE, RANGED, ARMOR, ARTIFACT)
+#  base-price: Grundpreis in Kristallen (RARE x1.8, UNIQUE x3)
+#  price-increase: Preisaufschlag pro bisherigem Kauf (0.1 = +10 %)
+# ============================================================
+shops:
+  schmiedin:
+    kind: GEAR
+    name: '<gold>Schmiedin Hilde'
+    title: 'Schmiede'
+    theme: shop
+    profession: WEAPONSMITH
+    pool: [MELEE, RANGED, ARMOR]
+    base-price: 40
+    mystery-price: 28
+    reroll-price: 10
+    price-increase: 0.1
+  runenhaendler:
+    kind: GEAR
+    name: '<light_purple>Runenhändler Okar'
+    title: 'Artefakte'
+    theme: artifacts
+    profession: CLERIC
+    pool: [ARTIFACT]
+    base-price: 55
+    mystery-price: 40
+    reroll-price: 12
+    price-increase: 0.1
+  verzauberer:
+    kind: ENCHANT
+    name: '<aqua>Verzauberin Mira'
+    title: 'Verzauberung'
+    theme: enchant
+    profession: LIBRARIAN
+  kartentisch:
+    kind: MISSIONS
+    name: '<green>Kartentisch'
+    title: 'Missionen'
+    theme: missions
+    profession: CARTOGRAPHER

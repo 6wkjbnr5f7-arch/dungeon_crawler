@@ -1,0 +1,134 @@
+package de.dungeoncrawler.pack;
+
+import com.sun.net.httpserver.HttpServer;
+import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.util.Text;
+import net.kyori.adventure.resource.ResourcePackInfo;
+import net.kyori.adventure.resource.ResourcePackRequest;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerResourcePackStatusEvent;
+
+import java.io.File;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+
+/**
+ * Liefert das im Plugin-JAR eingebettete Resource Pack über einen kleinen eingebauten
+ * Webserver aus und schickt es Spielern beim Betreten der Dungeon-Welt.
+ */
+public final class PackService implements Listener {
+    public static final UUID PACK_ID = UUID.nameUUIDFromBytes("dungeoncrawler-pack".getBytes(StandardCharsets.UTF_8));
+
+    private final DungeonCrawler plugin;
+    private HttpServer server;
+    private byte[] data;
+    private String sha1;
+
+    public PackService(DungeonCrawler plugin) {
+        this.plugin = plugin;
+    }
+
+    public void start() {
+        if (!plugin.getConfig().getBoolean("resource-pack.enabled", true)) return;
+        try {
+            File out = new File(plugin.getDataFolder(), "pack.zip");
+            try (InputStream in = plugin.getResource("pack.zip")) {
+                if (in == null) throw new IllegalStateException("pack.zip fehlt im Plugin-JAR");
+                data = in.readAllBytes();
+            }
+            Files.write(out.toPath(), data); // Kopie zum Anschauen / selbst Hosten
+            sha1 = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(data));
+
+            if (!plugin.getConfig().getString("resource-pack.url-override", "").isBlank()) {
+                plugin.getLogger().info("Resource Pack: externe URL wird verwendet.");
+                return;
+            }
+            int port = plugin.getConfig().getInt("resource-pack.port", 8163);
+            server = HttpServer.create(new InetSocketAddress(port), 0);
+            server.createContext("/", exchange -> {
+                try (exchange) {
+                    if (!exchange.getRequestURI().getPath().endsWith(".zip")) {
+                        exchange.sendResponseHeaders(404, -1);
+                        return;
+                    }
+                    exchange.getResponseHeaders().add("Content-Type", "application/zip");
+                    exchange.sendResponseHeaders(200, data.length);
+                    try (OutputStream os = exchange.getResponseBody()) {
+                        os.write(data);
+                    }
+                }
+            });
+            server.setExecutor(Executors.newFixedThreadPool(2, r -> {
+                Thread t = new Thread(r, "DungeonCrawler-Pack");
+                t.setDaemon(true);
+                return t;
+            }));
+            server.start();
+            plugin.getLogger().info("Resource Pack wird auf Port " + port + " ausgeliefert (SHA-1 " + sha1 + ").");
+        } catch (Exception e) {
+            plugin.getLogger().severe("Resource-Pack-Server konnte nicht starten: " + e.getMessage());
+        }
+    }
+
+    public void stop() {
+        if (server != null) server.stop(0);
+    }
+
+    public String url(Player p) {
+        String override = plugin.getConfig().getString("resource-pack.url-override", "");
+        if (!override.isBlank()) return override;
+        String host = plugin.getConfig().getString("resource-pack.public-host", "");
+        if (host.isBlank()) {
+            InetSocketAddress vh = p.getVirtualHost();
+            host = vh != null ? vh.getHostString() : plugin.getServer().getIp();
+            if (host == null || host.isBlank()) host = "localhost";
+        }
+        int port = plugin.getConfig().getInt("resource-pack.port", 8163);
+        return "http://" + host + ":" + port + "/dungeoncrawler.zip?v=" + (sha1 == null ? "0" : sha1.substring(0, 8));
+    }
+
+    public void send(Player p) {
+        if (data == null) return;
+        try {
+            ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(PACK_ID, URI.create(url(p)), sha1);
+            p.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
+                    .packs(info)
+                    .required(plugin.getConfig().getBoolean("resource-pack.required", false))
+                    .replace(false)
+                    .prompt(Text.mm(plugin.getConfig().getString("resource-pack.prompt", "")))
+                    .build());
+        } catch (Exception e) {
+            plugin.getLogger().warning("Pack konnte nicht gesendet werden: " + e.getMessage());
+        }
+    }
+
+    public void remove(Player p) {
+        p.removeResourcePacks(PACK_ID);
+    }
+
+    @EventHandler
+    public void onStatus(PlayerResourcePackStatusEvent e) {
+        if (!PACK_ID.equals(e.getID())) return;
+        switch (e.getStatus()) {
+            case DECLINED -> Text.send(e.getPlayer(), "<red>Ohne das Resource Pack fehlen Lebenskugel, Items und Menüs. "
+                    + "Aktiviere „Server-Ressourcenpakete“ in der Serverliste.");
+            case FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD -> {
+                Text.send(e.getPlayer(), "<red>Resource Pack konnte nicht geladen werden (" + e.getStatus() + ").");
+                plugin.getLogger().warning(e.getPlayer().getName() + ": Pack-Fehler " + e.getStatus()
+                        + " – ist Port " + plugin.getConfig().getInt("resource-pack.port", 8163)
+                        + " von außen erreichbar? URL: " + url(e.getPlayer()));
+            }
+            default -> {}
+        }
+    }
+}

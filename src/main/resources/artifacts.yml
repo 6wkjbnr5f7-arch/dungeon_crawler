@@ -1,0 +1,43 @@
+# ============================================================
+#  Artefakte: Abklingzeit (Sekunden) und Werte.
+#  Schaden wächst mit der Stärke (Power) des Artefakts.
+# ============================================================
+artifacts:
+  heilkreis:
+    cooldown: 30
+    radius: 5
+    duration-seconds: 6
+    heal-percent-per-second: 5
+  flammenwelle:
+    cooldown: 14
+    range: 7
+    damage: 9
+    fire-seconds: 3
+  erdstoss:
+    cooldown: 10
+    radius: 4.5
+    damage: 6
+    knockback: 1.4
+  windschritt:
+    cooldown: 12
+    dash: 1.6
+    speed-seconds: 5
+  pfeilhagel:
+    cooldown: 18
+    arrows: 28
+    radius: 4
+    damage: 5
+  giftnebel:
+    cooldown: 16
+    radius: 3.5
+    duration-seconds: 6
+    damage-per-second: 4
+  donnerruf:
+    cooldown: 20
+    targets: 3
+    range: 14
+    damage: 16
+  wolfsruf:
+    cooldown: 45
+    wolves: 2
+    duration-seconds: 25

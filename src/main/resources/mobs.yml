@@ -1,0 +1,30 @@
+# ============================================================
+#  Bosse & Spezialgegner
+#  Hier lassen sich die Grundwerte jedes Gegners anpassen.
+#  health = Lebenspunkte (Vanilla-Einheiten, Zombie = 20)
+#  damage = Nahkampfschaden (wird wie alle Treffer mit combat.mob-damage-multiplier skaliert)
+#  speed  = Faktor auf die normale Laufgeschwindigkeit
+#  scale  = Größe der Trefferbox (1 = normal)
+#  loot   = Faktor für Kristalle/XP beim Tod (0 = keine Beute)
+#  In Missionen kommen Schwierigkeit und Missionsstärke noch dazu.
+#  Alle IDs: /dc gegner liste    Testen: /dc gegner spawnen <id>
+# ============================================================
+mobs:
+  # --- Bosse
+  schlackenkoloss: {name: 'Schlackenkoloss', health: 320, damage: 7, speed: 0.75, scale: 2.1}
+  moorkoenigin: {name: 'Moorkönigin', health: 240, damage: 4, speed: 1.0, scale: 1.5}
+  kryos: {name: 'Kryos, der Eisritter', health: 360, damage: 8, speed: 0.85, scale: 2.0}
+  # --- Spezialgegner
+  kriegstrommler: {health: 40, damage: 3, loot: 3}
+  schattenpirscher: {health: 34, damage: 5, speed: 1.1, loot: 3}
+  sporenbalg: {health: 45, damage: 4, speed: 0.85, loot: 3}
+  schildwaechter: {health: 50, damage: 5, speed: 0.9, loot: 3}
+  kristalldieb: {health: 16, damage: 1}
+  funkenwerfer: {health: 30, damage: 3, loot: 3}
+  # --- Beschwörungen
+  glutling: {health: 10, damage: 3}
+  schlackenbrocken: {health: 70, damage: 6, loot: 3}
+  spiegelbild: {health: 1}
+  moorleiche: {health: 22, damage: 4}
+  frostwaechter: {health: 30, damage: 3}
+  sporling: {health: 8, damage: 2}

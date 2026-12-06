@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/crossbow",
+  "textures": {
+    "layer0": "dungeon:item/schwere_armbrust_pulling_0"
+  }
+}

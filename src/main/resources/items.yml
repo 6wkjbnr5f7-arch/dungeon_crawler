@@ -1,0 +1,152 @@
+# ============================================================
+#  Ausrüstung. Die IDs müssen zu den Modellen im Resource Pack passen
+#  (resourcepack/assets/dungeon/items/<id>.json).
+#
+#  type:      MELEE | RANGED | ARMOR | ARTIFACT
+#  material:  Vanilla-Grundmaterial (bestimmt z. B. Bogen-Verhalten / getragene Rüstung)
+#  rarity:    COMMON | RARE | UNIQUE   (beeinflusst Preis, Farbe, Anzahl Verzauberungen)
+#  damage:    Grundschaden (Nahkampf) | Schadensfaktor (Fernkampf)
+#  speed:     Angriffe pro Sekunde (Nahkampf)
+#  armor:     Schadensreduktion in Prozent (Rüstung)
+#  signature: feste Verzauberung bei UNIQUE-Items
+# ============================================================
+items:
+  # ---------------- Nahkampf ----------------
+  wandererklinge:
+    type: MELEE
+    material: IRON_SWORD
+    name: 'Wandererklinge'
+    rarity: COMMON
+    damage: 6
+    speed: 1.6
+    description: 'Ausgewogen und zuverlässig.'
+  zwillingsdolche:
+    type: MELEE
+    material: IRON_SWORD
+    name: 'Zwillingsdolche'
+    rarity: COMMON
+    damage: 3.5
+    speed: 3.0
+    description: 'Schnelle Stiche in kurzer Folge.'
+  holzfaelleraxt:
+    type: MELEE
+    material: IRON_AXE
+    name: 'Holzfälleraxt'
+    rarity: COMMON
+    damage: 9
+    speed: 0.9
+    description: 'Langsam, aber jeder Hieb sitzt.'
+  glutspeer:
+    type: MELEE
+    material: IRON_SWORD
+    name: 'Glutspeer'
+    rarity: RARE
+    damage: 7
+    speed: 1.4
+    description: 'Die Spitze glüht nach jedem Treffer.'
+  felsbrecher:
+    type: MELEE
+    material: IRON_AXE
+    name: 'Felsbrecher'
+    rarity: RARE
+    damage: 12
+    speed: 0.7
+    description: 'Ein Hammer, der Wände einreißt.'
+  nachtsense:
+    type: MELEE
+    material: IRON_HOE
+    name: 'Nachtsense'
+    rarity: RARE
+    damage: 8
+    speed: 1.2
+    description: 'Erntet, was die Dunkelheit sät.'
+  sturmaxt:
+    type: MELEE
+    material: DIAMOND_AXE
+    name: 'Sturmaxt'
+    rarity: UNIQUE
+    damage: 11
+    speed: 1.0
+    signature: DONNERSCHLAG
+    description: 'In ihrem Doppelblatt grollt ein Gewitter.'
+  frostklinge:
+    type: MELEE
+    material: DIAMOND_SWORD
+    name: 'Frostklinge'
+    rarity: UNIQUE
+    damage: 8
+    speed: 1.6
+    signature: FROSTBISS
+    description: 'Kalt wie ein Wintermorgen in den Bergen.'
+
+  # ---------------- Fernkampf ----------------
+  jaegerbogen:
+    type: RANGED
+    material: BOW
+    name: 'Jägerbogen'
+    rarity: COMMON
+    damage: 1.0
+    description: 'Ein einfacher, treuer Bogen.'
+  sturmbogen:
+    type: RANGED
+    material: BOW
+    name: 'Sturmbogen'
+    rarity: RARE
+    damage: 1.25
+    description: 'Seine Sehne singt im Wind.'
+  schwere_armbrust:
+    type: RANGED
+    material: CROSSBOW
+    name: 'Schwere Armbrust'
+    rarity: RARE
+    damage: 1.7
+    description: 'Lädt langsam, trifft hart.'
+
+  # ---------------- Rüstung ----------------
+  wanderjacke:
+    type: ARMOR
+    material: LEATHER_CHESTPLATE
+    name: 'Wanderjacke'
+    rarity: COMMON
+    armor: 12
+    description: 'Leicht und bequem.'
+  waechterhemd:
+    type: ARMOR
+    material: CHAINMAIL_CHESTPLATE
+    name: 'Wächterhemd'
+    rarity: COMMON
+    armor: 20
+    description: 'Ringpanzer der Torwache.'
+  bastionspanzer:
+    type: ARMOR
+    material: IRON_CHESTPLATE
+    name: 'Bastionspanzer'
+    rarity: RARE
+    armor: 30
+    description: 'Schwere Platten für die vorderste Reihe.'
+  schattenmantel:
+    type: ARMOR
+    material: NETHERITE_CHESTPLATE
+    name: 'Schattenmantel'
+    rarity: UNIQUE
+    armor: 22
+    signature: SCHNELLIGKEIT
+    description: 'Wer ihn trägt, wird zum Schatten.'
+
+  # ---------------- Artefakte ----------------
+  # Werte (Abklingzeit, Schaden ...) stehen in artifacts.yml
+  heilkreis:   {type: ARTIFACT, material: PAPER, name: 'Heilkreis',   rarity: COMMON, description: 'Heilt dich und Verbündete in der Nähe.'}
+  flammenwelle: {type: ARTIFACT, material: PAPER, name: 'Flammenwelle', rarity: COMMON, description: 'Eine Feuerwelle in Blickrichtung.'}
+  erdstoss:    {type: ARTIFACT, material: PAPER, name: 'Erdstoß',     rarity: COMMON, description: 'Schleudert Gegner um dich herum weg.'}
+  windschritt: {type: ARTIFACT, material: PAPER, name: 'Windschritt', rarity: COMMON, description: 'Ein schneller Sprint nach vorne.'}
+  pfeilhagel:  {type: ARTIFACT, material: PAPER, name: 'Pfeilhagel',  rarity: RARE,   description: 'Lässt Pfeile auf das Ziel regnen.'}
+  giftnebel:   {type: ARTIFACT, material: PAPER, name: 'Giftnebel',   rarity: RARE,   description: 'Eine giftige Wolke am Zielort.'}
+  donnerruf:   {type: ARTIFACT, material: PAPER, name: 'Donnerruf',   rarity: RARE,   description: 'Blitze treffen die nächsten Gegner.'}
+  wolfsruf:    {type: ARTIFACT, material: PAPER, name: 'Wolfsruf',    rarity: UNIQUE, description: 'Ruft ein Rudel Wölfe zur Hilfe.'}
+
+# Ausrüstung, mit der neue Spieler starten
+starter:
+  melee: wandererklinge
+  ranged: jaegerbogen
+  armor: wanderjacke
+  artifacts: [heilkreis]

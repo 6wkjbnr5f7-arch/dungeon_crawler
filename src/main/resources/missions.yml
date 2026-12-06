@@ -1,0 +1,69 @@
+# ============================================================
+#  Missionen
+#  Startpunkt setzen:   /dc mission start-setzen <id>   (an deiner Position)
+#  Spawnpunkte:         /dc mission spawn-hinzu <id>    (optional; sonst Kreis um den Start)
+#  Neue Mission:        /dc mission neu <id>
+#
+#  waves: Liste von Wellen. mobs: MONSTERTYP: Anzahl
+#  Statt eines Vanilla-Typs (ZOMBIE, SKELETON ...) geht auch eine Spezialgegner-ID
+#  (kriegstrommler, schattenpirscher, sporenbalg, schildwaechter, kristalldieb, funkenwerfer).
+#  boss: eigener Boss (schlackenkoloss, moorkoenigin, kryos) oder ein Vanilla-Typ (6-fache Leben)
+#  Alle IDs mit Beschreibung: /dc gegner liste
+# ============================================================
+format: 2
+missions:
+  verfallene-mine:
+    name: 'Verfallene Mine'
+    icon: IRON_PICKAXE
+    description:
+      - 'Untote haben die alte Mine besetzt.'
+      - 'Räume die Stollen und sichere die Erze.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 3
+    reward-crystals: 120
+    reward-items: 1
+    waves:
+      - mobs: {ZOMBIE: 6, SKELETON: 2}
+      - mobs: {ZOMBIE: 5, SPIDER: 3, funkenwerfer: 1, kristalldieb: 1}
+      - mobs: {HUSK: 4, SKELETON: 3, sporenbalg: 2, kriegstrommler: 1}
+      - mobs: {ZOMBIE: 3, SKELETON: 2}
+        boss: schlackenkoloss
+  sumpfwacht:
+    name: 'Sumpfwacht'
+    icon: LILY_PAD
+    description:
+      - 'Im Nebel des Sumpfes braut sich etwas zusammen.'
+      - 'Halte die Wacht bis zum Morgengrauen.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 8
+    reward-crystals: 200
+    reward-items: 1
+    waves:
+      - mobs: {DROWNED: 5, SLIME: 3, sporenbalg: 1}
+      - mobs: {ZOMBIE_VILLAGER: 5, BOGGED: 3, schattenpirscher: 2}
+      - mobs: {DROWNED: 5, SPIDER: 3, sporenbalg: 2, kristalldieb: 1, kriegstrommler: 1}
+      - mobs: {BOGGED: 3, CAVE_SPIDER: 3}
+        boss: moorkoenigin
+  frostzitadelle:
+    name: 'Frostzitadelle'
+    icon: BLUE_ICE
+    description:
+      - 'Eine Festung aus ewigem Eis.'
+      - 'Nur die Mutigsten kehren zurück.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 15
+    reward-crystals: 320
+    reward-items: 2
+    waves:
+      - mobs: {STRAY: 6, SKELETON: 3}
+      - mobs: {PILLAGER: 4, VINDICATOR: 2, schildwaechter: 2}
+      - mobs: {STRAY: 4, schildwaechter: 2, funkenwerfer: 2, kriegstrommler: 1}
+      - mobs: {PILLAGER: 3, VINDICATOR: 3, schattenpirscher: 2, kristalldieb: 1, EVOKER: 1}
+      - mobs: {STRAY: 3, PILLAGER: 2}
+        boss: kryos

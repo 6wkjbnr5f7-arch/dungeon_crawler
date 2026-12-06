@@ -1,0 +1,13 @@
+name: DungeonCrawler
+version: '${project.version}'
+main: de.dungeoncrawler.DungeonCrawler
+api-version: '26.3'
+description: Dungeon-Crawler-Modus mit Lebenskugel, Shops, Artefakten und Missionen
+authors: [DungeonCrawler]
+permissions:
+  dungeoncrawler.admin:
+    description: Admin-Befehle (Shops, Missionen, Kristalle vergeben, Baumodus)
+    default: op
+  dungeoncrawler.play:
+    description: Dungeon-Befehle für Spieler
+    default: true

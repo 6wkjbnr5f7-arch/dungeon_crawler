@@ -1,0 +1,115 @@
+# ============================================================
+#  DungeonCrawler – Hauptkonfiguration
+# ============================================================
+
+# Welten, in denen der Dungeon-Modus aktiv ist (Ordnername der Welt).
+# Außerhalb dieser Welten bleibt alles ganz normales Minecraft.
+worlds:
+  - dungeon
+
+# Fehlende Dungeon-Welten beim Start automatisch laden/erzeugen
+auto-create-worlds: true
+
+# Lager (Treffpunkt mit Händlern). Wird mit /dc setcamp gesetzt.
+# Ist nichts gesetzt, wird der Spawn der ersten Dungeon-Welt verwendet.
+camp: ''
+
+# ------------------------------------------------------------
+# Resource Pack (wird vom Plugin selbst per HTTP ausgeliefert)
+# ------------------------------------------------------------
+resource-pack:
+  enabled: true
+  # Port des eingebauten Webservers. Muss von außen erreichbar sein
+  # (bei Hostern ggf. einen zusätzlichen Port freischalten lassen).
+  port: 8163
+  # Adresse, unter der Spieler den Server erreichen, z. B. "mc.meinserver.de".
+  # Leer = automatisch die Adresse verwenden, mit der sich der Spieler verbunden hat.
+  public-host: ''
+  # Vollständige URL überschreibt alles oben (z. B. wenn du das Pack selbst hostest).
+  url-override: ''
+  # true = Spieler MUSS das Pack annehmen (sonst wird er vom Server getrennt).
+  required: false
+  prompt: '<gold>Dieses Pack wird für den Dungeon-Modus benötigt (Lebenskugel, Items, Menüs).'
+
+# ------------------------------------------------------------
+# Spieler
+# ------------------------------------------------------------
+player:
+  # Maximale Lebenspunkte im Dungeon (Vanilla = 20). Die Kugel zeigt den Anteil.
+  max-health: 100
+  # Natürliche Regeneration durch Sättigung (im Original-Genre: aus)
+  natural-regeneration: false
+  # Hunger ist im Dungeon deaktiviert
+  disable-hunger: true
+  # Inventar sperren (feste Slots wie im Genre-Vorbild)
+  lock-inventory: true
+  # Blöcke abbauen/platzieren verbieten (Admins: /dc bauen)
+  protect-world: true
+
+# ------------------------------------------------------------
+# Heiltrank (fester Slot)
+# ------------------------------------------------------------
+potion:
+  heal-percent: 45
+  cooldown-seconds: 25
+
+# ------------------------------------------------------------
+# Kampf
+# ------------------------------------------------------------
+combat:
+  # Schaden von Monstern gegen Spieler wird hiermit multipliziert,
+  # damit er zu den 100 Lebenspunkten passt.
+  mob-damage-multiplier: 4.0
+  # Schaden von Spielern gegen Monster
+  player-damage-multiplier: 1.6
+
+# ------------------------------------------------------------
+# Belohnungen für besiegte Monster in Dungeon-Welten
+# ------------------------------------------------------------
+drops:
+  crystals-min: 1
+  crystals-max: 3
+  # Chance (0-1), dass ein Monster überhaupt Kristalle fallen lässt
+  crystal-chance: 0.7
+  # Erfahrung pro Kill (Standard und pro Monstertyp)
+  xp-default: 10
+  xp:
+    CREEPER: 14
+    ENDERMAN: 25
+    WITCH: 20
+    VINDICATOR: 40
+    EVOKER: 60
+    RAVAGER: 120
+    IRON_GOLEM: 80
+    BREEZE: 30
+
+# ------------------------------------------------------------
+# Stufen
+# ------------------------------------------------------------
+leveling:
+  # Benötigte Erfahrung für die nächste Stufe = base + stufe * per-level
+  base: 60
+  per-level: 30
+  # Verzauberungspunkte pro Stufenaufstieg
+  points-per-level: 1
+
+# Schwierigkeitsgrade für Missionen
+difficulties:
+  normal:
+    name: '<green>Normal'
+    mob-health: 1.0
+    mob-damage: 1.0
+    rewards: 1.0
+    power-bonus: 0
+  schwer:
+    name: '<gold>Schwer'
+    mob-health: 1.8
+    mob-damage: 1.5
+    rewards: 1.6
+    power-bonus: 5
+  albtraum:
+    name: '<red>Albtraum'
+    mob-health: 3.0
+    mob-damage: 2.2
+    rewards: 2.5
+    power-bonus: 12

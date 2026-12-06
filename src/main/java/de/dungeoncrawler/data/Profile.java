@@ -1,0 +1,116 @@
+package de.dungeoncrawler.data;
+
+import de.dungeoncrawler.util.Serial;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Alle Dungeon-Daten eines Spielers (wird als YAML gespeichert). */
+public final class Profile {
+    public static final int STASH_SIZE = 27;
+    public static final int ARTIFACT_SLOTS = 3;
+
+    public final UUID uuid;
+    public long crystals;
+    public int level = 1;
+    public int xp;
+    public int points;
+    public String difficulty = "normal";
+    public final Map<String, Integer> purchases = new HashMap<>();
+
+    public ItemStack melee, ranged, armor;
+    public final ItemStack[] artifacts = new ItemStack[ARTIFACT_SLOTS];
+    public final List<ItemStack> stash = new ArrayList<>();
+    public final Map<String, List<ItemStack>> offers = new HashMap<>();
+
+    // Vanilla-Zustand, der beim Betreten der Dungeon-Welt gesichert wird
+    public boolean inDungeon;
+    public ItemStack[] backupInventory;
+    public double backupHealth = 20;
+    public int backupFood = 20;
+    public float backupSaturation = 5;
+    public int backupLevel;
+    public float backupExp;
+    public boolean backupHealthScaled;
+    public double backupHealthScale = 20;
+
+    public boolean dirty;
+
+    public Profile(UUID uuid) {
+        this.uuid = uuid;
+    }
+
+    public boolean stashFull() {
+        return stash.size() >= STASH_SIZE;
+    }
+
+    public void save(YamlConfiguration y) {
+        y.set("crystals", crystals);
+        y.set("level", level);
+        y.set("xp", xp);
+        y.set("points", points);
+        y.set("difficulty", difficulty);
+        y.set("purchases", purchases);
+        y.set("gear.melee", Serial.item(melee));
+        y.set("gear.ranged", Serial.item(ranged));
+        y.set("gear.armor", Serial.item(armor));
+        y.set("gear.artifacts", Serial.items(artifacts));
+        y.set("stash", Serial.items(stash.toArray(new ItemStack[0])));
+        y.set("offers", null);
+        for (Map.Entry<String, List<ItemStack>> e : offers.entrySet()) {
+            y.set("offers." + e.getKey(), Serial.items(e.getValue().toArray(new ItemStack[0])));
+        }
+        y.set("backup.active", inDungeon);
+        y.set("backup.inventory", backupInventory == null ? null : Serial.items(backupInventory));
+        y.set("backup.health", backupHealth);
+        y.set("backup.food", backupFood);
+        y.set("backup.saturation", backupSaturation);
+        y.set("backup.level", backupLevel);
+        y.set("backup.exp", backupExp);
+        y.set("backup.health-scaled", backupHealthScaled);
+        y.set("backup.health-scale", backupHealthScale);
+    }
+
+    public void load(YamlConfiguration y) {
+        crystals = y.getLong("crystals");
+        level = Math.max(1, y.getInt("level", 1));
+        xp = y.getInt("xp");
+        points = y.getInt("points");
+        difficulty = y.getString("difficulty", "normal");
+        ConfigurationSection p = y.getConfigurationSection("purchases");
+        if (p != null) for (String k : p.getKeys(false)) purchases.put(k, p.getInt(k));
+        melee = Serial.item(y.getString("gear.melee"));
+        ranged = Serial.item(y.getString("gear.ranged"));
+        armor = Serial.item(y.getString("gear.armor"));
+        ItemStack[] arts = Serial.items(y.getStringList("gear.artifacts"), ARTIFACT_SLOTS);
+        System.arraycopy(arts, 0, artifacts, 0, ARTIFACT_SLOTS);
+        for (String s : y.getStringList("stash")) {
+            ItemStack it = Serial.item(s);
+            if (it != null) stash.add(it);
+        }
+        ConfigurationSection o = y.getConfigurationSection("offers");
+        if (o != null) {
+            for (String k : o.getKeys(false)) {
+                List<ItemStack> list = new ArrayList<>();
+                for (String s : o.getStringList(k)) list.add(Serial.item(s));
+                offers.put(k, list);
+            }
+        }
+        inDungeon = y.getBoolean("backup.active");
+        List<String> inv = y.getStringList("backup.inventory");
+        backupInventory = inv.isEmpty() ? null : Serial.items(inv, inv.size());
+        backupHealth = y.getDouble("backup.health", 20);
+        backupFood = y.getInt("backup.food", 20);
+        backupSaturation = (float) y.getDouble("backup.saturation", 5);
+        backupLevel = y.getInt("backup.level");
+        backupExp = (float) y.getDouble("backup.exp");
+        backupHealthScaled = y.getBoolean("backup.health-scaled");
+        backupHealthScale = y.getDouble("backup.health-scale", 20);
+    }
+}

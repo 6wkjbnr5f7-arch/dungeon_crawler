@@ -1,0 +1,137 @@
+# DungeonCrawler – Plugin + Resource Pack für Paper 26.3
+
+Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welten aktiv, außerhalb bleibt alles normales Minecraft.
+
+![HUD-Vorschau](docs/hud-vorschau.png)
+
+## Funktionen
+
+| Bereich | Was es macht |
+|---|---|
+| **Lebenskugel** | Statt Herzen eine große Kugel links neben der Hotbar, mit Lebenspunkten als Zahl. Herzen, Hunger, Rüstung, Luft und Erfahrungsleiste werden vom Pack ausgeblendet. Rechts: Stufe (★) und Kristalle. |
+| **Feste Slots** | 1 Nahkampfwaffe · 2 Bogen/Armbrust · 3–5 Artefakte · 6 Heiltrank · 9 Ausrüstungsmenü. Das Inventar ist gesperrt, Pfeile sind unendlich. |
+| **Heiltrank** | Rechtsklick heilt 45 %, danach 25 s Abklingzeit (wird auf dem Item angezeigt). |
+| **Artefakte** | Heilkreis, Flammenwelle, Erdstoß, Windschritt, Pfeilhagel, Giftnebel, Donnerruf, Wolfsruf. Jedes hat eine eigene Abklingzeit. |
+| **Ausrüstung** | 15 Waffen und Rüstungen mit *Stärke* und Seltenheit (gewöhnlich, selten, einzigartig). |
+| **Verzauberungen** | 13 eigene Verzauberungen (Schärfe, Lebensraub, Mehrfachschuss, Vitalität …), jeweils Stufe I–III. Bezahlt wird mit Verzauberungspunkten aus Stufenaufstiegen. Beim Zerlegen bekommt man alle Punkte zurück. |
+| **Währung** | Virtuelle *Kristalle*. Monster lassen sie fallen, man sammelt sie im Vorbeilaufen ein. Der Kontostand steht im HUD. |
+| **Händler** | Schmiedin (Waffen, Bögen, Rüstung), Runenhändler (Artefakte), Verzauberin, Kartentisch (Missionen). Jeder Händler hat 3 Angebote, eine Glückskiste und „Angebote erneuern“. Mit jedem Kauf steigen die Preise. |
+| **Missionen** | Wellen mit Monstern, eine Bosswelle, 3 gemeinsame Leben für die Gruppe (statt zu sterben, wird man zurückgesetzt). Drei Schwierigkeitsgrade, Belohnung in Kristallen, Erfahrung und Items. Spieler im Umkreis von 10 Blöcken kommen automatisch mit. |
+| **Bosse & Spezialgegner** | 3 eigene Bosse mit mehreren Phasen und 6 Elite-Gegner, gebaut aus Block-Displays (keine eigenen Texturen nötig). Gefährliche Angriffe werden vorher am Boden angezeigt. Details siehe unten. |
+| **Datensicherheit** | Das normale Inventar wird beim Betreten gesichert und beim Verlassen wiederhergestellt, auch nach einem Absturz oder Logout. |
+
+## Installation
+
+1. `dist/DungeonCrawler-1.0.0.jar` in den Ordner `plugins/` des Servers legen.
+2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
+3. **Port für das Resource Pack freigeben:** Das Plugin liefert das Pack selbst über Port **8163** aus. Dieser Port muss von außen erreichbar sein (Firewall, Router, beim Hoster einen Zusatzport anfragen).
+   - Kann man keinen Port freigeben: `plugins/DungeonCrawler/pack.zip` irgendwo hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
+4. Spieler müssen in der Serverliste „Server-Ressourcenpakete: Aktiviert“ (bzw. „Abfragen“) eingestellt haben.
+
+## Einrichtung im Spiel (als OP)
+
+```
+/mvtp dungeon            (oder ein anderer Weg in die Welt "dungeon")
+/dc bauen                Baumodus: normales Inventar, Blöcke setzen erlaubt
+   … Lager bauen …
+/dc setcamp              Lager = Rückkehrpunkt nach Missionen und nach dem Tod
+/dc shop setzen schmiedin
+/dc shop setzen runenhaendler
+/dc shop setzen verzauberer
+/dc shop setzen kartentisch
+   … zum Missionsgebiet gehen …
+/dc mission start-setzen verfallene-mine
+/dc mission spawn-hinzu verfallene-mine     (optional, mehrmals; sonst Kreis um den Start)
+/dc bauen                Baumodus wieder aus
+```
+
+Spieler öffnen die Missionen am Kartentisch oder mit `/dc missionen`.
+
+### Alle Befehle
+
+| Befehl | Zweck |
+|---|---|
+| `/dc ausruestung` | Ausrüstung & Lager (auch über Hotbar-Slot 9) |
+| `/dc missionen` | Missionsauswahl inkl. Schwierigkeit |
+| `/dc kristalle` | Kontostand, Stufe, Punkte |
+| `/dc verlassen` | Laufende Mission verlassen |
+| `/dc setcamp` · `/dc bauen` · `/dc reload` · `/dc pack` | Admin |
+| `/dc shop setzen <typ>` · `/dc shop entfernen` | Händler aufstellen/entfernen |
+| `/dc mission liste\|neu\|start-setzen\|spawn-hinzu\|spawns-leeren\|starten <id>` | Missionen verwalten |
+| `/dc gegner liste` · `/dc gegner spawnen <id> [anzahl]` · `/dc gegner entfernen [radius]` | Bosse/Spezialgegner testen |
+| `/dc kristalle-geben <spieler> <menge>` · `/dc item <spieler> <id> [stärke]` · `/dc punkte <spieler> <n>` | Zum Testen |
+
+Berechtigungen: `dungeoncrawler.play` (Standard: alle), `dungeoncrawler.admin` (Standard: OP).
+
+## Bosse & Spezialgegner
+
+Alle Modelle bestehen aus Block-Displays, die einem unsichtbaren Vanilla-Mob folgen (Trefferfläche und KI). Rote, grüne, blaue oder lila Partikelkreise und -linien am Boden kündigen Angriffe an: **raus aus der Markierung!**
+
+| Boss | Mission | Mechaniken |
+|---|---|---|
+| **Schlackenkoloss** | verfallene-mine | Riese aus Basalt und Magma. Stampfer (Kreis), Schlackenspalten (Linien, die aufbrechen), ruft Glutlinge. Unter 50 % glüht sein Kern und er wird schneller. Bei 25 % **Kernschmelze**: großer Kreis, 3 s Zeit zum Fliehen. *Überraschung:* Nach dem Tod zerfällt er in 2 Schlackenbrocken. |
+| **Moorkönigin** | sumpfwacht | Hexe mit schwebender Krone. Wurzeln unter den Spielern, Schlammwelle, Moorleichen aus dem Boden. Teleportiert sich und lässt **Spiegelbilder** zurück: 1 Treffer genügt, aber sie platzen zu Giftwolken. Phase 2: Giftregen und 5 Spiegelbilder. |
+| **Kryos, der Eisritter** | frostzitadelle | Eisritter mit Schwert. **Eisschild:** unverwundbar, solange seine 3 Frostwächter (Bogenschützen, Leuchteffekt) leben, Eisfäden zeigen die Verbindung. Schwerthieb (Kegel), Eisstacheln, Schneesturm (zieht heran), in Phase 2 Sprungangriff und erneutes Schild. *Überraschung:* Beim Tod ein Todesfrost-Ring. |
+
+| Spezialgegner | Verhalten |
+|---|---|
+| **Kriegstrommler** | Hält Abstand und trommelt: Monster in der Nähe werden stärker und schneller. Zuerst erledigen! |
+| **Schattenpirscher** | Unsichtbar. Hinter dir erscheint eine lila Warnung, dann taucht er dort auf. |
+| **Sporenbalg** | Platzt beim Tod zu Giftwolke und 3 Sporlingen. |
+| **Schildwächter** | Blockt 85 % von vorne, rammt mit dem Schild. Von der Seite oder von hinten angreifen. |
+| **Kristalldieb** | Stiehlt Kristalle und flieht. Wird er erwischt, lässt er das **Doppelte** fallen, sonst sind sie weg. |
+| **Funkenwerfer** | Wirft TNT-Bomben in hohem Bogen, die Landestelle wird markiert. |
+
+Werte (Leben, Schaden, Tempo, Größe, Beute) stehen in `mobs.yml`. In `missions.yml` kann man die IDs genauso wie Vanilla-Mobs in Wellen und als `boss:` eintragen (z. B. `kristalldieb: 1`, `boss: kryos`).
+
+Ausprobieren ohne Mission: `/dc gegner spawnen kryos`, wegräumen mit `/dc gegner entfernen`.
+
+## Konfiguration (`plugins/DungeonCrawler/`)
+
+| Datei | Inhalt |
+|---|---|
+| `config.yml` | Welten, Pack-Server, Lebenspunkte (Standard 100), Schaden, Drops, Stufen, Schwierigkeitsgrade |
+| `items.yml` | Waffen, Rüstungen, Artefakte (Werte, Seltenheit) und Startausrüstung |
+| `artifacts.yml` | Abklingzeit und Werte jedes Artefakts |
+| `shops.yml` | Händler (Name, Beruf, Sortiment, Preise) |
+| `missions.yml` | Missionen, Wellen, Bosse, Belohnungen. Bestehende Dateien werden beim Update einmalig auf die neuen Bosse umgestellt (`format: 2`), eigene Missionen bleiben unverändert. |
+| `mobs.yml` | Werte der Bosse und Spezialgegner |
+
+Spielerdaten liegen in `players/<uuid>.yml`.
+
+## Projekt bauen
+
+Voraussetzungen: Java 25, Maven, Python 3 mit Pillow (nur für das Pack).
+
+```bash
+python3 tools/build_pack.py
+```
+
+```bash
+mvn package
+```
+
+`build_pack.py` erzeugt den Ordner `resourcepack/` mit allen Texturen und Modellen neu. `mvn package` packt `resourcepack/` als `pack.zip` ins Plugin-JAR.
+
+**Eigene Texturen:** Einfach die PNGs in `resourcepack/assets/dungeon/textures/item/` ersetzen (16×16) und `mvn package` ausführen. `build_pack.py` danach nicht mehr laufen lassen, sonst werden die eigenen Bilder überschrieben.
+
+### Bei Minecraft- und Paper-Updates
+
+- **Plugin:** In `pom.xml` die Zeile `<paper.version>` auf die neue Paper-API-Version setzen und `mvn package` ausführen. Das Plugin nutzt nur die offizielle Paper-API und keinen Server-internen Code.
+- **Pack:** `pack.mcmeta` akzeptiert die Formate 97 bis 140. Ändert Mojang Texturpfade, müssen nur die Namen in `tools/build_pack.py` angepasst werden.
+- Die HUD-Position ist auf das Actionbar-Layout von 26.3 abgestimmt (68 Pixel über dem unteren Rand). Verschiebt Mojang das, ändert man die `ascent`-Werte in `build_pack.py → build_font()`.
+
+## Technik in Kürze
+
+- HUD: Actionbar-Text in einer eigenen Pack-Schrift (`dungeon:hud`). Bitmap-Zeichen mit negativem `ascent` schieben die Grafik nach unten, Leerzeichen mit negativer Breite positionieren sie.
+- Menü-Hintergründe: ein 176×222 großes Zeichen im Inventartitel.
+- Items: Vanilla-Materialien mit `item_model` → `assets/dungeon/items/<id>.json`. Werte stehen in den PersistentData des Items.
+- Abklingzeiten: Vanilla-Cooldown-Gruppen (`use_cooldown`), deshalb zeigt der Client das Abklingen direkt auf dem Item.
+
+## Getestet
+
+- Kompiliert gegen `paper-api 26.3.build.273-stable` (Java 25), ohne veraltete API-Aufrufe.
+- Auf einem Paper-26.3-Server (Build 273): Plugin lädt fehlerfrei, die Welt wird erzeugt, der Pack-Download funktioniert (SHA-1 stimmt), Befehle, Reload und Neustart laufen.
+- Alle Modell-, Textur- und Schrift-Verweise im Pack sind gegen die 26.3-Client-JAR geprüft.
+- Bosse und Spezialgegner: mit einem Test-Bot auf dem Server geprüft. Alle 15 Typen spawnen, alle Boss-Fähigkeiten inklusive Phase 2 lösen ohne Fehler aus, Spezialgegner greifen an bzw. stehlen, und die Beschwörungen beim Tod funktionieren.
+- **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.

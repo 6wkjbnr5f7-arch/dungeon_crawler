@@ -1,0 +1,16 @@
+{
+  "pack": {
+    "description": {
+      "text": "Dungeon Crawler",
+      "color": "gold",
+      "extra": [
+        {
+          "text": "\nLebenskugel, Shops & Artefakte",
+          "color": "gray"
+        }
+      ]
+    },
+    "min_format": 97,
+    "max_format": 140
+  }
+}

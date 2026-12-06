@@ -1,0 +1,446 @@
+package de.dungeoncrawler.core;
+
+import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.data.Profile;
+import de.dungeoncrawler.gear.Catalog;
+import de.dungeoncrawler.gear.Ench;
+import de.dungeoncrawler.gear.Gear;
+import de.dungeoncrawler.gear.GearType;
+import de.dungeoncrawler.gear.ItemDef;
+import de.dungeoncrawler.gui.Menu;
+import de.dungeoncrawler.util.Serial;
+import de.dungeoncrawler.util.Text;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.FoodLevelChangeEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
+
+import java.time.Duration;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Schaltet den Dungeon-Modus beim Betreten/Verlassen der Dungeon-Welten um,
+ * verwaltet feste Slots, Lebenspunkte, Stufen und Kristalle.
+ */
+public final class DungeonManager implements Listener {
+    public static final int SLOT_MELEE = 0, SLOT_RANGED = 1, SLOT_ART = 2, SLOT_POTION = 5, SLOT_MENU = 8, SLOT_ARROWS = 9;
+
+    private final DungeonCrawler plugin;
+    private final Set<UUID> active = new HashSet<>();
+    private final Set<UUID> building = new HashSet<>();
+    private final Set<String> worlds = new LinkedHashSet<>();
+    private final Random random = new Random();
+
+    private double maxHealth;
+    private boolean naturalRegen, disableHunger, lockInventory, protectWorld;
+
+    public DungeonManager(DungeonCrawler plugin) {
+        this.plugin = plugin;
+    }
+
+    public void loadSettings() {
+        var c = plugin.getConfig();
+        worlds.clear();
+        for (String w : c.getStringList("worlds")) worlds.add(w.toLowerCase());
+        maxHealth = Math.max(1, c.getDouble("player.max-health", 100));
+        naturalRegen = c.getBoolean("player.natural-regeneration", false);
+        disableHunger = c.getBoolean("player.disable-hunger", true);
+        lockInventory = c.getBoolean("player.lock-inventory", true);
+        protectWorld = c.getBoolean("player.protect-world", true);
+    }
+
+    public Set<String> worlds() {
+        return worlds;
+    }
+
+    public boolean isDungeonWorld(World w) {
+        return w != null && worlds.contains(w.getName().toLowerCase());
+    }
+
+    public boolean isActive(Player p) {
+        return active.contains(p.getUniqueId());
+    }
+
+    public Set<UUID> activePlayers() {
+        return active;
+    }
+
+    public boolean isBuilding(Player p) {
+        return building.contains(p.getUniqueId());
+    }
+
+    public Profile profile(Player p) {
+        return plugin.profiles().get(p.getUniqueId());
+    }
+
+    // ------------------------------------------------------------ Lager
+
+    public Location camp() {
+        Location l = Serial.location(plugin.getConfig().getString("camp", ""));
+        if (l != null) return l;
+        for (String name : worlds) {
+            for (World w : Bukkit.getWorlds()) if (w.getName().equalsIgnoreCase(name)) return w.getSpawnLocation();
+        }
+        return null;
+    }
+
+    public void setCamp(Location l) {
+        plugin.getConfig().set("camp", Serial.location(l));
+        plugin.saveConfig();
+    }
+
+    // ------------------------------------------------------------ Betreten / Verlassen
+
+    /** Prüft Welt + Baumodus und schaltet den Modus passend um. */
+    public void refresh(Player p) {
+        boolean should = isDungeonWorld(p.getWorld()) && !isBuilding(p);
+        if (should && !isActive(p)) enter(p);
+        else if (!should && (isActive(p) || profile(p).inDungeon)) leave(p, !isDungeonWorld(p.getWorld()));
+    }
+
+    public void enter(Player p) {
+        Profile prof = profile(p);
+        if (!prof.inDungeon) {
+            // normalen Zustand sichern
+            prof.backupInventory = p.getInventory().getContents();
+            prof.backupHealth = p.getHealth();
+            prof.backupFood = p.getFoodLevel();
+            prof.backupSaturation = p.getSaturation();
+            prof.backupLevel = p.getLevel();
+            prof.backupExp = p.getExp();
+            prof.backupHealthScaled = p.isHealthScaled();
+            prof.backupHealthScale = p.getHealthScale();
+            prof.inDungeon = true;
+        }
+        ensureStarterGear(prof);
+        plugin.profiles().save(prof);
+        active.add(p.getUniqueId());
+
+        applyLoadout(p);
+        p.setHealthScaled(true);
+        p.setHealthScale(20);
+        p.setHealth(maxHealthOf(p));
+        p.setFoodLevel(20);
+        p.setSaturation(5);
+        p.setLevel(0);
+        p.setExp(0);
+        p.setFireTicks(0);
+        plugin.pack().send(p);
+        p.showTitle(Title.title(Text.mm("<gold>Dungeon"), Text.mm("<gray>Viel Glück, Abenteurer!"),
+                Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(1500), Duration.ofMillis(500))));
+    }
+
+    public void leave(Player p, boolean removePack) {
+        Profile prof = profile(p);
+        boolean wasActive = active.remove(p.getUniqueId());
+        plugin.missions().onLeave(p);
+        plugin.abilities().cleanup(p);
+        if (!wasActive && !prof.inDungeon) return;
+
+        removeModifier(p, Attribute.MAX_HEALTH, Keys.MOD_HEALTH);
+        removeModifier(p, Attribute.MOVEMENT_SPEED, Keys.MOD_SPEED);
+        p.getInventory().clear();
+        if (prof.inDungeon) {
+            if (prof.backupInventory != null) p.getInventory().setContents(prof.backupInventory);
+            p.setHealthScaled(prof.backupHealthScaled);
+            p.setHealthScale(Math.max(1, prof.backupHealthScale));
+            AttributeInstance mh = p.getAttribute(Attribute.MAX_HEALTH);
+            double max = mh == null ? 20 : mh.getValue();
+            if (!p.isDead()) p.setHealth(Math.max(1, Math.min(max, prof.backupHealth)));
+            p.setFoodLevel(prof.backupFood);
+            p.setSaturation(prof.backupSaturation);
+            p.setLevel(prof.backupLevel);
+            p.setExp(prof.backupExp);
+        }
+        prof.inDungeon = false;
+        prof.backupInventory = null;
+        plugin.profiles().save(prof);
+        if (removePack) plugin.pack().remove(p);
+    }
+
+    public void toggleBuild(Player p) {
+        if (!building.remove(p.getUniqueId())) building.add(p.getUniqueId());
+        refresh(p);
+        Text.send(p, isBuilding(p) ? "<yellow>Baumodus an.</yellow> Normales Inventar, Dungeon-Regeln aus."
+                : "<green>Baumodus aus.</green> Dungeon-Modus wieder aktiv (falls in Dungeon-Welt).");
+    }
+
+    // ------------------------------------------------------------ Ausrüstung
+
+    private void ensureStarterGear(Profile prof) {
+        boolean empty = prof.melee == null && prof.ranged == null && prof.armor == null && prof.stash.isEmpty()
+                && prof.artifacts[0] == null && prof.artifacts[1] == null && prof.artifacts[2] == null;
+        if (!empty) return;
+        Catalog c = plugin.catalog();
+        prof.melee = make(c.get(c.starterMelee()), 1);
+        prof.ranged = make(c.get(c.starterRanged()), 1);
+        prof.armor = make(c.get(c.starterArmor()), 1);
+        List<String> arts = c.starterArtifacts();
+        for (int i = 0; i < Math.min(Profile.ARTIFACT_SLOTS, arts.size()); i++) prof.artifacts[i] = make(c.get(arts.get(i)), 1);
+        prof.dirty = true;
+    }
+
+    public ItemStack make(ItemDef def, int power) {
+        if (def == null) return null;
+        return Gear.roll(def, power, random).toItem(plugin.catalog());
+    }
+
+    /** Baut Hotbar und Rüstung aus dem Profil neu auf und aktualisiert Werte. */
+    public void applyLoadout(Player p) {
+        if (!isActive(p)) return;
+        Profile prof = profile(p);
+        PlayerInventory inv = p.getInventory();
+        inv.clear();
+        inv.setItem(SLOT_MELEE, rebuild(prof.melee));
+        inv.setItem(SLOT_RANGED, rebuild(prof.ranged));
+        for (int i = 0; i < Profile.ARTIFACT_SLOTS; i++) inv.setItem(SLOT_ART + i, rebuild(prof.artifacts[i]));
+        inv.setItem(SLOT_POTION, potionItem());
+        inv.setItem(SLOT_MENU, menuItem());
+        inv.setItem(SLOT_ARROWS, new ItemStack(Material.ARROW, 64));
+        inv.setChestplate(rebuild(prof.armor));
+        updateStats(p);
+    }
+
+    /** Baut ein gespeichertes Item mit aktuellen Werten (Lore, Abklingzeiten) neu. */
+    private ItemStack rebuild(ItemStack stored) {
+        Gear g = Gear.read(stored, plugin.catalog());
+        return g == null ? stored : g.toItem(plugin.catalog());
+    }
+
+    public Gear gear(Player p, GearType type) {
+        Profile prof = profile(p);
+        return switch (type) {
+            case MELEE -> Gear.read(prof.melee, plugin.catalog());
+            case RANGED -> Gear.read(prof.ranged, plugin.catalog());
+            case ARMOR -> Gear.read(prof.armor, plugin.catalog());
+            case ARTIFACT -> null;
+        };
+    }
+
+    public int enchantLevel(Player p, GearType type, Ench e) {
+        Gear g = gear(p, type);
+        return g == null ? 0 : g.level(e);
+    }
+
+    public void updateStats(Player p) {
+        int vit = enchantLevel(p, GearType.ARMOR, Ench.VITALITAET);
+        int spd = enchantLevel(p, GearType.ARMOR, Ench.SCHNELLIGKEIT);
+        double target = maxHealth * (1 + vit * Ench.VITALITAET.perLevel / 100.0);
+        setModifier(p, Attribute.MAX_HEALTH, Keys.MOD_HEALTH, target - 20.0, AttributeModifier.Operation.ADD_NUMBER);
+        setModifier(p, Attribute.MOVEMENT_SPEED, Keys.MOD_SPEED, spd * Ench.SCHNELLIGKEIT.perLevel / 100.0,
+                AttributeModifier.Operation.ADD_SCALAR);
+        if (p.getHealth() > maxHealthOf(p)) p.setHealth(maxHealthOf(p));
+    }
+
+    public double maxHealthOf(Player p) {
+        AttributeInstance a = p.getAttribute(Attribute.MAX_HEALTH);
+        return a == null ? 20 : a.getValue();
+    }
+
+    public double armorReduction(Player p) {
+        Gear g = gear(p, GearType.ARMOR);
+        return g == null ? 0 : g.armorPercent() / 100.0;
+    }
+
+    public double cooldownFactor(Player p) {
+        return Math.max(0.3, 1 - enchantLevel(p, GearType.ARMOR, Ench.ABKLINGEN) * Ench.ABKLINGEN.perLevel / 100.0);
+    }
+
+    private static void setModifier(Player p, Attribute attr, org.bukkit.NamespacedKey key, double value,
+                                    AttributeModifier.Operation op) {
+        AttributeInstance inst = p.getAttribute(attr);
+        if (inst == null) return;
+        inst.removeModifier(key);
+        if (value != 0) inst.addModifier(new AttributeModifier(key, value, op));
+    }
+
+    private static void removeModifier(Player p, Attribute attr, org.bukkit.NamespacedKey key) {
+        AttributeInstance inst = p.getAttribute(attr);
+        if (inst != null) inst.removeModifier(key);
+    }
+
+    public ItemStack potionItem() {
+        int heal = plugin.getConfig().getInt("potion.heal-percent", 45);
+        int cd = plugin.getConfig().getInt("potion.cooldown-seconds", 25);
+        ItemStack it = Gear.special(Material.PAPER, "dungeon:heiltrank", "potion", "<#ff5a6e>Heiltrank",
+                List.of("<gray>Heilt <white>" + heal + "%</white> deines Lebens.", "<gray>Abklingzeit: <white>" + cd + "s",
+                        "", "<dark_gray>Rechtsklick zum Trinken"));
+        var meta = it.getItemMeta();
+        var comp = meta.getUseCooldown();
+        comp.setCooldownSeconds(cd);
+        comp.setCooldownGroup(Gear.cooldownKey("heiltrank"));
+        meta.setUseCooldown(comp);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    public ItemStack menuItem() {
+        return Gear.special(Material.PAPER, "minecraft:bundle", "menu", "<gold>Ausrüstung",
+                List.of("<gray>Rechtsklick: Ausrüstung & Lager öffnen"));
+    }
+
+    // ------------------------------------------------------------ Fortschritt
+
+    public void addCrystals(Player p, long amount) {
+        Profile prof = profile(p);
+        prof.crystals = Math.max(0, prof.crystals + amount);
+        prof.dirty = true;
+    }
+
+    public int xpNeeded(int level) {
+        return plugin.getConfig().getInt("leveling.base", 60) + level * plugin.getConfig().getInt("leveling.per-level", 30);
+    }
+
+    public void addXp(Player p, int amount) {
+        Profile prof = profile(p);
+        prof.xp += amount;
+        boolean up = false;
+        while (prof.xp >= xpNeeded(prof.level)) {
+            prof.xp -= xpNeeded(prof.level);
+            prof.level++;
+            prof.points += plugin.getConfig().getInt("leveling.points-per-level", 1);
+            up = true;
+        }
+        prof.dirty = true;
+        if (up) {
+            p.showTitle(Title.title(Text.mm("<gold>Stufe " + prof.level), Text.mm("<aqua>+ Verzauberungspunkt"),
+                    Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1500), Duration.ofMillis(400))));
+            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.1f);
+            Text.send(p, "Stufe <gold>" + prof.level + "</gold> erreicht! Verzauberungspunkte: <aqua>" + prof.points);
+        }
+    }
+
+    // ------------------------------------------------------------ Events
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent e) {
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (e.getPlayer().isOnline()) refresh(e.getPlayer());
+        }, 5L);
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent e) {
+        Player p = e.getPlayer();
+        plugin.missions().onLeave(p);
+        plugin.abilities().cleanup(p);
+        active.remove(p.getUniqueId());
+        building.remove(p.getUniqueId());
+        // inDungeon bleibt gesetzt: beim nächsten Login wird der Zustand korrekt wiederhergestellt
+        plugin.profiles().unload(p.getUniqueId());
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent e) {
+        refresh(e.getPlayer());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onFood(FoodLevelChangeEvent e) {
+        if (disableHunger && e.getEntity() instanceof Player p && isActive(p)) {
+            e.setCancelled(true);
+            p.setFoodLevel(20);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onRegen(EntityRegainHealthEvent e) {
+        if (naturalRegen || !(e.getEntity() instanceof Player p) || !isActive(p)) return;
+        var r = e.getRegainReason();
+        if (r == EntityRegainHealthEvent.RegainReason.SATIATED || r == EntityRegainHealthEvent.RegainReason.REGEN) {
+            e.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onClick(InventoryClickEvent e) {
+        if (!(e.getWhoClicked() instanceof Player p) || !isActive(p) || !lockInventory) return;
+        if (e.getView().getTopInventory().getHolder() instanceof Menu) return; // Menüs regeln das selbst
+        e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOW)
+    public void onDrag(InventoryDragEvent e) {
+        if (e.getWhoClicked() instanceof Player p && isActive(p) && lockInventory) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onDrop(PlayerDropItemEvent e) {
+        if (isActive(e.getPlayer()) && lockInventory) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSwap(PlayerSwapHandItemsEvent e) {
+        if (isActive(e.getPlayer()) && lockInventory) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent e) {
+        if (protectWorld && isActive(e.getPlayer())) e.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlace(BlockPlaceEvent e) {
+        if (protectWorld && isActive(e.getPlayer())) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onDeath(PlayerDeathEvent e) {
+        if (!isActive(e.getPlayer())) return;
+        e.setKeepInventory(true);
+        e.getDrops().clear();
+        e.setKeepLevel(true);
+        e.setDroppedExp(0);
+    }
+
+    @EventHandler
+    public void onRespawn(PlayerRespawnEvent e) {
+        Player p = e.getPlayer();
+        if (!isActive(p)) return;
+        Location camp = camp();
+        if (camp != null) e.setRespawnLocation(camp);
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!p.isOnline()) return;
+            refresh(p);
+            if (isActive(p)) {
+                applyLoadout(p);
+                p.setHealth(maxHealthOf(p));
+            }
+        });
+    }
+
+    public void sendActionTitle(Player p, String title, String sub) {
+        p.showTitle(Title.title(Text.mm(title), sub == null ? Component.empty() : Text.mm(sub),
+                Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1800), Duration.ofMillis(400))));
+    }
+}

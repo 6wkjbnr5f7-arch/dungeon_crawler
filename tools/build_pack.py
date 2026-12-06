@@ -1,0 +1,791 @@
+#!/usr/bin/env python3
+"""
+Erzeugt das komplette Resource Pack unter ../resourcepack/ (Texturen + JSON).
+
+Alle Grafiken werden prozedural als Pixel-Art erzeugt (eigener Stil).
+Eigene PNGs koennen nach dem Generieren einfach ueberschrieben werden.
+
+Aufruf:  python3 tools/build_pack.py
+Benoetigt: Pillow  (pip install pillow)
+
+WICHTIG: Die Zeichen-Codes (U+E000 ...) muessen zu de.dungeoncrawler.hud.Glyphs passen.
+"""
+import json
+import math
+import os
+import random
+import shutil
+
+from PIL import Image, ImageDraw
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "resourcepack"))
+NS = "dungeon"
+
+# Ressourcen-Pack-Format von Minecraft 26.3 = 97.1. Der Bereich erlaubt kommende Versionen ohne Warnung.
+PACK_MIN_FORMAT = 97
+PACK_MAX_FORMAT = 140
+
+
+# ---------------------------------------------------------------- Hilfen
+def path(*parts):
+    p = os.path.join(ROOT, *parts)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    return p
+
+
+def write_json(obj, *parts):
+    with open(path(*parts), "w", encoding="utf-8") as f:
+        json.dump(obj, f, indent=2, ensure_ascii=False)
+
+
+def save(img, *parts):
+    img.save(path(*parts))
+
+
+def hexc(h, a=255):
+    h = h.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
+
+
+def shade(c, f):
+    return tuple(max(0, min(255, int(v * f))) for v in c[:3]) + (c[3],)
+
+
+def new(w=16, h=16):
+    return Image.new("RGBA", (w, h), (0, 0, 0, 0))
+
+
+def outline(img, color=hexc("#1b1420")):
+    """Fuegt eine 1px-Kontur um alle undurchsichtigen Pixel hinzu."""
+    w, h = img.size
+    src = img.load()
+    out = img.copy()
+    dst = out.load()
+    for y in range(h):
+        for x in range(w):
+            if src[x, y][3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and src[nx, ny][3] > 0:
+                        dst[x, y] = color
+                        break
+    return out
+
+
+def px(img, x, y, c):
+    if 0 <= x < img.size[0] and 0 <= y < img.size[1]:
+        img.putpixel((x, y), c)
+
+
+# ---------------------------------------------------------------- Waffen (diagonal: Griff unten links, Spitze oben rechts)
+# Koordinaten: s = x + y  (quer zur Klinge),  d = x - y  (entlang der Klinge)
+def diag(img, dmin, dmax, smin, smax, colfn):
+    for y in range(16):
+        for x in range(16):
+            s, d = x + y, x - y
+            if dmin <= d <= dmax and smin <= s <= smax:
+                c = colfn(s, d)
+                if c:
+                    px(img, x, y, c)
+
+
+def handle(img, dmin, dmax, wood, wrap=None):
+    def col(s, d):
+        if wrap and d % 3 == 0:
+            return wrap
+        return wood if s == 15 else shade(wood, 0.75)
+    diag(img, dmin, dmax, 15, 16, col)
+
+
+def sword(blade, guard, grip, length=13, width=3, glow=None):
+    img = new()
+    tip = -3 + length
+    lo, hi = (14, 16) if width == 3 else (15, 16)
+
+    def bc(s, d):
+        if d >= tip - 1 and s != 15:
+            return None
+        if s == lo:
+            return shade(blade, 1.25)
+        if s == hi:
+            return shade(blade, 0.7)
+        return blade
+    diag(img, -3, tip, lo, hi, bc)
+    if glow:
+        diag(img, 0, tip - 3, 15, 15, lambda s, d: glow if d % 2 == 0 else None)
+    diag(img, -5, -4, 11, 20, lambda s, d: guard if d == -4 else shade(guard, 0.7))
+    handle(img, -11, -6, grip, wrap=shade(grip, 1.3))
+    diag(img, -13, -12, 14, 17, lambda s, d: guard)
+    return outline(img)
+
+
+def axe(head, edge, wood, big=False):
+    img = new()
+    handle(img, -12, 12, wood)
+    cx, cy = (10, 4)
+    r = 5 if big else 4
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - cx, y - cy
+            # Halbmond links oben vom Stiel
+            if dx * dx + dy * dy <= r * r and (x + y) <= 14 and (x + y) >= 8:
+                c = head
+                if (x + y) <= 9:
+                    c = edge
+                elif dx * dx + dy * dy >= (r - 1) * (r - 1):
+                    c = shade(head, 0.75)
+                px(img, x, y, c)
+    if big:  # Doppelblatt
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x - cx, y - cy
+                if dx * dx + dy * dy <= r * r and (x + y) >= 17 and (x + y) <= 22:
+                    px(img, x, y, edge if (x + y) >= 21 else head)
+    return outline(img)
+
+
+def hammer(head, band, wood):
+    img = new()
+    handle(img, -12, 7, wood, wrap=shade(wood, 1.3))
+    # Block quer zum Stiel
+    def hc(s, d):
+        if d in (9, 10) and s in (11, 19):
+            return band
+        if s <= 11:
+            return shade(head, 1.25)
+        if s >= 19:
+            return shade(head, 0.65)
+        return head
+    diag(img, 7, 12, 10, 20, hc)
+    return outline(img)
+
+
+def scythe(blade, edge, wood):
+    img = new()
+    handle(img, -12, 10, wood, wrap=shade(wood, 0.6))
+    # gebogene Klinge von der Spitze nach links unten
+    pts = [(12, 2), (11, 2), (10, 2), (9, 2), (8, 3), (7, 3), (6, 4), (5, 5), (4, 6), (3, 8)]
+    for i, (x, y) in enumerate(pts):
+        px(img, x, y, edge)
+        px(img, x, y + 1, blade)
+        if i < 6:
+            px(img, x, y + 2, shade(blade, 0.7))
+    px(img, 13, 2, blade)
+    px(img, 13, 3, blade)
+    return outline(img)
+
+
+def spear(tip, shaft, accent):
+    img = new()
+    diag(img, -13, 7, 15, 16, lambda s, d: shaft if s == 15 else shade(shaft, 0.7))
+    diag(img, 6, 7, 13, 18, lambda s, d: accent)
+    # Blattspitze
+    def tc(s, d):
+        w = 2 if d < 11 else 1
+        if abs(s - 15.5) <= w:
+            return shade(tip, 1.25) if s < 15 else (tip if s < 17 else shade(tip, 0.7))
+        return None
+    diag(img, 8, 14, 12, 19, tc)
+    return outline(img)
+
+
+def bow(wood, string, accent, pull=0):
+    """Bogen von unten links (2,13) nach oben rechts (13,2), Woelbung nach oben links."""
+    img = new()
+    arc = set()
+    for a in range(0, 181, 2):
+        t = a / 180.0
+        bulge = math.sin(math.radians(a)) * 4.5
+        arc.add((int(round(2 + t * 11 - bulge)), int(round(13 - t * 11 - bulge))))
+    for (x, y) in sorted(arc):
+        px(img, x + 1, y + 1, shade(wood, 0.7))
+    for (x, y) in arc:
+        px(img, x, y, wood)
+    px(img, 4, 4, accent)
+    px(img, 5, 3, accent)
+    # Sehne: Mitte wird beim Ziehen nach unten rechts gezogen
+    off = (0, 1, 2, 3)[pull]
+    for i in range(12):
+        k = min(i, 11 - i)          # 0 an den Enden, gross in der Mitte
+        o = min(off, k)
+        x, y = 2 + i + o, 13 - i + o
+        if (x, y) not in arc:
+            px(img, x, y, string)
+    if pull > 0:  # aufgelegter Pfeil zeigt nach oben links
+        sx, sy = 7 + off, 8 + off
+        for i in range(0, 6 + off):
+            px(img, sx - i, sy - i, hexc("#7b5a3a"))
+        tx, ty = sx - (6 + off), sy - (6 + off)
+        px(img, tx, ty, hexc("#dfe6ee"))
+        px(img, tx + 1, ty, hexc("#dfe6ee"))
+        px(img, tx, ty + 1, hexc("#dfe6ee"))
+    return outline(img)
+
+
+def crossbow(wood, metal, string, pull=0, loaded=False):
+    img = new()
+    # Schaft diagonal
+    diag(img, -12, 8, 15, 16, lambda s, d: wood if s == 15 else shade(wood, 0.7))
+    # Querbogen
+    diag(img, 2, 4, 6, 24, lambda s, d: metal if d == 3 else shade(metal, 0.7))
+    # Sehne
+    back = [0, 1, 2, 3][pull] if not loaded else 3
+    for s in range(7, 24):
+        d = -1 - back
+        x = (s + d) // 2
+        y = (s - d) // 2
+        if (s + d) % 2 == 0:
+            px(img, x, y, string)
+    if loaded:
+        diag(img, -4, 9, 15, 15, lambda s, d: hexc("#cfd6e0") if d > 6 else hexc("#7b5a3a"))
+    return outline(img)
+
+
+def chestplate(main, trim, dark=None):
+    img = new()
+    dark = dark or shade(main, 0.65)
+    rows = [
+        "..XXX....XXX....",
+        ".XMMMX..XMMMX...",
+        "XMMMMMXXMMMMMX..",
+        "XMMTMMMMMMTMMX..",
+        "XMMMTTMMMTTMMX..",
+        ".XXMMMMMMMMXX...",
+        "...XMMMTMMMX....",
+        "...XMMMTMMMX....",
+        "...XMMMTMMMX....",
+        "...XMMMMMMMX....",
+        "...XDDDDDDDX....",
+        "...XMMMMMMMX....",
+        "...XXXXXXXXX....",
+    ]
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            c = {"M": main, "T": trim, "D": dark, "X": None}.get(ch)
+            if c:
+                px(img, x + 1, y + 2, c)
+    # Glanz
+    px(img, 3, 5, shade(main, 1.35))
+    px(img, 4, 9, shade(main, 1.2))
+    return outline(img)
+
+
+# ---------------------------------------------------------------- Artefakte / Verbrauchsitems
+def disc_icon(base, sym_fn):
+    img = new()
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            r = math.hypot(dx, dy)
+            if r <= 7.2:
+                c = base if r < 6.0 else shade(base, 0.6)
+                if r < 6 and dx + dy < -4:
+                    c = shade(base, 1.2)
+                px(img, x, y, c)
+    sym_fn(img)
+    return outline(img)
+
+
+def heal_circle(img):
+    g = hexc("#ffffff")
+    for i in range(4, 12):
+        px(img, i, 7, g)
+        px(img, i, 8, g)
+        px(img, 7, i, g)
+        px(img, 8, i, g)
+    for (x, y) in [(3, 3), (12, 3), (3, 12), (12, 12)]:
+        px(img, x, y, hexc("#b8ffb0"))
+
+
+def flame(img):
+    c1, c2, c3 = hexc("#ffe27a"), hexc("#ff9a2e"), hexc("#d4361c")
+    shape = [
+        "......X.........",
+        ".....XX.........",
+        ".....XXX..X.....",
+        "....XXXX.XX.....",
+        "....XXYXXXX.....",
+        "...XXYYYXXXX....",
+        "...XYYZYYXXX....",
+        "..XXYZZZYYXX....",
+        "..XYYZZZZYXX....",
+        "..XYZZZZZYXX....",
+        "...XYZZZYYX.....",
+        "....XYYYYX......",
+        ".....XXXX.......",
+    ]
+    for y, row in enumerate(shape):
+        for x, ch in enumerate(row):
+            c = {"X": c3, "Y": c2, "Z": c1}.get(ch)
+            if c:
+                px(img, x + 2, y + 2, c)
+
+
+def bolt(img):
+    c = hexc("#fff59a")
+    pts = [(9, 2), (8, 3), (8, 4), (7, 5), (7, 6), (6, 7), (7, 7), (8, 7), (9, 7), (8, 8), (8, 9), (7, 10), (7, 11), (6, 12), (6, 13)]
+    for (x, y) in pts:
+        px(img, x, y, c)
+        px(img, x + 1, y, hexc("#ffd23a"))
+
+
+def arrows(img):
+    for k, ox in enumerate((-3, 0, 3)):
+        for i in range(8):
+            px(img, 4 + i + ox // 2, 12 - i + ox, hexc("#e6d3b0"))
+        px(img, 12 + ox // 2, 4 + ox, hexc("#ffffff"))
+        px(img, 11 + ox // 2, 4 + ox, hexc("#ffffff"))
+        px(img, 12 + ox // 2, 5 + ox, hexc("#ffffff"))
+
+
+def boot(img):
+    c = hexc("#e8f6ff")
+    rows = ["..XXXX....", "..XXXX....", "..XXXX....", "..XXXX....", "..XXXXX...", "..XXXXXXX.", "..XXXXXXXX", "..XXXXXXXX"]
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch == "X":
+                px(img, x + 2, y + 4, c)
+    for i in range(3):
+        px(img, 1, 6 + i * 2, hexc("#9fd8ff"))
+        px(img, 2, 6 + i * 2, hexc("#9fd8ff"))
+
+
+def paw(img):
+    c = hexc("#f2e6d0")
+    for (x, y) in [(5, 4), (10, 4), (3, 7), (12, 7)]:
+        for dx in (0, 1):
+            for dy in (0, 1):
+                px(img, x + dx, y + dy, c)
+    for y in range(8, 13):
+        for x in range(5, 11):
+            if not ((y == 12 and x in (5, 10)) or (y == 8 and x in (5, 10))):
+                px(img, x, y, c)
+
+
+def skull_cloud(img):
+    g = hexc("#b6ff6a")
+    for (x, y, r) in [(5, 9, 3), (10, 9, 3), (8, 6, 3)]:
+        for yy in range(16):
+            for xx in range(16):
+                if (xx - x) ** 2 + (yy - y) ** 2 <= r * r:
+                    px(img, xx, yy, g)
+    d = hexc("#2e5a10")
+    px(img, 6, 8, d)
+    px(img, 10, 8, d)
+    px(img, 8, 10, d)
+
+
+def quake(img):
+    c = hexc("#f3c98b")
+    for x in range(2, 14):
+        px(img, x, 11, c)
+        px(img, x, 12, shade(c, 0.7))
+    for (x, y) in [(7, 10), (8, 9), (7, 8), (8, 7), (9, 6), (5, 9), (11, 9), (4, 8), (12, 8)]:
+        px(img, x, y, hexc("#ffffff"))
+
+
+def potion():
+    img = new()
+    glass = hexc("#cfe8f0")
+    liquid = hexc("#e2304a")
+    rows = [
+        "......CCCC......",
+        "......WWWW......",
+        ".......GG.......",
+        ".......GG.......",
+        ".....GGGGGG.....",
+        "....GLLLLLLG....",
+        "...GLLHLLLLLG...",
+        "...GLHLLLLLLG...",
+        "...GLLLLLLLLG...",
+        "...GLLLLLLLLG...",
+        "...GDLLLLLLDG...",
+        "....GDDDDDDG....",
+        ".....GGGGGG.....",
+    ]
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            c = {"C": hexc("#8a5a34"), "W": hexc("#c49a6c"), "G": glass, "L": liquid,
+                 "H": hexc("#ff9fb0"), "D": shade(liquid, 0.7)}.get(ch)
+            if c:
+                px(img, x, y + 2, c)
+    return outline(img)
+
+
+def crystal(main=hexc("#3fe0c5")):
+    img = new()
+    rows = [
+        ".......X........",
+        "......XHX.......",
+        ".....XHMMX......",
+        "....XHMMMMX.....",
+        "...XHMMMMMDX....",
+        "...XHMMMMMDX....",
+        "...XHMMMMMDX....",
+        "....XMMMMDX.....",
+        ".....XMMDX......",
+        "......XDX.......",
+        ".......X........",
+    ]
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            c = {"X": shade(main, 0.45), "H": shade(main, 1.4), "M": main, "D": shade(main, 0.7)}.get(ch)
+            if c:
+                px(img, x + 1, y + 3, c)
+    return img
+
+
+def mystery_box():
+    img = new()
+    for y in range(4, 14):
+        for x in range(2, 14):
+            c = hexc("#7a4b2a")
+            if y in (4, 8) or x in (2, 13):
+                c = hexc("#c9a24a")
+            px(img, x, y, c)
+    for (x, y) in [(6, 2), (7, 1), (8, 1), (9, 2), (9, 3), (8, 4)]:
+        px(img, x, y, hexc("#fff3a0"))
+    return outline(img)
+
+
+# ---------------------------------------------------------------- Item-Katalog (IDs = items.yml im Plugin)
+WOOD = hexc("#7b5233")
+DARKWOOD = hexc("#4a3021")
+IRON = hexc("#b9c3cc")
+GOLD = hexc("#d9a93a")
+ITEMS = {
+    # Nahkampf
+    "wandererklinge": ("handheld", sword(IRON, GOLD, hexc("#5a3a8a"))),
+    "zwillingsdolche": ("handheld", sword(hexc("#d7dde4"), hexc("#3a3f8f"), DARKWOOD, length=9, width=2)),
+    "glutspeer": ("handheld", spear(hexc("#ff8a3a"), DARKWOOD, hexc("#ffd36a"))),
+    "holzfaelleraxt": ("handheld", axe(IRON, hexc("#eef2f6"), WOOD)),
+    "felsbrecher": ("handheld", hammer(hexc("#8d8f99"), GOLD, WOOD)),
+    "nachtsense": ("handheld", scythe(hexc("#4b3d6e"), hexc("#b9a7ff"), hexc("#2a2233"))),
+    "sturmaxt": ("handheld", axe(hexc("#5fb4e8"), hexc("#e6fbff"), DARKWOOD, big=True)),
+    "frostklinge": ("handheld", sword(hexc("#9fe3ff"), hexc("#e8f8ff"), hexc("#2c4f7a"), glow=hexc("#ffffff"))),
+    # Ruestung (Icons)
+    "wanderjacke": ("generated", chestplate(hexc("#8a5a34"), hexc("#d4b483"))),
+    "waechterhemd": ("generated", chestplate(hexc("#9aa3ad"), hexc("#d9a93a"))),
+    "bastionspanzer": ("generated", chestplate(hexc("#cfd6de"), hexc("#3a6ad9"))),
+    "schattenmantel": ("generated", chestplate(hexc("#3a2f4f"), hexc("#a98bff"))),
+    # Artefakte
+    "heilkreis": ("generated", disc_icon(hexc("#3fa34d"), heal_circle)),
+    "flammenwelle": ("generated", disc_icon(hexc("#6b2a1a"), flame)),
+    "donnerruf": ("generated", disc_icon(hexc("#2e3a7a"), bolt)),
+    "pfeilhagel": ("generated", disc_icon(hexc("#6b4a2a"), arrows)),
+    "windschritt": ("generated", disc_icon(hexc("#2f7fa8"), boot)),
+    "wolfsruf": ("generated", disc_icon(hexc("#5a5f66"), paw)),
+    "giftnebel": ("generated", disc_icon(hexc("#2f4a1c"), skull_cloud)),
+    "erdstoss": ("generated", disc_icon(hexc("#7a5a32"), quake)),
+    # Sonstiges
+    "heiltrank": ("generated", potion()),
+    "kristall": ("generated", outline(crystal())),
+    "glueckskiste": ("generated", mystery_box()),
+}
+
+BOWS = {
+    "jaegerbogen": (WOOD, hexc("#e8e2d4"), GOLD),
+    "sturmbogen": (hexc("#3a6a8a"), hexc("#bff0ff"), hexc("#ffffff")),
+}
+CROSSBOWS = {
+    "schwere_armbrust": (DARKWOOD, hexc("#8d96a0"), hexc("#e8e2d4")),
+}
+
+
+def item_def(model_ref):
+    return {"model": {"type": "minecraft:model", "model": model_ref}}
+
+
+def build_items():
+    for iid, (parent, img) in ITEMS.items():
+        save(img, "assets", NS, "textures", "item", iid + ".png")
+        write_json({"parent": "minecraft:item/" + parent, "textures": {"layer0": f"{NS}:item/{iid}"}},
+                   "assets", NS, "models", "item", iid + ".json")
+        write_json(item_def(f"{NS}:item/{iid}"), "assets", NS, "items", iid + ".json")
+
+    for iid, (w, s, a) in BOWS.items():
+        for i, name in enumerate(["", "_pulling_0", "_pulling_1", "_pulling_2"]):
+            save(bow(w, s, a, pull=i), "assets", NS, "textures", "item", iid + name + ".png")
+            write_json({"parent": "minecraft:item/bow", "textures": {"layer0": f"{NS}:item/{iid}{name}"}},
+                       "assets", NS, "models", "item", iid + name + ".json")
+        m = lambda n: {"type": "minecraft:model", "model": f"{NS}:item/{iid}{n}"}
+        write_json({"model": {
+            "type": "minecraft:condition", "property": "minecraft:using_item",
+            "on_false": m(""),
+            "on_true": {"type": "minecraft:range_dispatch", "property": "minecraft:use_duration", "scale": 0.05,
+                        "entries": [{"threshold": 0.65, "model": m("_pulling_1")},
+                                    {"threshold": 0.9, "model": m("_pulling_2")}],
+                        "fallback": m("_pulling_0")}}}, "assets", NS, "items", iid + ".json")
+
+    for iid, (w, mt, s) in CROSSBOWS.items():
+        variants = {"": crossbow(w, mt, s), "_pulling_0": crossbow(w, mt, s, 1), "_pulling_1": crossbow(w, mt, s, 2),
+                    "_pulling_2": crossbow(w, mt, s, 3), "_arrow": crossbow(w, mt, s, loaded=True)}
+        for name, img in variants.items():
+            save(img, "assets", NS, "textures", "item", iid + name + ".png")
+            write_json({"parent": "minecraft:item/crossbow", "textures": {"layer0": f"{NS}:item/{iid}{name}"}},
+                       "assets", NS, "models", "item", iid + name + ".json")
+        m = lambda n: {"type": "minecraft:model", "model": f"{NS}:item/{iid}{n}"}
+        write_json({"model": {
+            "type": "minecraft:select", "property": "minecraft:charge_type",
+            "cases": [{"when": "arrow", "model": m("_arrow")}, {"when": "rocket", "model": m("_arrow")}],
+            "fallback": {"type": "minecraft:condition", "property": "minecraft:using_item",
+                         "on_false": m(""),
+                         "on_true": {"type": "minecraft:range_dispatch", "property": "minecraft:crossbow/pull",
+                                     "entries": [{"threshold": 0.58, "model": m("_pulling_1")},
+                                                 {"threshold": 1.0, "model": m("_pulling_2")}],
+                                     "fallback": m("_pulling_0")}}}}, "assets", NS, "items", iid + ".json")
+    return list(ITEMS) + list(BOWS) + list(CROSSBOWS)
+
+
+# ---------------------------------------------------------------- HUD: Vanilla-Anzeigen ausblenden
+HIDE_9 = ["air", "air_bursting", "air_empty", "armor_empty", "armor_full", "armor_half",
+          "food_empty", "food_empty_hunger", "food_full", "food_full_hunger", "food_half", "food_half_hunger"]
+HEART_VARIANTS = ["container", "container_blinking", "container_hardcore", "container_hardcore_blinking",
+                  "vehicle_container", "vehicle_full", "vehicle_half"]
+for kind in ["", "absorbing_", "frozen_", "poisoned_", "withered_"]:
+    for hc in ["", "hardcore_"]:
+        for fh in ["full", "half"]:
+            for bl in ["", "_blinking"]:
+                HEART_VARIANTS.append(f"{kind}{hc}{fh}{bl}")
+
+
+def build_hud_hide():
+    empty9 = new(9, 9)
+    for n in HIDE_9:
+        save(empty9, "assets", "minecraft", "textures", "gui", "sprites", "hud", n + ".png")
+    for n in HEART_VARIANTS:
+        save(empty9, "assets", "minecraft", "textures", "gui", "sprites", "hud", "heart", n + ".png")
+    for n in ["experience_bar_background", "experience_bar_progress"]:
+        save(new(182, 5), "assets", "minecraft", "textures", "gui", "sprites", "hud", n + ".png")
+
+
+# ---------------------------------------------------------------- HUD: Lebenskugel, Ziffern, Icons
+ORB = 40
+ORB_STAGES = 21  # 0 % ... 100 % in 5-%-Schritten
+
+
+def orb_frame(fill):
+    img = new(ORB, ORB)
+    c = (ORB - 1) / 2.0
+    r_out, r_ring, r_in = 19.5, 17.0, 15.0
+    level = (c + r_in) - fill * (2 * r_in)  # y-Grenze der Fluessigkeit
+    rng = random.Random(7)
+    for y in range(ORB):
+        for x in range(ORB):
+            d = math.hypot(x - c, y - c)
+            if d > r_out:
+                continue
+            if d > r_out - 1.2:
+                col = hexc("#120c0c")
+            elif d > r_ring:
+                # Metallring mit Licht oben links
+                t = ((x - c) + (y - c)) / (2 * r_out)
+                col = shade(hexc("#b88a3c"), 1.25 - t * 0.9)
+                if int((math.atan2(y - c, x - c) + math.pi) / (2 * math.pi) * 16) % 4 == 0:
+                    col = shade(col, 0.8)
+            elif d > r_in:
+                col = hexc("#2a1414")
+            else:
+                if y >= level:
+                    depth = (y - level) / max(1.0, 2 * r_in)
+                    col = shade(hexc("#e0283c"), 1.15 - depth * 0.55)
+                    if abs(y - level) < 1.0:
+                        col = hexc("#ff7a86")
+                    elif rng.random() < 0.04:
+                        col = shade(col, 1.25)
+                else:
+                    col = hexc("#1d1016", 235)
+                # Glasreflex
+                gx, gy = x - (c - 6), y - (c - 7)
+                if gx * gx / 20.0 + gy * gy / 9.0 < 1.0:
+                    col = tuple(min(255, v + 70) for v in col[:3]) + (col[3],)
+            px(img, x, y, col)
+    fix_width(img, ORB - 1, 0)
+    return img
+
+
+DIGITS = {
+    "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+    "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    "2": ["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
+    "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+    "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+    "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+    "6": ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+    "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+    "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+    "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+}
+
+
+def digit_strip(color):
+    """10 Ziffern, je 6x7 Pixel (5 Pixel Zeichen + Kontur rechts)."""
+    img = new(10 * 6, 7)
+    dark = hexc("#1a0f0f")
+    for i in range(10):
+        g = DIGITS[str(i)]
+        for y, row in enumerate(g):
+            for x, ch in enumerate(row):
+                if ch == "1":
+                    px(img, i * 6 + x, y, color)
+        # einfache Schattenkante rechts/unten
+        for y in range(7):
+            for x in range(5):
+                if g[y][x] == "1":
+                    if x + 1 >= 5 or g[y][x + 1] == "0":
+                        if img.getpixel((i * 6 + x + 1, y))[3] == 0:
+                            px(img, i * 6 + x + 1, y, dark)
+        fix_width(img, i * 6 + 5, 6)
+    return img
+
+
+def fix_width(img, x, y):
+    """Minecraft misst die Zeichenbreite am letzten sichtbaren Pixel. Ein fast unsichtbarer
+    Pixel in der letzten Spalte sorgt fuer feste Breiten (wichtig fuer die HUD-Ausrichtung)."""
+    if img.getpixel((x, y))[3] == 0:
+        img.putpixel((x, y), (0, 0, 0, 1))
+
+
+def star_icon():
+    img = new(9, 9)
+    rows = ["....X....", "...XYX...", "XXXYYYXXX", ".XYYYYYX.", "..XYYYX..", "..XYXYX..", ".XYX.XYX.",
+            ".XX...XX.", "........."]
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            c = {"X": hexc("#7a5410"), "Y": hexc("#ffd34a")}.get(ch)
+            if c:
+                px(img, x, y, c)
+    fix_width(img, 8, 8)
+    return img
+
+
+def small_crystal():
+    big = crystal()
+    img = big.crop((3, 2, 12, 15)).resize((9, 9), Image.NEAREST)
+    fix_width(img, 8, 8)
+    return img
+
+
+# ---------------------------------------------------------------- GUI-Hintergruende (6-Reihen-Truhe, 176x222)
+GUI_THEMES = {
+    "shop": ("#4a3424", "#c9a24a"),
+    "artifacts": ("#3a2850", "#b48cff"),
+    "enchant": ("#1f3150", "#7fc8ff"),
+    "missions": ("#24402a", "#8fdc7a"),
+    "gear": ("#33363c", "#c8ccd4"),
+}
+
+
+def gui_bg(base_hex, accent_hex):
+    W, H = 176, 222
+    img = Image.new("RGBA", (W, H), hexc(base_hex))
+    d = ImageDraw.Draw(img)
+    base, acc = hexc(base_hex), hexc(accent_hex)
+    rng = random.Random(base_hex)
+    # Struktur
+    for _ in range(900):
+        x, y = rng.randrange(W), rng.randrange(H)
+        img.putpixel((x, y), shade(base, rng.choice([0.85, 0.92, 1.08])))
+    # Rahmen
+    d.rectangle([0, 0, W - 1, H - 1], outline=hexc("#0e0a08"))
+    d.rectangle([1, 1, W - 2, H - 2], outline=shade(acc, 0.8))
+    d.rectangle([2, 2, W - 3, H - 3], outline=shade(base, 0.6))
+    # Titelband
+    d.rectangle([3, 3, W - 4, 15], fill=shade(base, 0.7))
+    d.line([3, 15, W - 4, 15], fill=shade(acc, 0.7))
+    for x in (5, W - 7):
+        d.rectangle([x, 6, x + 2, 12], fill=acc)
+
+    def slot(x, y):
+        d.rectangle([x, y, x + 17, y + 17], fill=shade(base, 0.45))
+        d.line([x, y, x + 16, y], fill=shade(base, 0.3))
+        d.line([x, y, x, y + 16], fill=shade(base, 0.3))
+        d.line([x + 1, y + 17, x + 17, y + 17], fill=shade(acc, 0.65))
+        d.line([x + 17, y + 1, x + 17, y + 17], fill=shade(acc, 0.65))
+
+    for r in range(6):
+        for c in range(9):
+            slot(7 + 18 * c, 17 + 18 * r)
+    d.line([7, 130, W - 8, 130], fill=shade(acc, 0.6))
+    for r in range(3):
+        for c in range(9):
+            slot(7 + 18 * c, 139 + 18 * r)
+    for c in range(9):
+        slot(7 + 18 * c, 197)
+    return img
+
+
+# ---------------------------------------------------------------- Font
+def build_font():
+    tex = lambda n: f"{NS}:font/{n}.png"
+    providers = []
+    # Leerzeichen-Verschiebungen
+    adv = {}
+    for i in range(9):
+        adv[chr(0xF801 + i)] = -(1 << i)
+        adv[chr(0xF811 + i)] = (1 << i)
+    providers.append({"type": "space", "advances": adv})
+
+    # Lebenskugel: 21 Stufen in einer Zeile
+    strip = new(ORB * ORB_STAGES, ORB)
+    for i in range(ORB_STAGES):
+        strip.paste(orb_frame(i / (ORB_STAGES - 1)), (i * ORB, 0))
+    save(strip, "assets", NS, "textures", "font", "orb.png")
+    providers.append({"type": "bitmap", "file": tex("orb"), "height": ORB, "ascent": -24,
+                      "chars": ["".join(chr(0xE000 + i) for i in range(ORB_STAGES))]})
+
+    # Icons
+    save(small_crystal(), "assets", NS, "textures", "font", "crystal.png")
+    save(star_icon(), "assets", NS, "textures", "font", "star.png")
+    providers.append({"type": "bitmap", "file": tex("crystal"), "height": 9, "ascent": -54, "chars": [chr(0xE020)]})
+    providers.append({"type": "bitmap", "file": tex("star"), "height": 9, "ascent": -43, "chars": [chr(0xE021)]})
+
+    # Ziffern an drei Positionen (Kugelmitte / untere Zeile / obere Zeile)
+    save(digit_strip(hexc("#ffffff")), "assets", NS, "textures", "font", "digits_white.png")
+    save(digit_strip(hexc("#7ff0dc")), "assets", NS, "textures", "font", "digits_crystal.png")
+    save(digit_strip(hexc("#ffe08a")), "assets", NS, "textures", "font", "digits_gold.png")
+    providers.append({"type": "bitmap", "file": tex("digits_white"), "height": 7, "ascent": -41,
+                      "chars": ["".join(chr(0xE100 + i) for i in range(10))]})
+    providers.append({"type": "bitmap", "file": tex("digits_crystal"), "height": 7, "ascent": -55,
+                      "chars": ["".join(chr(0xE110 + i) for i in range(10))]})
+    providers.append({"type": "bitmap", "file": tex("digits_gold"), "height": 7, "ascent": -44,
+                      "chars": ["".join(chr(0xE120 + i) for i in range(10))]})
+
+    # GUI-Hintergruende
+    for i, (name, (b, a)) in enumerate(GUI_THEMES.items()):
+        save(gui_bg(b, a), "assets", NS, "textures", "font", "gui_" + name + ".png")
+        providers.append({"type": "bitmap", "file": tex("gui_" + name), "height": 222, "ascent": 13,
+                          "chars": [chr(0xE200 + i)]})
+
+    write_json({"providers": providers}, "assets", NS, "font", "hud.json")
+
+
+# ---------------------------------------------------------------- pack.mcmeta + pack.png
+def build_meta():
+    write_json({"pack": {
+        "description": {"text": "Dungeon Crawler", "color": "gold", "extra": [
+            {"text": "\nLebenskugel, Shops & Artefakte", "color": "gray"}]},
+        "min_format": PACK_MIN_FORMAT,
+        "max_format": PACK_MAX_FORMAT,
+    }}, "pack.mcmeta")
+    icon = Image.new("RGBA", (128, 128), hexc("#1a1210"))
+    orb = orb_frame(0.7).resize((96, 96), Image.NEAREST)
+    icon.paste(orb, (16, 16), orb)
+    s1 = ITEMS["wandererklinge"][1].resize((64, 64), Image.NEAREST)
+    icon.paste(s1, (60, 4), s1)
+    save(icon, "pack.png")
+
+
+def main():
+    if os.path.isdir(ROOT):
+        shutil.rmtree(ROOT)
+    os.makedirs(ROOT)
+    build_meta()
+    build_hud_hide()
+    ids = build_items()
+    build_font()
+    print(f"Resource Pack erzeugt: {ROOT}  ({len(ids)} Items)")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,149 @@
+package de.dungeoncrawler;
+
+import de.dungeoncrawler.ability.AbilityListener;
+import de.dungeoncrawler.ability.Abilities;
+import de.dungeoncrawler.combat.CombatListener;
+import de.dungeoncrawler.boss.CustomMobs;
+import de.dungeoncrawler.command.DcCommand;
+import de.dungeoncrawler.core.DungeonManager;
+import de.dungeoncrawler.data.ProfileStore;
+import de.dungeoncrawler.gear.Catalog;
+import de.dungeoncrawler.gui.MenuListener;
+import de.dungeoncrawler.hud.HudTask;
+import de.dungeoncrawler.mission.MissionManager;
+import de.dungeoncrawler.pack.PackService;
+import de.dungeoncrawler.shop.ShopManager;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import org.bukkit.World;
+import org.bukkit.WorldCreator;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.util.List;
+
+public final class DungeonCrawler extends JavaPlugin {
+    private Catalog catalog;
+    private ProfileStore profiles;
+    private DungeonManager dungeon;
+    private PackService pack;
+    private ShopManager shops;
+    private MissionManager missions;
+    private Abilities abilities;
+    private CustomMobs mobs;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        for (String f : List.of("items.yml", "artifacts.yml", "shops.yml", "missions.yml", "mobs.yml")) {
+            if (!new File(getDataFolder(), f).exists()) saveResource(f, false);
+        }
+
+        catalog = new Catalog();
+        profiles = new ProfileStore(this);
+        pack = new PackService(this);
+        dungeon = new DungeonManager(this);
+        abilities = new Abilities(this);
+        shops = new ShopManager(this);
+        missions = new MissionManager(this);
+        mobs = new CustomMobs(this);
+        migrateMissions();
+        loadConfigs();
+        loadWorlds();
+
+        var pm = getServer().getPluginManager();
+        pm.registerEvents(dungeon, this);
+        pm.registerEvents(pack, this);
+        pm.registerEvents(new CombatListener(this), this);
+        pm.registerEvents(new AbilityListener(this), this);
+        pm.registerEvents(new MenuListener(), this);
+        pm.registerEvents(shops, this);
+        pm.registerEvents(missions, this);
+        pm.registerEvents(mobs, this);
+
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
+                event.registrar().register("dc", "Dungeon-Crawler-Befehle", List.of("dungeon"), new DcCommand(this)));
+
+        pack.start();
+        new HudTask(this).runTaskTimer(this, 20L, 2L);
+        getServer().getScheduler().runTaskTimer(this, profiles::saveDirty, 20L * 60, 20L * 60);
+        getServer().getScheduler().runTaskTimer(this, missions::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, mobs::tick, 1L, 1L);
+
+        // Spieler, die beim (Neu-)Laden schon online sind
+        getServer().getOnlinePlayers().forEach(dungeon::refresh);
+        getLogger().info("DungeonCrawler aktiv in Welten: " + dungeon.worlds());
+    }
+
+    @Override
+    public void onDisable() {
+        if (missions != null) missions.stopAll("Server wird neu gestartet.");
+        if (mobs != null) mobs.shutdown();
+        if (dungeon != null) getServer().getOnlinePlayers().forEach(p -> dungeon.leave(p, false));
+        if (profiles != null) profiles.saveAll();
+        if (pack != null) pack.stop();
+    }
+
+    /** Lädt alle Konfigurationsdateien neu (auch per /dc reload). */
+    public void loadConfigs() {
+        reloadConfig();
+        catalog.load(yaml("items.yml"), yaml("artifacts.yml"), getLogger());
+        dungeon.loadSettings();
+        shops.load(yaml("shops.yml"));
+        mobs.load(yaml("mobs.yml"));
+        missions.load(yaml("missions.yml"));
+    }
+
+    /** Lädt bzw. erzeugt die Dungeon-Welten, falls sie noch nicht geladen sind. */
+    private void loadWorlds() {
+        if (!getConfig().getBoolean("auto-create-worlds", true)) return;
+        for (String name : getConfig().getStringList("worlds")) {
+            if (getServer().getWorld(name) != null) continue;
+            try {
+                getLogger().info("Lade/erzeuge Dungeon-Welt '" + name + "' ...");
+                World w = getServer().createWorld(new WorldCreator(name));
+                if (w == null) getLogger().warning("Welt '" + name + "' konnte nicht geladen werden.");
+            } catch (Exception e) {
+                getLogger().warning("Welt '" + name + "' konnte nicht geladen werden: " + e.getMessage());
+            }
+        }
+    }
+
+    /**
+     * missions.yml älterer Versionen: Wellen der drei Standard-Missionen auf die neuen Spezialgegner
+     * und Bosse umstellen. Startpunkte, Spawns und eigene Missionen bleiben unverändert.
+     */
+    private void migrateMissions() {
+        File f = new File(getDataFolder(), "missions.yml");
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+        if (y.getInt("format", 1) >= 2) return;
+        var res = getResource("missions.yml");
+        if (res == null) return;
+        YamlConfiguration def = YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(res, java.nio.charset.StandardCharsets.UTF_8));
+        for (String id : List.of("verfallene-mine", "sumpfwacht", "frostzitadelle")) {
+            if (y.isConfigurationSection("missions." + id) && def.isList("missions." + id + ".waves")) {
+                y.set("missions." + id + ".waves", def.getList("missions." + id + ".waves"));
+            }
+        }
+        y.set("format", 2);
+        try {
+            y.save(f);
+            getLogger().info("missions.yml: Standard-Missionen auf Bosse/Spezialgegner umgestellt.");
+        } catch (java.io.IOException e) {
+            getLogger().warning("missions.yml konnte nicht aktualisiert werden: " + e.getMessage());
+        }
+    }
+
+    public YamlConfiguration yaml(String name) {
+        return YamlConfiguration.loadConfiguration(new File(getDataFolder(), name));
+    }
+
+    public Catalog catalog() { return catalog; }
+    public ProfileStore profiles() { return profiles; }
+    public DungeonManager dungeon() { return dungeon; }
+    public PackService pack() { return pack; }
+    public ShopManager shops() { return shops; }
+    public MissionManager missions() { return missions; }
+    public Abilities abilities() { return abilities; }
+    public CustomMobs mobs() { return mobs; }
+}
