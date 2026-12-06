@@ -23,10 +23,11 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 
 ## Installation
 
-1. `dist/DungeonCrawler-1.1.0.jar` in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.1.1.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
-3. **Port für das Resource Pack freigeben:** Das Plugin liefert das Pack selbst über Port **8163** aus. Dieser Port muss von außen erreichbar sein (Firewall, Router, beim Hoster einen Zusatzport anfragen).
-   - Kann man keinen Port freigeben: `plugins/DungeonCrawler/pack.zip` irgendwo hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
+3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
+   - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
+   - Alter Weg ohne Internet-Download: `resource-pack.mode: builtin` startet den eingebauten Webserver auf Port 8163 (muss dann von außen erreichbar sein).
 4. Spieler müssen in der Serverliste „Server-Ressourcenpakete: Aktiviert“ (bzw. „Abfragen“) eingestellt haben.
 
 ## Einrichtung im Spiel (als OP)
@@ -140,5 +141,6 @@ mvn package
 
 ## Änderungen
 
+- **1.1.1:** Resource Pack kommt jetzt aus dem GitHub-Release (`resource-pack.mode: github`, Standard), der eingebaute Webserver auf Port 8163 ist nur noch optional (`mode: builtin`). Beim Start wird das externe Pack per SHA-1 geprüft. Eine eigene `url-override` hat weiterhin Vorrang.
 - **1.1.0:** Neuer Trank-Händler (Villager „Kräuterbrauer Fennick“, `/dc shop setzen trankhaendler`) mit 5 kaufbaren Tränken und Trankgürtel in Slot 7. Eine vorhandene `shops.yml` bekommt Händler und Tränke beim Start automatisch ergänzt, Kommentare und eigene Werte bleiben.
 - **1.0.1:** Der Schlackenkoloss ist nur noch etwa 2 Blöcke hoch (Modell auf halbe Größe, Trefferbox `scale: 1.0`). Eine vorhandene `mobs.yml` mit dem alten Standardwert `scale: 2.1` wird beim Start automatisch umgestellt, eigene Werte bleiben. Angriffe und Reichweiten sind unverändert.

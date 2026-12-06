@@ -15,16 +15,22 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 
 /**
- * Liefert das im Plugin-JAR eingebettete Resource Pack über einen kleinen eingebauten
- * Webserver aus und schickt es Spielern beim Betreten der Dungeon-Welt.
+ * Schickt Spielern beim Betreten der Dungeon-Welt das Resource Pack. Standard: Download aus dem
+ * GitHub-Release dieser Plugin-Version (kein offener Port). Der SHA-1 stammt immer aus dem im
+ * JAR eingebetteten Pack; optional liefert ein eingebauter Webserver das Pack selbst aus.
  */
 public final class PackService implements Listener {
     public static final UUID PACK_ID = UUID.nameUUIDFromBytes("dungeoncrawler-pack".getBytes(StandardCharsets.UTF_8));
@@ -38,6 +44,17 @@ public final class PackService implements Listener {
         this.plugin = plugin;
     }
 
+    /** Auslieferungsart: github (Standard), url (eigene URL) oder builtin (eingebauter Webserver). */
+    public String mode() {
+        String override = plugin.getConfig().getString("resource-pack.url-override", "");
+        if (!override.isBlank()) return "url";
+        String m = plugin.getConfig().getString("resource-pack.mode", "github").trim().toLowerCase(Locale.ROOT);
+        return switch (m) {
+            case "builtin", "url" -> m;
+            default -> "github";
+        };
+    }
+
     public void start() {
         if (!plugin.getConfig().getBoolean("resource-pack.enabled", true)) return;
         try {
@@ -48,11 +65,26 @@ public final class PackService implements Listener {
             }
             Files.write(out.toPath(), data); // Kopie zum Anschauen / selbst Hosten
             sha1 = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(data));
+        } catch (Exception e) {
+            plugin.getLogger().severe("Resource Pack konnte nicht gelesen werden: " + e.getMessage());
+            return;
+        }
 
-            if (!plugin.getConfig().getString("resource-pack.url-override", "").isBlank()) {
-                plugin.getLogger().info("Resource Pack: externe URL wird verwendet.");
-                return;
+        switch (mode()) {
+            case "builtin" -> startServer();
+            case "url" -> {
+                plugin.getLogger().info("Resource Pack: eigene URL " + externalUrl() + " (kein Port geöffnet).");
+                verifyAsync(externalUrl());
             }
+            default -> {
+                plugin.getLogger().info("Resource Pack: GitHub-Release " + externalUrl() + " (kein Port geöffnet).");
+                verifyAsync(externalUrl());
+            }
+        }
+    }
+
+    private void startServer() {
+        try {
             int port = plugin.getConfig().getInt("resource-pack.port", 8163);
             server = HttpServer.create(new InetSocketAddress(port), 0);
             server.createContext("/", exchange -> {
@@ -80,13 +112,55 @@ public final class PackService implements Listener {
         }
     }
 
+    /** Lädt das extern gehostete Pack einmal und vergleicht den SHA-1 mit dem eingebauten Pack. */
+    private void verifyAsync(String url) {
+        if (!plugin.getConfig().getBoolean("resource-pack.verify", true)) return;
+        String expected = sha1;
+        Thread t = new Thread(() -> {
+            try {
+                HttpClient client = HttpClient.newBuilder()
+                        .followRedirects(HttpClient.Redirect.NORMAL)
+                        .connectTimeout(Duration.ofSeconds(10))
+                        .build();
+                HttpResponse<byte[]> res = client.send(HttpRequest.newBuilder(URI.create(url))
+                        .timeout(Duration.ofSeconds(30))
+                        .header("User-Agent", "DungeonCrawler-Plugin")
+                        .GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+                if (res.statusCode() != 200) {
+                    plugin.getLogger().warning("Resource Pack unter " + url + " nicht erreichbar (HTTP " + res.statusCode()
+                            + "). Gibt es das Release für diese Version? Spieler bekommen sonst kein Pack.");
+                    return;
+                }
+                String got = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(res.body()));
+                if (got.equalsIgnoreCase(expected)) {
+                    plugin.getLogger().info("Resource Pack extern geprüft: SHA-1 passt (" + got + ").");
+                } else {
+                    plugin.getLogger().warning("Resource Pack unter " + url + " passt nicht zum Plugin (SHA-1 " + got
+                            + " statt " + expected + "). Spieler würden es ablehnen. Release und Plugin-Version prüfen.");
+                }
+            } catch (Exception e) {
+                plugin.getLogger().warning("Resource Pack unter " + url + " konnte nicht geprüft werden: " + e.getMessage());
+            }
+        }, "DungeonCrawler-PackCheck");
+        t.setDaemon(true);
+        t.start();
+    }
+
     public void stop() {
         if (server != null) server.stop(0);
     }
 
-    public String url(Player p) {
+    /** URL für github/url-Modus. */
+    public String externalUrl() {
         String override = plugin.getConfig().getString("resource-pack.url-override", "");
-        if (!override.isBlank()) return override;
+        if (!override.isBlank()) return override.trim();
+        String repo = plugin.getConfig().getString("resource-pack.github-repo", "6wkjbnr5f7-arch/dungeon_crawler").trim();
+        String version = plugin.getPluginMeta().getVersion();
+        return "https://github.com/" + repo + "/releases/download/v" + version + "/DungeonCrawler-pack-" + version + ".zip";
+    }
+
+    public String url(Player p) {
+        if (!"builtin".equals(mode())) return externalUrl();
         String host = plugin.getConfig().getString("resource-pack.public-host", "");
         if (host.isBlank()) {
             InetSocketAddress vh = p.getVirtualHost();
@@ -125,8 +199,10 @@ public final class PackService implements Listener {
             case FAILED_DOWNLOAD, INVALID_URL, FAILED_RELOAD -> {
                 Text.send(e.getPlayer(), "<red>Resource Pack konnte nicht geladen werden (" + e.getStatus() + ").");
                 plugin.getLogger().warning(e.getPlayer().getName() + ": Pack-Fehler " + e.getStatus()
-                        + " – ist Port " + plugin.getConfig().getInt("resource-pack.port", 8163)
-                        + " von außen erreichbar? URL: " + url(e.getPlayer()));
+                        + ("builtin".equals(mode())
+                            ? " – ist Port " + plugin.getConfig().getInt("resource-pack.port", 8163) + " von außen erreichbar?"
+                            : " – ist die Datei unter der URL erreichbar?")
+                        + " URL: " + url(e.getPlayer()));
             }
             default -> {}
         }

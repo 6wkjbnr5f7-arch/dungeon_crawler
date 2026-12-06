@@ -15,18 +15,28 @@ auto-create-worlds: true
 camp: ''
 
 # ------------------------------------------------------------
-# Resource Pack (wird vom Plugin selbst per HTTP ausgeliefert)
+# Resource Pack
 # ------------------------------------------------------------
 resource-pack:
   enabled: true
-  # Port des eingebauten Webservers. Muss von außen erreichbar sein
-  # (bei Hostern ggf. einen zusätzlichen Port freischalten lassen).
+  # Wie das Pack zu den Spielern kommt:
+  #   github  = Download aus dem GitHub-Release dieser Plugin-Version (Standard, kein Port nötig)
+  #   builtin = eingebauter Webserver im Plugin (Port unten muss von außen erreichbar sein)
+  # Ist url-override gesetzt, wird immer diese URL verwendet.
+  mode: github
+  # GitHub-Repository mit den Releases (Besitzer/Name). Das Plugin lädt
+  # https://github.com/<repo>/releases/download/v<Version>/DungeonCrawler-pack-<Version>.zip
+  github-repo: '6wkjbnr5f7-arch/dungeon_crawler'
+  # Eigene, vollständige Direkt-URL zum Pack (überschreibt mode). Die Datei muss
+  # byte-genau plugins/DungeonCrawler/pack.zip entsprechen.
+  url-override: ''
+  # Beim Start das externe Pack einmal laden und den SHA-1 prüfen (Warnung im Log bei Problemen).
+  verify: true
+  # Nur für mode: builtin – Port des eingebauten Webservers.
   port: 8163
-  # Adresse, unter der Spieler den Server erreichen, z. B. "mc.meinserver.de".
+  # Nur für mode: builtin – Adresse, unter der Spieler den Server erreichen, z. B. "mc.meinserver.de".
   # Leer = automatisch die Adresse verwenden, mit der sich der Spieler verbunden hat.
   public-host: ''
-  # Vollständige URL überschreibt alles oben (z. B. wenn du das Pack selbst hostest).
-  url-override: ''
   # true = Spieler MUSS das Pack annehmen (sonst wird er vom Server getrennt).
   required: false
   prompt: '<gold>Dieses Pack wird für den Dungeon-Modus benötigt (Lebenskugel, Items, Menüs).'
