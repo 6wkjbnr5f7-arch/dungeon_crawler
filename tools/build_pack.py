@@ -238,7 +238,9 @@ def crossbow(wood, metal, string, pull=0, loaded=False):
             px(img, x, y, string)
     if loaded:
         diag(img, -4, 9, 15, 15, lambda s, d: hexc("#cfd6e0") if d > 6 else hexc("#7b5a3a"))
-    return outline(img)
+    # Gezeichnet zeigt die Spitze nach oben rechts. Minecraft erwartet sie wie beim Bogen
+    # oben links (Kolben unten rechts), sonst schiesst die Armbrust in der Hand scheinbar zur Seite.
+    return outline(img.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
 
 
 def chestplate(main, trim, dark=None):

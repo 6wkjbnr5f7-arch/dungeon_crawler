@@ -17,13 +17,13 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 | **Währung** | Virtuelle *Kristalle*. Monster lassen sie fallen, man sammelt sie im Vorbeilaufen ein. Der Kontostand steht im HUD. |
 | **Händler** | Schmiedin (Waffen, Bögen, Rüstung), Runenhändler (Artefakte), Verzauberin, Kartentisch (Missionen). Jeder Händler hat 3 Angebote, eine Glückskiste und „Angebote erneuern“. Mit jedem Kauf steigen die Preise. |
 | **Trank-Händler** | Kräuterbrauer Fennick verkauft 5 Tränke gegen Kristalle: Glutsud (+30 % Schaden, 20 s), Windtinktur (+35 % Tempo, 20 s), Steinhaut-Elixier (30 % weniger Schaden, 15 s), Moostrunk (heilt 40 % über 10 s) und Uhrwerk-Phiole (alle Artefakte sofort bereit). Gekaufte Tränke liegen im Trankgürtel (Slot 7, bis zu 5 pro Sorte): Rechtsklick trinkt, Schleichen + Rechtsklick wechselt die Sorte. Gemeinsame Abklingzeit 3 s, der Heiltrank bleibt davon unberührt. Alles in `shops.yml` einstellbar. |
-| **Missionen** | Wellen mit Monstern, eine Bosswelle, 3 gemeinsame Leben für die Gruppe (statt zu sterben, wird man zurückgesetzt). Drei Schwierigkeitsgrade, Belohnung in Kristallen, Erfahrung und Items. Spieler im Umkreis von 10 Blöcken kommen automatisch mit. |
+| **Missionen** | Wellen mit Monstern, eine Bosswelle, 3 gemeinsame Leben für die Gruppe (statt zu sterben, wird man zurückgesetzt). Drei Schwierigkeitsgrade, Belohnung in Kristallen, Erfahrung und Items. Spieler im Umkreis von 10 Blöcken bekommen eine Einladung im Chat (Annehmen/Ablehnen, 20 Sekunden) und werden nicht mehr automatisch mitgezogen. |
 | **Bosse & Spezialgegner** | 3 eigene Bosse mit mehreren Phasen und 6 Elite-Gegner, gebaut aus Block-Displays (keine eigenen Texturen nötig). Gefährliche Angriffe werden vorher am Boden angezeigt. Details siehe unten. |
 | **Datensicherheit** | Das normale Inventar wird beim Betreten gesichert und beim Verlassen wiederhergestellt, auch nach einem Absturz oder Logout. |
 
 ## Installation
 
-1. `DungeonCrawler-1.1.1.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.1.2.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -58,6 +58,7 @@ Spieler öffnen die Missionen am Kartentisch oder mit `/dc missionen`.
 | `/dc missionen` | Missionsauswahl inkl. Schwierigkeit |
 | `/dc kristalle` | Kontostand, Stufe, Punkte |
 | `/dc verlassen` | Laufende Mission verlassen |
+| `/dc annehmen` / `/dc ablehnen` | Missions-Einladung annehmen oder ablehnen (auch per Klick im Chat) |
 | `/dc setcamp` · `/dc bauen` · `/dc reload` · `/dc pack` | Admin |
 | `/dc shop setzen <typ>` · `/dc shop entfernen` | Händler aufstellen/entfernen |
 | `/dc mission liste\|neu\|start-setzen\|spawn-hinzu\|spawns-leeren\|starten <id>` | Missionen verwalten |
@@ -141,6 +142,7 @@ mvn package
 
 ## Änderungen
 
+- **1.1.2:** Die schwere Armbrust zeigt in der Hand jetzt nach vorn (Textur war gespiegelt, dadurch sah es aus, als schieße man nach rechts). Startet jemand eine Mission, bekommen Spieler im Umkreis von 10 Blöcken eine Einladung mit [Annehmen]/[Ablehnen] statt automatisch mitgezogen zu werden. Wer eingeladen wurde, hat 20 Sekunden Zeit, so lange läuft dann auch der Countdown.
 - **1.1.1:** Resource Pack kommt jetzt aus dem GitHub-Release (`resource-pack.mode: github`, Standard), der eingebaute Webserver auf Port 8163 ist nur noch optional (`mode: builtin`). Beim Start wird das externe Pack per SHA-1 geprüft. Eine eigene `url-override` hat weiterhin Vorrang.
 - **1.1.0:** Neuer Trank-Händler (Villager „Kräuterbrauer Fennick“, `/dc shop setzen trankhaendler`) mit 5 kaufbaren Tränken und Trankgürtel in Slot 7. Eine vorhandene `shops.yml` bekommt Händler und Tränke beim Start automatisch ergänzt, Kommentare und eigene Werte bleiben.
 - **1.0.1:** Der Schlackenkoloss ist nur noch etwa 2 Blöcke hoch (Modell auf halbe Größe, Trefferbox `scale: 1.0`). Eine vorhandene `mobs.yml` mit dem alten Standardwert `scale: 2.1` wird beim Start automatisch umgestellt, eigene Werte bleiben. Angriffe und Reichweiten sind unverändert.
