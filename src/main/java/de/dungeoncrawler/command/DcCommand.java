@@ -23,7 +23,7 @@ import java.util.Locale;
 /** /dc – alle Befehle des Plugins. */
 public final class DcCommand implements BasicCommand {
     private static final String ADMIN = "dungeoncrawler.admin";
-    private static final List<String> PLAYER_SUBS = List.of("hilfe", "ausruestung", "missionen", "kristalle", "verlassen");
+    private static final List<String> PLAYER_SUBS = List.of("hilfe", "ausruestung", "missionen", "kristalle", "verlassen", "annehmen", "ablehnen");
     private static final List<String> ADMIN_SUBS = List.of("kristalle-geben", "item", "punkte", "shop", "mission",
             "gegner", "setcamp", "bauen", "reload", "pack");
 
@@ -50,6 +50,8 @@ public final class DcCommand implements BasicCommand {
                         + "</gold> · Verzauberungspunkte <aqua>" + prof.points);
             });
             case "verlassen" -> withPlayer(sender, p -> plugin.missions().leave(p));
+            case "annehmen" -> withPlayer(sender, p -> plugin.missions().acceptInvite(p));
+            case "ablehnen" -> withPlayer(sender, p -> plugin.missions().declineInvite(p));
             case "kristalle-geben" -> giveCrystals(sender, args);
             case "item" -> giveItem(sender, args);
             case "punkte" -> givePoints(sender, args);
@@ -83,6 +85,7 @@ public final class DcCommand implements BasicCommand {
         s.sendMessage(Text.mm("<yellow>/dc missionen</yellow> <gray>– Mission auswählen"));
         s.sendMessage(Text.mm("<yellow>/dc kristalle</yellow> <gray>– Kontostand"));
         s.sendMessage(Text.mm("<yellow>/dc verlassen</yellow> <gray>– aktuelle Mission verlassen"));
+        s.sendMessage(Text.mm("<yellow>/dc annehmen</yellow> <gray>/</gray> <yellow>/dc ablehnen</yellow> <gray>– Missions-Einladung beantworten"));
         if (s.hasPermission(ADMIN)) {
             s.sendMessage(Text.mm("<gold>Admin:"));
             s.sendMessage(Text.mm("<yellow>/dc setcamp</yellow> <gray>– Lager an deiner Position"));

@@ -3,7 +3,7 @@ name: Release
 # Legt ein GitHub-Release mit Plugin-JAR und Resource Pack an. Das Plugin lädt das Pack
 # von dort (resource-pack.mode: github).
 # Start: Actions → Release → "Run workflow" (Tag v<Version aus pom.xml> wird angelegt)
-# oder einen Tag wie "v1.1.1" pushen.
+# oder einen Tag wie "v1.1.2" pushen.
 on:
   push:
     tags: ['v*']

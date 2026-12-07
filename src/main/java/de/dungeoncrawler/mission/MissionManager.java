@@ -55,12 +55,16 @@ import java.util.concurrent.ThreadLocalRandom;
 /** Lädt Missionen, startet Durchgänge und steuert die Wellen. */
 public final class MissionManager implements Listener {
     private static final double PARTY_RADIUS = 10;
+    /** So lange können eingeladene Spieler annehmen; so lange läuft dann auch der Countdown. */
+    private static final int INVITE_SECONDS = 20;
 
     private final DungeonCrawler plugin;
     private final Map<String, MissionDef> missions = new LinkedHashMap<>();
     private final Map<String, Difficulty> difficulties = new LinkedHashMap<>();
     private final List<MissionRun> runs = new ArrayList<>();
     private final Map<UUID, MissionRun> byPlayer = new HashMap<>();
+    /** Offene Einladungen: eingeladener Spieler -> Durchgang, zu dem er eingeladen wurde. */
+    private final Map<UUID, MissionRun> invites = new HashMap<>();
     private YamlConfiguration yml;
 
     public MissionManager(DungeonCrawler plugin) {
@@ -218,24 +222,104 @@ public final class MissionManager implements Listener {
             return;
         }
         MissionRun run = new MissionRun(def, diff);
+        // Spieler in der Nähe werden nicht mehr mitgezogen, sondern bekommen eine Einladung.
+        List<Player> nearby = new ArrayList<>();
         for (Player p : leader.getWorld().getPlayers()) {
-            if (p.equals(leader) || (plugin.dungeon().isActive(p) && !inRun(p)
-                    && p.getLocation().distanceSquared(leader.getLocation()) <= PARTY_RADIUS * PARTY_RADIUS)) {
-                run.players.add(p.getUniqueId());
+            if (!p.equals(leader) && plugin.dungeon().isActive(p) && !inRun(p)
+                    && p.getLocation().distanceSquared(leader.getLocation()) <= PARTY_RADIUS * PARTY_RADIUS) {
+                nearby.add(p);
             }
         }
+        if (!nearby.isEmpty()) run.timer = INVITE_SECONDS;
         runs.add(run);
-        for (Player p : players(run)) {
-            byPlayer.put(p.getUniqueId(), run);
-            p.closeInventory();
-            p.teleport(def.start());
-            p.setHealth(plugin.dungeon().maxHealthOf(p));
-            p.showBossBar(run.bar);
-            p.showTitle(Title.title(Text.mm("<gold>" + def.name()), Text.mm(diff.name() + " <gray>· " + run.players.size() + " Spieler"),
-                    Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(2500), Duration.ofMillis(500))));
-            p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.6f, 1f);
+        join(run, leader);
+        for (Player p : nearby) invite(run, leader, p);
+        if (!nearby.isEmpty()) {
+            Text.send(leader, nearby.size() == 1
+                    ? nearby.get(0).getName() + " wurde eingeladen und hat " + INVITE_SECONDS + " Sekunden Zeit zum Annehmen."
+                    : nearby.size() + " Spieler in der Nähe wurden eingeladen und haben " + INVITE_SECONDS + " Sekunden Zeit zum Annehmen.");
         }
         updateBar(run, "Mission beginnt in " + run.timer + " ...");
+    }
+
+    private void join(MissionRun run, Player p) {
+        run.players.add(p.getUniqueId());
+        byPlayer.put(p.getUniqueId(), run);
+        p.closeInventory();
+        p.teleport(run.def.start());
+        p.setHealth(plugin.dungeon().maxHealthOf(p));
+        p.showBossBar(run.bar);
+        p.showTitle(Title.title(Text.mm("<gold>" + run.def.name()), Text.mm(run.difficulty.name() + " <gray>· " + run.players.size() + " Spieler"),
+                Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(2500), Duration.ofMillis(500))));
+        p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.6f, 1f);
+    }
+
+    // ------------------------------------------------------------ Einladungen
+
+    private void invite(MissionRun run, Player leader, Player p) {
+        invites.put(p.getUniqueId(), run);
+        Text.send(p, "<gold>" + leader.getName() + "</gold> startet die Mission <gold>" + run.def.name()
+                + "</gold> <gray>(" + run.difficulty.name() + "<gray>)</gray>. Mitmachen?");
+        p.sendMessage(Text.mm("  <click:run_command:'/dc annehmen'><hover:show_text:'<green>Der Gruppe beitreten'>"
+                + "<green><bold>[Annehmen]</bold></green></hover></click>   "
+                + "<click:run_command:'/dc ablehnen'><hover:show_text:'<red>Einladung ablehnen'>"
+                + "<red><bold>[Ablehnen]</bold></red></hover></click>   "
+                + "<dark_gray>läuft in " + INVITE_SECONDS + " s ab"));
+        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.4f);
+    }
+
+    /** Offene Einladung, solange der Durchgang noch im Countdown ist. */
+    private MissionRun openInvite(Player p) {
+        MissionRun run = invites.get(p.getUniqueId());
+        if (run == null) return null;
+        if (!runs.contains(run) || run.state != MissionRun.State.COUNTDOWN) {
+            invites.remove(p.getUniqueId());
+            return null;
+        }
+        return run;
+    }
+
+    public void acceptInvite(Player p) {
+        MissionRun run = openInvite(p);
+        if (run == null) {
+            Text.send(p, "<gray>Du hast keine offene Missions-Einladung.");
+            return;
+        }
+        if (inRun(p)) {
+            Text.send(p, "<red>Du bist bereits in einer Mission. Verlassen mit /dc verlassen");
+            return;
+        }
+        if (!plugin.dungeon().isActive(p)) {
+            Text.send(p, "<red>Du musst im Dungeon sein, um beizutreten.");
+            return;
+        }
+        invites.remove(p.getUniqueId());
+        for (Player other : players(run)) Text.send(other, "<green>" + p.getName() + " ist der Mission beigetreten.");
+        join(run, p);
+        Text.send(p, "<green>Du bist der Mission beigetreten.");
+    }
+
+    public void declineInvite(Player p) {
+        MissionRun run = openInvite(p);
+        invites.remove(p.getUniqueId());
+        if (run == null) {
+            Text.send(p, "<gray>Du hast keine offene Missions-Einladung.");
+            return;
+        }
+        Text.send(p, "Einladung abgelehnt.");
+        for (Player other : players(run)) Text.send(other, "<gray>" + p.getName() + " hat die Einladung abgelehnt.");
+    }
+
+    /** Einladungen zu diesem Durchgang verfallen lassen (Countdown vorbei oder Mission beendet). */
+    private void expireInvites(MissionRun run) {
+        Iterator<Map.Entry<UUID, MissionRun>> it = invites.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, MissionRun> e = it.next();
+            if (e.getValue() != run) continue;
+            it.remove();
+            Player p = Bukkit.getPlayer(e.getKey());
+            if (p != null && p.isOnline()) Text.send(p, "<gray>Die Einladung zu <gold>" + run.def.name() + "</gold> ist abgelaufen.");
+        }
     }
 
     private List<Player> players(MissionRun run) {
@@ -258,7 +342,10 @@ public final class MissionManager implements Listener {
             switch (run.state) {
                 case COUNTDOWN, BETWEEN -> {
                     run.timer--;
-                    if (run.timer <= 0) spawnNextWave(run);
+                    if (run.timer <= 0) {
+                        if (run.state == MissionRun.State.COUNTDOWN) expireInvites(run);
+                        spawnNextWave(run);
+                    }
                     else updateBar(run, (run.state == MissionRun.State.COUNTDOWN ? "Mission beginnt" : "Nächste Welle")
                             + " in " + run.timer + " ...");
                 }
@@ -517,6 +604,7 @@ public final class MissionManager implements Listener {
 
     private void end(MissionRun run) {
         runs.remove(run);
+        expireInvites(run);
         removeMobs(run);
         Location camp = plugin.dungeon().camp();
         for (Player p : players(run)) {
@@ -546,6 +634,7 @@ public final class MissionManager implements Listener {
 
     /** Spieler verlässt die Mission (Logout, Weltwechsel, /dc verlassen). */
     public void onLeave(Player p) {
+        invites.remove(p.getUniqueId());
         MissionRun run = byPlayer.remove(p.getUniqueId());
         if (run == null) return;
         run.players.remove(p.getUniqueId());
