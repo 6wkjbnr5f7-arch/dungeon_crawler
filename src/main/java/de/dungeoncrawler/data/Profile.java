@@ -28,7 +28,7 @@ public final class Profile {
     public final ItemStack[] artifacts = new ItemStack[ARTIFACT_SLOTS];
     public final List<ItemStack> stash = new ArrayList<>();
     public final Map<String, List<ItemStack>> offers = new HashMap<>();
-    /** Gekaufte Tränke: Trank-ID -> Anzahl. */
+    /** Freigeschaltete Tränke: Trank-ID -> 1 (ältere Versionen speicherten eine Anzahl, alles über 0 zählt als gekauft). */
     public final Map<String, Integer> tonics = new HashMap<>();
     public String selectedTonic;
 

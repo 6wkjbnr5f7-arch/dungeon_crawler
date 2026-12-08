@@ -158,12 +158,53 @@ public final class DungeonCrawler extends JavaPlugin {
                     changed = true;
                 }
             }
+            if (cur.contains("tonics") && migrateReusableTonics(lines, cur, def)) changed = true;
             if (!changed) return;
             java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
-            getLogger().info("shops.yml: Trank-Händler und Tränke ergänzt.");
+            getLogger().info("shops.yml: Trank-Händler und Tränke ergänzt bzw. auf wiederverwendbare Tränke umgestellt.");
         } catch (java.io.IOException e) {
             getLogger().warning("shops.yml konnte nicht aktualisiert werden: " + e.getMessage());
         }
+    }
+
+    /** Alte Standardpreise der Tränke aus 1.1.0 bis 1.1.2 (damals Verbrauchsgut, pro Stück). */
+    private static final java.util.Map<String, Integer> OLD_TONIC_PRICES =
+            java.util.Map.of("glutsud", 35, "windtinktur", 25, "steinhaut", 35, "moostrunk", 30, "uhrwerkphiole", 50);
+
+    /**
+     * Seit 1.1.3 sind Tränke wiederverwendbar: einmal kaufen, danach Abklingzeit. Tränke ohne "cooldown"-Zeile
+     * bekommen den neuen Standardwert, und ein unveränderter alter Stückpreis wird auf den neuen Einmalpreis gesetzt.
+     * Arbeitet nur auf dem Text, damit Kommentare und eigene Werte erhalten bleiben.
+     */
+    private boolean migrateReusableTonics(List<String> lines, YamlConfiguration cur, List<String> def) {
+        YamlConfiguration defY = YamlConfiguration.loadConfiguration(new java.io.StringReader(String.join("\n", def)));
+        int start = lines.indexOf("tonics:");
+        if (start < 0) return false;
+        boolean changed = false;
+        int i = start + 1;
+        while (i < lines.size()) {
+            String line = lines.get(i);
+            if (!line.isBlank() && !line.startsWith(" ") && !line.startsWith("#")) break; // nächster Abschnitt
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^  ([A-Za-z0-9_-]+):\\s*$").matcher(line);
+            if (!m.matches()) { i++; continue; }
+            String id = m.group(1);
+            int end = i + 1;
+            while (end < lines.size() && (lines.get(end).startsWith("    ") || lines.get(end).isBlank())) end++;
+            if (!cur.contains("tonics." + id + ".cooldown") && defY.contains("tonics." + id + ".cooldown")) {
+                int priceLine = -1;
+                for (int k = i + 1; k < end; k++) if (lines.get(k).trim().startsWith("price:")) priceLine = k;
+                Integer old = OLD_TONIC_PRICES.get(id);
+                if (priceLine >= 0 && old != null && cur.getInt("tonics." + id + ".price", -1) == old) {
+                    lines.set(priceLine, "    price: " + defY.getInt("tonics." + id + ".price"));
+                }
+                int insertAt = priceLine >= 0 ? priceLine : i + 1;
+                lines.add(insertAt, "    cooldown: " + defY.getInt("tonics." + id + ".cooldown"));
+                end++;
+                changed = true;
+            }
+            i = end;
+        }
+        return changed;
     }
 
     /**
