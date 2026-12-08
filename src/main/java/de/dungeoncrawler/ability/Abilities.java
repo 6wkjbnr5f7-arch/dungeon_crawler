@@ -120,6 +120,14 @@ public final class Abilities {
             case "irrlichtlaterne" -> wispLantern(p, c, pm);
             case "bollwerkglocke" -> bulwarkBell(p, c);
             case "sternenanker" -> starAnchor(p, c, pm);
+            case "zeitsanduhr" -> hourglass(p, c);
+            case "glutmeteor" -> meteor(p, c, pm);
+            case "dornenranke" -> thornVines(p, c, pm);
+            case "schattensprung" -> shadowStep(p, c);
+            case Totem.ID -> {
+                de.dungeoncrawler.hud.HudTask.notice(p, "<gold>Das Totem wirkt von selbst, sobald du tödlich getroffen wirst.");
+                yield false;
+            }
             default -> {
                 plugin.getLogger().warning("Artefakt ohne Fähigkeit: " + g.def.id());
                 yield false;
@@ -589,6 +597,245 @@ public final class Abilities {
         }, 12L);
         removeLater(parts, 40L);
         return true;
+    }
+
+    // ------------------------------------------------------------ Artefakte (1.3.0)
+
+    /** Zeitsanduhr: eine schwebende Sanduhr verlangsamt alle Gegner in der Zone stark. */
+    private boolean hourglass(Player p, ConfigurationSection c) {
+        double radius = c.getDouble("radius", 7);
+        int seconds = c.getInt("duration-seconds", 5);
+        int amp = Math.max(0, (int) Math.round(c.getDouble("slow-percent", 70) / 15.0) - 1);
+        Location center = p.getLocation();
+        center.setYaw(0);
+        List<BlockDisplay> parts = new ArrayList<>();
+        parts.add(fx(center, Material.GOLD_BLOCK, box(0, 3.0f, 0, 0.9f, 0.12f, 0.9f), true));   // Deckel
+        parts.add(fx(center, Material.GOLD_BLOCK, box(0, 1.9f, 0, 0.9f, 0.12f, 0.9f), true));   // Boden
+        parts.add(fx(center, Material.GLASS, box(0, 2.7f, 0, 0.6f, 0.45f, 0.6f), false));       // oberer Kolben
+        parts.add(fx(center, Material.GLASS, box(0, 2.2f, 0, 0.6f, 0.45f, 0.6f), false));       // unterer Kolben
+        parts.add(fx(center, Material.GLASS, box(0, 2.45f, 0, 0.18f, 0.12f, 0.18f), false));    // Hals
+        BlockDisplay sandTop = fx(center, Material.SAND, box(0, 2.7f, 0, 0.45f, 0.35f, 0.45f), true);
+        BlockDisplay sandBottom = fx(center, Material.SAND, box(0, 2.0f, 0, 0.45f, 0.02f, 0.45f), true);
+        parts.add(sandTop);
+        parts.add(sandBottom);
+        for (float[] o : new float[][]{{0.4f, 0.4f}, {-0.4f, 0.4f}, {0.4f, -0.4f}, {-0.4f, -0.4f}}) {
+            parts.add(fx(center, Material.GOLD_BLOCK, box(o[0], 2.45f, o[1], 0.08f, 1.1f, 0.08f), true)); // Säulen
+        }
+        int ticksTotal = seconds * 20;
+        morph(sandTop, box(0, 2.55f, 0, 0.45f, 0.02f, 0.45f), ticksTotal);
+        morph(sandBottom, box(0, 2.15f, 0, 0.45f, 0.3f, 0.45f), ticksTotal);
+        center.getWorld().playSound(center, Sound.BLOCK_BEACON_POWER_SELECT, 1f, 0.6f);
+        center.getWorld().playSound(center, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 1f, 0.5f);
+        new BukkitRunnable() {
+            int ticks;
+
+            @Override
+            public void run() {
+                if (ticks >= ticksTotal || !p.isOnline()) {
+                    cancel();
+                    for (BlockDisplay d : parts) {
+                        d.remove();
+                        fxEntities.remove(d);
+                    }
+                    return;
+                }
+                if (ticks % 10 == 0) {
+                    ring(center, radius, Particle.WAX_OFF);
+                    for (LivingEntity le : enemiesNear(center, radius)) {
+                        le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 20, amp, false, true));
+                        le.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 20, 0, false, false));
+                        le.getWorld().spawnParticle(Particle.REVERSE_PORTAL, le.getLocation().add(0, 1, 0), 4, 0.3, 0.5, 0.3, 0.01);
+                    }
+                }
+                if (ticks % 20 == 0) center.getWorld().playSound(center, Sound.BLOCK_NOTE_BLOCK_HAT, 0.6f, 0.5f);
+                ticks += 2;
+            }
+        }.runTaskTimer(plugin, 0L, 2L);
+        return true;
+    }
+
+    /** Glutmeteor: ein glühender Brocken stürzt auf den Zielpunkt. */
+    private boolean meteor(Player p, ConfigurationSection c, double pm) {
+        Location target = targetPoint(p, 22);
+        double radius = c.getDouble("radius", 3.5);
+        double dmg = c.getDouble("damage", 18) * pm * playerMult();
+        int fire = c.getInt("fire-seconds", 4);
+        Location sky = target.clone().add(4, 16, 4);
+        List<BlockDisplay> parts = new ArrayList<>();
+        parts.add(fx(sky, Material.MAGMA_BLOCK, box(0, 0.8f, 0, 1.3f, 1.3f, 1.3f), true));
+        parts.add(fx(sky, Material.SHROOMLIGHT, box(0.15f, 1.0f, 0.15f, 1.45f, 0.9f, 0.9f), true));
+        parts.add(fx(sky, Material.BLACKSTONE, box(-0.2f, 0.6f, -0.1f, 0.9f, 1.4f, 1.0f), false));
+        for (BlockDisplay d : parts) d.setTeleportDuration(14);
+        ring(target, radius, Particle.FLAME);
+        target.getWorld().playSound(target, Sound.ENTITY_BLAZE_SHOOT, 1f, 0.5f);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (BlockDisplay d : parts) if (d.isValid()) d.teleport(target);
+        }, 2L);
+        new BukkitRunnable() {
+            int t;
+
+            @Override
+            public void run() {
+                if (++t > 7) {
+                    cancel();
+                    return;
+                }
+                double f = t / 8.0;
+                Location trail = sky.clone().add(target.clone().subtract(sky).toVector().multiply(f)).add(0, 0.8, 0);
+                trail.getWorld().spawnParticle(Particle.LARGE_SMOKE, trail, 4, 0.3, 0.3, 0.3, 0.01);
+                trail.getWorld().spawnParticle(Particle.FLAME, trail, 6, 0.3, 0.3, 0.3, 0.02);
+            }
+        }.runTaskTimer(plugin, 2L, 2L);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            World w = target.getWorld();
+            w.playSound(target, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 0.6f);
+            w.playSound(target, Sound.BLOCK_LAVA_EXTINGUISH, 1f, 0.8f);
+            w.spawnParticle(Particle.EXPLOSION_EMITTER, target, 1);
+            w.spawnParticle(Particle.LAVA, target, 20, radius / 2, 0.2, radius / 2, 0);
+            for (LivingEntity le : enemiesNear(target, radius)) {
+                damage(le, dmg, p);
+                le.setFireTicks(Math.max(le.getFireTicks(), fire * 20));
+                Vector away = le.getLocation().toVector().subtract(target.toVector()).setY(0);
+                if (away.lengthSquared() > 0.01) le.setVelocity(away.normalize().multiply(0.6).setY(0.4));
+            }
+            // Brocken zerfällt in glühende Splitter
+            for (BlockDisplay d : parts) morph(d, box(0, 0.05f, 0, 0.9f, 0.1f, 0.9f), 10);
+        }, 16L);
+        removeLater(parts, 40L);
+        return true;
+    }
+
+    /** Dornenranke: Ranken schießen in Blickrichtung aus dem Boden und halten Gegner fest. */
+    private boolean thornVines(Player p, ConfigurationSection c, double pm) {
+        double range = c.getDouble("range", 9);
+        double dmg = c.getDouble("damage", 6) * pm * playerMult();
+        int root = (int) Math.round(c.getDouble("root-seconds", 2.5) * 20);
+        Location origin = p.getLocation();
+        Vector dir = origin.getDirection().setY(0).normalize();
+        List<BlockDisplay> parts = new ArrayList<>();
+        java.util.Set<UUID> hit = new java.util.HashSet<>();
+        p.getWorld().playSound(origin, Sound.BLOCK_AZALEA_LEAVES_PLACE, 1.2f, 0.6f);
+        int steps = (int) Math.ceil(range / 1.2);
+        for (int i = 1; i <= steps; i++) {
+            final int step = i;
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (!p.isOnline()) return;
+                Location at = origin.clone().add(dir.clone().multiply(step * 1.2));
+                at.setYaw(ThreadLocalRandom.current().nextFloat() * 360);
+                BlockDisplay stem = fx(at, Material.MOSS_BLOCK, box(0, -0.3f, 0, 0.35f, 0.1f, 0.35f), false);
+                BlockDisplay spike = fx(at, Material.OAK_LEAVES, box(0.1f, -0.3f, 0, 0.18f, 0.1f, 0.18f), false);
+                BlockDisplay thorn = fx(at, Material.MANGROVE_ROOTS,
+                        box(-0.12f, -0.3f, 0.05f, 0.12f, 0.1f, 0.12f), false);
+                parts.add(stem);
+                parts.add(spike);
+                parts.add(thorn);
+                morph(stem, box(0, 0.5f, 0, 0.3f, 1.1f, 0.3f), 4);
+                morph(spike, box(0.12f, 0.9f, 0, 0.2f, 0.7f, 0.2f), 5);
+                morph(thorn, box(-0.15f, 0.6f, 0.08f, 0.14f, 0.9f, 0.14f), 6);
+                at.getWorld().spawnParticle(Particle.BLOCK, at, 8, 0.3, 0.1, 0.3, 0, Material.MOSS_BLOCK.createBlockData());
+                for (LivingEntity le : enemiesNear(at, 1.6)) {
+                    if (!hit.add(le.getUniqueId())) continue;
+                    damage(le, dmg, p);
+                    le.setVelocity(new Vector(0, 0, 0));
+                    le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, root, 9, false, true));
+                    le.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, root, 128, false, false));
+                    le.getWorld().spawnParticle(Particle.SPORE_BLOSSOM_AIR, le.getLocation().add(0, 1, 0), 6, 0.3, 0.4, 0.3, 0);
+                }
+            }, i * 2L);
+        }
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (BlockDisplay d : parts) morph(d, box(0, -0.3f, 0, 0.1f, 0.05f, 0.1f), 8);
+        }, steps * 2L + root);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (BlockDisplay d : parts) {
+                d.remove();
+                fxEntities.remove(d);
+            }
+        }, steps * 2L + root + 10);
+        return true;
+    }
+
+    /** Schattensprung: Sprung nach vorne, an der alten Stelle bleibt ein Schatten, der Gegner ablenkt. */
+    private boolean shadowStep(Player p, ConfigurationSection c) {
+        double distance = c.getDouble("distance", 7);
+        int seconds = c.getInt("decoy-seconds", 4);
+        Location from = p.getLocation();
+        Vector dir = from.getDirection().setY(0).normalize();
+        Location dest = null;
+        for (double d = distance; d >= 1.5; d -= 0.5) {
+            Location test = from.clone().add(dir.clone().multiply(d));
+            if (test.getBlock().isPassable() && test.clone().add(0, 1, 0).getBlock().isPassable()
+                    && test.clone().add(0, -1, 0).getBlock().getType().isSolid()) {
+                RayTraceResult wall = p.getWorld().rayTraceBlocks(from.clone().add(0, 1, 0), dir, d);
+                if (wall == null) {
+                    dest = test;
+                    break;
+                }
+            }
+        }
+        if (dest == null) {
+            p.playSound(from, Sound.ENTITY_VILLAGER_NO, 0.6f, 1f);
+            return false;
+        }
+        // Schatten als Köder (unverwundbarer Rüstungsständer in dunkler Rüstung)
+        org.bukkit.entity.ArmorStand decoy = from.getWorld().spawn(from, org.bukkit.entity.ArmorStand.class, a -> {
+            a.setPersistent(false);
+            a.setInvulnerable(true);
+            a.setArms(true);
+            a.setBasePlate(false);
+            a.setGravity(false);
+            a.getPersistentDataContainer().set(Keys.SUMMON, PersistentDataType.STRING, p.getUniqueId().toString());
+            Color shadow = Color.fromRGB(20, 14, 30);
+            var eq = a.getEquipment();
+            eq.setHelmet(dyed(Material.LEATHER_HELMET, shadow));
+            eq.setChestplate(dyed(Material.LEATHER_CHESTPLATE, shadow));
+            eq.setLeggings(dyed(Material.LEATHER_LEGGINGS, shadow));
+            eq.setBoots(dyed(Material.LEATHER_BOOTS, shadow));
+        });
+        fxEntities.add(decoy);
+        from.getWorld().spawnParticle(Particle.LARGE_SMOKE, from.clone().add(0, 1, 0), 30, 0.3, 0.6, 0.3, 0.02);
+        from.getWorld().playSound(from, Sound.ENTITY_ILLUSIONER_MIRROR_MOVE, 1f, 0.8f);
+        dest.setYaw(from.getYaw());
+        dest.setPitch(from.getPitch());
+        p.teleport(dest);
+        p.getWorld().spawnParticle(Particle.REVERSE_PORTAL, dest.clone().add(0, 1, 0), 30, 0.3, 0.6, 0.3, 0.05);
+        p.getWorld().playSound(dest, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.3f);
+        new BukkitRunnable() {
+            int ticks;
+
+            @Override
+            public void run() {
+                if (ticks >= seconds * 20 || !decoy.isValid()) {
+                    cancel();
+                    if (decoy.isValid()) {
+                        decoy.getWorld().spawnParticle(Particle.LARGE_SMOKE, decoy.getLocation().add(0, 1, 0), 20, 0.3, 0.6, 0.3, 0.02);
+                        for (Entity e : decoy.getNearbyEntities(14, 6, 14)) {
+                            if (e instanceof org.bukkit.entity.Mob m && m.getTarget() == decoy) m.setTarget(null);
+                        }
+                    }
+                    decoy.remove();
+                    fxEntities.remove(decoy);
+                    return;
+                }
+                if (ticks % 10 == 0) {
+                    decoy.getWorld().spawnParticle(Particle.SMOKE, decoy.getLocation().add(0, 1, 0), 6, 0.25, 0.6, 0.25, 0.01);
+                    for (Entity e : decoy.getNearbyEntities(12, 5, 12)) {
+                        if (e instanceof org.bukkit.entity.Mob m && isEnemy(e) && Keys.str(e, Keys.BOSS) == null) m.setTarget(decoy);
+                    }
+                }
+                ticks += 2;
+            }
+        }.runTaskTimer(plugin, 0L, 2L);
+        return true;
+    }
+
+    private static org.bukkit.inventory.ItemStack dyed(Material m, Color c) {
+        org.bukkit.inventory.ItemStack it = new org.bukkit.inventory.ItemStack(m);
+        if (it.getItemMeta() instanceof org.bukkit.inventory.meta.LeatherArmorMeta meta) {
+            meta.setColor(c);
+            it.setItemMeta(meta);
+        }
+        return it;
     }
 
     /** Beim Plugin-Stopp: alle Effekt-Displays entfernen. */

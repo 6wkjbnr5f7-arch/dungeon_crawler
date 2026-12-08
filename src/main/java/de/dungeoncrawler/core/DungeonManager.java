@@ -347,6 +347,9 @@ public final class DungeonManager implements Listener {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (e.getPlayer().isOnline()) refresh(e.getPlayer());
         }, 5L);
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (e.getPlayer().isOnline()) plugin.gifts().notifyOnJoin(e.getPlayer());
+        }, 60L);
     }
 
     @EventHandler

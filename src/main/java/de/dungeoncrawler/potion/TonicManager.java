@@ -45,9 +45,11 @@ import java.util.UUID;
 public final class TonicManager {
     public static final String SPECIAL = "tonic";
     private static final NamespacedKey MOD_TONIC_SPEED = new NamespacedKey(Keys.NS, "tonic_speed");
+    private static final NamespacedKey MOD_TONIC_ABSORB = new NamespacedKey(Keys.NS, "tonic_absorb");
     private static final NamespacedKey TONIC_ID = new NamespacedKey(Keys.NS, "tonic");
     /** Tränke, für die das Resource Pack ein eigenes Modell mitbringt (dungeon:trank_<id>). */
-    private static final Set<String> PACK_MODELS = Set.of("glutsud", "windtinktur", "steinhaut", "moostrunk", "uhrwerkphiole");
+    private static final Set<String> PACK_MODELS = Set.of("glutsud", "windtinktur", "steinhaut", "moostrunk", "uhrwerkphiole",
+            "bernsteintonikum", "blutbeerensaft", "nebeltrunk", "dornensaft");
 
     private record Active(double strength, long until, double healPerTick) {}
 
@@ -299,6 +301,15 @@ public final class TonicManager {
         active.computeIfAbsent(p.getUniqueId(), k -> new EnumMap<>(Tonic.Effect.class))
                 .put(t.effect(), new Active(t.strength(), until, healPerTick));
         if (t.effect() == Tonic.Effect.SPEED) setSpeed(p, t.strength() / 100.0);
+        if (t.effect() == Tonic.Effect.ABSORB) setAbsorb(p, plugin.dungeon().maxHealthOf(p) * t.strength() / 100.0);
+        if (t.effect() == Tonic.Effect.STEALTH) {
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY,
+                    t.seconds() * 20, 0, false, false, true));
+            for (org.bukkit.entity.Entity e : p.getNearbyEntities(32, 16, 32)) {
+                if (e instanceof org.bukkit.entity.Mob m && m.getTarget() == p && Keys.str(e, Keys.BOSS) == null) m.setTarget(null);
+            }
+            p.getWorld().spawnParticle(Particle.LARGE_SMOKE, p.getLocation().add(0, 1, 0), 25, 0.4, 0.7, 0.4, 0.02);
+        }
     }
 
     // ------------------------------------------------------------ Wirkungen
@@ -320,6 +331,35 @@ public final class TonicManager {
         return Math.max(0.1, 1 - strength(p, Tonic.Effect.DEFENSE) / 100.0);
     }
 
+    /** Anteil des ausgeteilten Schadens, der als Leben zurückkommt (0 = keine Wirkung). */
+    public double lifesteal(Player p) {
+        return strength(p, Tonic.Effect.LIFESTEAL) / 100.0;
+    }
+
+    /** Anteil des erlittenen Schadens, der auf den Angreifer zurückgeht (0 = keine Wirkung). */
+    public double thorns(Player p) {
+        return strength(p, Tonic.Effect.THORNS) / 100.0;
+    }
+
+    /** Getarnt durch den Nebeltrunk? Bosse lassen sich davon nicht täuschen. */
+    public boolean stealthed(Player p) {
+        return strength(p, Tonic.Effect.STEALTH) > 0 || hasStealthEntry(p);
+    }
+
+    private boolean hasStealthEntry(Player p) {
+        EnumMap<Tonic.Effect, Active> map = active.get(p.getUniqueId());
+        if (map == null) return false;
+        Active a = map.get(Tonic.Effect.STEALTH);
+        return a != null && a.until >= System.currentTimeMillis();
+    }
+
+    /** Angriff beendet die Tarnung. */
+    public void breakStealth(Player p) {
+        EnumMap<Tonic.Effect, Active> map = active.get(p.getUniqueId());
+        if (map == null || map.remove(Tonic.Effect.STEALTH) == null) return;
+        p.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY);
+    }
+
     private void tick() {
         long now = System.currentTimeMillis();
         Iterator<Map.Entry<UUID, EnumMap<Tonic.Effect, Active>>> it = active.entrySet().iterator();
@@ -327,7 +367,10 @@ public final class TonicManager {
             var entry = it.next();
             Player p = Bukkit.getPlayer(entry.getKey());
             if (p == null || !plugin.dungeon().isActive(p)) {
-                if (p != null) setSpeed(p, 0);
+                if (p != null) {
+                    setSpeed(p, 0);
+                    setAbsorb(p, 0);
+                }
                 it.remove();
                 continue;
             }
@@ -339,8 +382,25 @@ public final class TonicManager {
             }
             Active speed = map.get(Tonic.Effect.SPEED);
             if (speed != null && speed.until < now) setSpeed(p, 0);
+            Active absorb = map.get(Tonic.Effect.ABSORB);
+            if (absorb != null && (absorb.until < now || p.getAbsorptionAmount() <= 0)) {
+                setAbsorb(p, 0);
+                map.remove(Tonic.Effect.ABSORB);
+            }
             map.values().removeIf(a -> a.until < now);
             if (map.isEmpty()) it.remove();
+        }
+    }
+
+    private static void setAbsorb(Player p, double amount) {
+        AttributeInstance inst = p.getAttribute(Attribute.MAX_ABSORPTION);
+        if (inst == null) return;
+        inst.removeModifier(MOD_TONIC_ABSORB);
+        if (amount > 0) {
+            inst.addModifier(new AttributeModifier(MOD_TONIC_ABSORB, amount, AttributeModifier.Operation.ADD_NUMBER));
+            p.setAbsorptionAmount(amount);
+        } else {
+            p.setAbsorptionAmount(0);
         }
     }
 
@@ -353,7 +413,9 @@ public final class TonicManager {
 
     /** Beim Verlassen des Dungeons / Ausloggen: alle Wirkungen beenden. */
     public void cleanup(Player p) {
-        active.remove(p.getUniqueId());
+        EnumMap<Tonic.Effect, Active> map = active.remove(p.getUniqueId());
         setSpeed(p, 0);
+        setAbsorb(p, 0);
+        if (map != null && map.containsKey(Tonic.Effect.STEALTH)) p.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY);
     }
 }

@@ -6,8 +6,9 @@
 #
 #  waves: Liste von Wellen. mobs: MONSTERTYP: Anzahl
 #  Statt eines Vanilla-Typs (ZOMBIE, SKELETON ...) geht auch eine Spezialgegner-ID
-#  (kriegstrommler, schattenpirscher, sporenbalg, schildwaechter, kristalldieb, funkenwerfer).
-#  boss: eigener Boss (schlackenkoloss, moorkoenigin, kryos) oder ein Vanilla-Typ (6-fache Leben)
+#  (kriegstrommler, schattenpirscher, sporenbalg, schildwaechter, kristalldieb, funkenwerfer,
+#   nebelweber, kettenwaerter, wurzelhirte, grabschaufler).
+#  boss: eigener Boss (schlackenkoloss, moorkoenigin, kryos, rostherz) oder ein Vanilla-Typ (6-fache Leben)
 #  Alle IDs mit Beschreibung: /dc gegner liste
 # ============================================================
 format: 2
@@ -67,3 +68,60 @@ missions:
       - mobs: {PILLAGER: 3, VINDICATOR: 3, schattenpirscher: 2, kristalldieb: 1, EVOKER: 1}
       - mobs: {STRAY: 3, PILLAGER: 2}
         boss: kryos
+  # Neu in 1.3.0
+  nebelforst:
+    name: 'Nebelforst'
+    icon: SPIDER_EYE
+    description:
+      - 'Zwischen den Bäumen hängen Netze so dick wie Segel.'
+      - 'Wer stehen bleibt, bleibt kleben.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 6
+    reward-crystals: 170
+    reward-items: 1
+    waves:
+      - mobs: {SPIDER: 4, ZOMBIE: 4, nebelweber: 1}
+      - mobs: {CAVE_SPIDER: 4, SKELETON: 3, wurzelhirte: 1, nebelweber: 1}
+      - mobs: {ZOMBIE: 5, SPIDER: 3, nebelweber: 2, sporenbalg: 1, kristalldieb: 1}
+      - mobs: {SKELETON: 4, wurzelhirte: 2, nebelweber: 2, schattenpirscher: 1}
+      - mobs: {SPIDER: 3, CAVE_SPIDER: 3, nebelweber: 3, wurzelhirte: 1, kriegstrommler: 1}
+  vergessene-gruft:
+    name: 'Vergessene Gruft'
+    icon: SKELETON_SKULL
+    description:
+      - 'Unter dem alten Friedhof wird wieder gegraben.'
+      - 'Der Grubenvogt duldet keine Besucher.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 11
+    reward-crystals: 240
+    reward-items: 1
+    waves:
+      - mobs: {ZOMBIE: 6, SKELETON: 3, grabschaufler: 1}
+      - mobs: {HUSK: 4, SKELETON: 3, kettenwaerter: 1, grabschaufler: 1}
+      - mobs: {ZOMBIE_VILLAGER: 5, WITHER_SKELETON: 2, kettenwaerter: 2, kristalldieb: 1}
+      - mobs: {SKELETON: 4, grabschaufler: 2, wurzelhirte: 1, schildwaechter: 1}
+      - mobs: {ZOMBIE: 3, kettenwaerter: 1}
+        boss: VINDICATOR
+  uhrwerkhallen:
+    name: 'Uhrwerkhallen'
+    icon: COPPER_BLOCK
+    description:
+      - 'Tief im Berg tickt ein riesiges Uhrwerk.'
+      - 'Sein Herz ist aus Kupfer – und es ist wütend.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 20
+    reward-crystals: 400
+    reward-items: 2
+    waves:
+      - mobs: {PILLAGER: 4, VINDICATOR: 2, kettenwaerter: 1, funkenwerfer: 1}
+      - mobs: {SKELETON: 4, grabschaufler: 2, schildwaechter: 1, kriegstrommler: 1}
+      - mobs: {VINDICATOR: 3, kettenwaerter: 2, funkenwerfer: 2, wurzelhirte: 1, kristalldieb: 1}
+      - mobs: {PILLAGER: 3, nebelweber: 2, schattenpirscher: 2, grabschaufler: 1, EVOKER: 1}
+      - mobs: {VINDICATOR: 2, PILLAGER: 2}
+        boss: rostherz

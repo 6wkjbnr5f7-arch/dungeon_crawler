@@ -27,6 +27,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerPickupArrowEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -45,6 +46,7 @@ public final class CombatListener implements Listener {
     public CombatListener(DungeonCrawler plugin) {
         this.plugin = plugin;
         this.dm = plugin.dungeon();
+        plugin.getServer().getScheduler().runTaskTimer(plugin, this::magnetTick, 20L, 5L);
     }
 
     private double cfg(String path, double def) {
@@ -84,9 +86,15 @@ public final class CombatListener implements Listener {
             double dmg = e.getDamage() * mult * (1 - dm.armorReduction(victim)) * plugin.tonics().defenseFactor(victim)
                     * plugin.abilities().shieldFactor(victim);
             e.setDamage(dmg);
+            int stand = dm.enchantLevel(victim, GearType.ARMOR, Ench.LETZTES_GEFECHT);
+            if (stand > 0 && victim.getHealth() < dm.maxHealthOf(victim) * 0.4) {
+                dmg *= Math.max(0.1, 1 - stand * Ench.LETZTES_GEFECHT.perLevel / 100.0);
+                e.setDamage(dmg);
+            }
             int thorns = dm.enchantLevel(victim, GearType.ARMOR, Ench.DORNEN);
-            if (thorns > 0 && source instanceof LivingEntity le && !(le instanceof Player)) {
-                Abilities.damage(le, dmg * thorns * Ench.DORNEN.perLevel / 100.0, victim);
+            double reflect = thorns * Ench.DORNEN.perLevel / 100.0 + plugin.tonics().thorns(victim);
+            if (reflect > 0 && source instanceof LivingEntity le && !(le instanceof Player)) {
+                Abilities.damage(le, dmg * reflect, victim);
             }
             return;
         }
@@ -98,6 +106,7 @@ public final class CombatListener implements Listener {
             e.setCancelled(true);
             return;
         }
+        plugin.tonics().breakStealth(attacker);
         // Trank-Wirkung "Schaden" gilt für Artefakte, Pfeile und Nahkampf
         double playerMult = cfg("combat.player-damage-multiplier", 1.6) * plugin.tonics().damageFactor(attacker);
         if (Abilities.isAbilityDamage()) { // Artefakt-Schaden ist schon berechnet
@@ -112,6 +121,9 @@ public final class CombatListener implements Listener {
             if (frost != null && frost > 0) {
                 target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 20 * frost * Ench.FROSTPFEIL.perLevel + 20, 1));
             }
+            heal(attacker, e.getDamage() * plugin.tonics().lifesteal(attacker));
+            Integer bounce = proj.getPersistentDataContainer().get(Keys.ARROW_BOUNCE, PersistentDataType.INTEGER);
+            if (bounce != null && bounce > 0) bounceArrow(attacker, target, e.getDamage() * 0.6, bounce);
             return;
         }
 
@@ -121,7 +133,18 @@ public final class CombatListener implements Listener {
             return;
         }
         double mult = g.powerMult() * (1 + g.level(Ench.SCHAERFE) * Ench.SCHAERFE.perLevel / 100.0) * playerMult;
+        int exec = g.level(Ench.HINRICHTUNG);
+        var maxHp = target.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
+        if (exec > 0 && maxHp != null && target.getHealth() < maxHp.getValue() * 0.3) {
+            mult *= 1 + exec * Ench.HINRICHTUNG.perLevel / 100.0;
+            target.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, target.getLocation().add(0, 1.2, 0), 4, 0.3, 0.3, 0.3, 0.1);
+        }
         e.setDamage(e.getDamage() * mult);
+        heal(attacker, e.getDamage() * plugin.tonics().lifesteal(attacker));
+        int quake = g.level(Ench.ERSCHUETTERUNG);
+        if (quake > 0 && ThreadLocalRandom.current().nextDouble() < quake * Ench.ERSCHUETTERUNG.perLevel / 100.0) {
+            shockwave(attacker, target, g.damage() * 0.8 * cfg("combat.player-damage-multiplier", 1.6));
+        }
 
         int fire = g.level(Ench.FEUERKLINGE);
         if (fire > 0) target.setFireTicks(Math.max(target.getFireTicks(), 20 * fire * Ench.FEUERKLINGE.perLevel));
@@ -171,9 +194,117 @@ public final class CombatListener implements Listener {
         arrow.getPersistentDataContainer().set(Keys.ARROW_MULT, PersistentDataType.DOUBLE, mult);
         int frost = g.level(Ench.FROSTPFEIL);
         if (frost > 0) arrow.getPersistentDataContainer().set(Keys.ARROW_FROST, PersistentDataType.INTEGER, frost);
+        int blast = g.level(Ench.SPRENGPFEIL);
+        if (blast > 0 && ThreadLocalRandom.current().nextDouble() < blast * Ench.SPRENGPFEIL.perLevel / 100.0) {
+            arrow.getPersistentDataContainer().set(Keys.ARROW_BLAST, PersistentDataType.DOUBLE,
+                    5.0 * mult * cfg("combat.player-damage-multiplier", 1.6));
+        }
+        int bounce = g.level(Ench.ABPRALLER);
+        if (bounce > 0) arrow.getPersistentDataContainer().set(Keys.ARROW_BOUNCE, PersistentDataType.INTEGER, bounce * Ench.ABPRALLER.perLevel);
         int pierce = g.level(Ench.DURCHBOHREN);
         if (pierce > 0) arrow.setPierceLevel(Math.min(127, pierce * Ench.DURCHBOHREN.perLevel));
         arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+    }
+
+    /** Sprengpfeil: Explosion beim Einschlag (Gegner oder Boden), trifft nur Gegner. */
+    @EventHandler
+    public void onArrowLand(ProjectileHitEvent e) {
+        if (!(e.getEntity() instanceof AbstractArrow arrow) || !(arrow.getShooter() instanceof Player p)) return;
+        Double blast = arrow.getPersistentDataContainer().get(Keys.ARROW_BLAST, PersistentDataType.DOUBLE);
+        if (blast == null || blast <= 0 || !dm.isActive(p)) return;
+        arrow.getPersistentDataContainer().remove(Keys.ARROW_BLAST);
+        Location l = e.getHitEntity() != null ? e.getHitEntity().getLocation() : arrow.getLocation();
+        l.getWorld().spawnParticle(Particle.EXPLOSION, l, 1, 0, 0, 0, 0);
+        l.getWorld().spawnParticle(Particle.FLAME, l, 16, 1.0, 0.3, 1.0, 0.03);
+        l.getWorld().playSound(l, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.5f);
+        for (LivingEntity le : Abilities.enemiesNear(l, 2.8)) Abilities.damage(le, blast, p);
+        if (e.getHitBlock() != null) arrow.remove();
+    }
+
+    /** Abpraller: der Pfeil springt als Lichtstrahl zu weiteren Gegnern in der Nähe. */
+    private void bounceArrow(Player p, LivingEntity first, double dmg, int jumps) {
+        java.util.Set<java.util.UUID> hit = new java.util.HashSet<>();
+        hit.add(first.getUniqueId());
+        LivingEntity[] cur = {first};
+        for (int i = 0; i < jumps; i++) {
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (!p.isOnline() || cur[0] == null) return;
+                Location from = cur[0].getLocation().add(0, cur[0].getHeight() / 2, 0);
+                LivingEntity next = null;
+                double best = 49;
+                for (LivingEntity le : Abilities.enemiesNear(from, 7)) {
+                    double d = le.getLocation().distanceSquared(from);
+                    if (!hit.contains(le.getUniqueId()) && d < best) {
+                        best = d;
+                        next = le;
+                    }
+                }
+                if (next == null) {
+                    cur[0] = null;
+                    return;
+                }
+                hit.add(next.getUniqueId());
+                Location to = next.getLocation().add(0, next.getHeight() / 2, 0);
+                org.bukkit.util.Vector step = to.toVector().subtract(from.toVector());
+                int n = (int) Math.max(2, step.length() * 3);
+                step.multiply(1.0 / n);
+                Location at = from.clone();
+                for (int k = 0; k < n; k++) at.getWorld().spawnParticle(Particle.CRIT, at.add(step), 1, 0, 0, 0, 0);
+                at.getWorld().playSound(to, Sound.ENTITY_ARROW_HIT, 0.7f, 1.6f);
+                Abilities.damage(next, dmg, p);
+                cur[0] = next;
+            }, 3L * (i + 1));
+        }
+    }
+
+    /** Erschütterung: Schockwelle um das getroffene Ziel. */
+    private void shockwave(Player p, LivingEntity center, double dmg) {
+        Location l = center.getLocation();
+        l.getWorld().spawnParticle(Particle.BLOCK, l, 30, 1.2, 0.1, 1.2, 0, Material.DIRT.createBlockData());
+        l.getWorld().spawnParticle(Particle.SWEEP_ATTACK, l.clone().add(0, 0.5, 0), 3, 1, 0.1, 1, 0);
+        l.getWorld().playSound(l, Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 0.6f);
+        for (LivingEntity le : Abilities.enemiesNear(l, 3.2)) {
+            if (le != center) Abilities.damage(le, dmg, p);
+            Vector away = le.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0);
+            if (away.lengthSquared() > 0.01) le.setVelocity(away.normalize().multiply(0.8).setY(0.35));
+        }
+    }
+
+    private void heal(Player p, double amount) {
+        if (amount <= 0 || p.isDead()) return;
+        double max = dm.maxHealthOf(p);
+        p.setHealth(Math.min(max, p.getHealth() + amount));
+        if (ThreadLocalRandom.current().nextInt(3) == 0) {
+            p.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, p.getLocation().add(0, 1.6, 0), 1, 0.2, 0.2, 0.2, 0);
+        }
+    }
+
+    /** Nebeltrunk: getarnte Spieler werden von normalen Gegnern nicht anvisiert (Bosse lassen sich nicht täuschen). */
+    @EventHandler(ignoreCancelled = true)
+    public void onTarget(org.bukkit.event.entity.EntityTargetLivingEntityEvent e) {
+        if (!(e.getTarget() instanceof Player p) || !dm.isActive(p) || !plugin.tonics().stealthed(p)) return;
+        if (Keys.str(e.getEntity(), Keys.BOSS) != null) return;
+        e.setCancelled(true);
+    }
+
+    /** Kristallmagnet: liegende Kristalle fliegen zum Spieler. */
+    private void magnetTick() {
+        for (java.util.UUID id : dm.activePlayers()) {
+            Player p = plugin.getServer().getPlayer(id);
+            if (p == null || p.isDead()) continue;
+            int lvl = dm.enchantLevel(p, GearType.ARMOR, Ench.KRISTALLMAGNET);
+            if (lvl <= 0) continue;
+            double r = lvl * Ench.KRISTALLMAGNET.perLevel;
+            Location eye = p.getLocation().add(0, 0.8, 0);
+            for (Entity e : p.getNearbyEntities(r, r, r)) {
+                if (!(e instanceof Item item) || item.getPickupDelay() > 0) continue;
+                ItemStack st = item.getItemStack();
+                if (!st.hasItemMeta() || !st.getItemMeta().getPersistentDataContainer().has(Keys.CRYSTAL, PersistentDataType.INTEGER)) continue;
+                Vector v = eye.toVector().subtract(item.getLocation().toVector());
+                if (v.lengthSquared() > r * r || v.lengthSquared() < 0.01) continue;
+                item.setVelocity(v.normalize().multiply(0.45));
+            }
+        }
     }
 
     @EventHandler(ignoreCancelled = true)

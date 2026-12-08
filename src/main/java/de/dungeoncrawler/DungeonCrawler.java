@@ -37,6 +37,7 @@ public final class DungeonCrawler extends JavaPlugin {
     private de.dungeoncrawler.loot.WeaponDrops drops;
     private de.dungeoncrawler.hud.HealthBars healthBars;
     private de.dungeoncrawler.gift.GiftManager gifts;
+    private de.dungeoncrawler.ability.Totem totem;
 
     @Override
     public void onEnable() {
@@ -57,11 +58,17 @@ public final class DungeonCrawler extends JavaPlugin {
         drops = new de.dungeoncrawler.loot.WeaponDrops(this);
         healthBars = new de.dungeoncrawler.hud.HealthBars(this);
         gifts = new de.dungeoncrawler.gift.GiftManager(this);
+        totem = new de.dungeoncrawler.ability.Totem(this);
         migrateMissions();
         migrateMobs();
         migrateShops();
         appendMissingEntries("items.yml", "items");
         appendMissingEntries("artifacts.yml", "artifacts");
+        // 1.3.0: neue Tränke, Gegner, Beute-Tabellen und Missionen in vorhandene Dateien übernehmen
+        appendMissingEntries("shops.yml", "tonics");
+        appendMissingEntries("mobs.yml", "mobs");
+        appendMissingEntries("loot.yml", "mobs");
+        appendMissingEntries("missions.yml", "missions");
         loadConfigs();
         loadWorlds();
 
@@ -72,6 +79,7 @@ public final class DungeonCrawler extends JavaPlugin {
         pm.registerEvents(new AbilityListener(this), this);
         pm.registerEvents(new MenuListener(), this);
         pm.registerEvents(shops, this);
+        pm.registerEvents(totem, this); // vor den Missionen: das Totem rettet, bevor ein Leben verloren geht
         pm.registerEvents(missions, this);
         pm.registerEvents(mobs, this);
         pm.registerEvents(healthBars, this);
@@ -82,6 +90,7 @@ public final class DungeonCrawler extends JavaPlugin {
         pack.start();
         tonics.start();
         healthBars.start();
+        totem.start();
         new HudTask(this).runTaskTimer(this, 20L, 2L);
         getServer().getScheduler().runTaskTimer(this, profiles::saveDirty, 20L * 60, 20L * 60);
         getServer().getScheduler().runTaskTimer(this, missions::tick, 20L, 20L);
@@ -368,4 +377,5 @@ public final class DungeonCrawler extends JavaPlugin {
     public TonicManager tonics() { return tonics; }
     public de.dungeoncrawler.loot.WeaponDrops drops() { return drops; }
     public de.dungeoncrawler.gift.GiftManager gifts() { return gifts; }
+    public de.dungeoncrawler.ability.Totem totem() { return totem; }
 }

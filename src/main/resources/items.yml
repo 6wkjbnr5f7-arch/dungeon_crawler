@@ -9,6 +9,8 @@
 #  speed:     Angriffe pro Sekunde (Nahkampf)
 #  armor:     Schadensreduktion in Prozent (Rüstung)
 #  signature: feste Verzauberung bei UNIQUE-Items
+#  price-multiplier: optionaler Preisfaktor (Standard 1), z. B. für besonders starke Artefakte
+#  weight:    optional, wie oft das Item in Shops/Belohnungen gezogen wird (Standard 1, kleiner = seltener)
 # ============================================================
 items:
   # ---------------- Nahkampf ----------------
@@ -121,6 +123,49 @@ items:
     speed: 2.1
     signature: FEUERKLINGE
     description: 'Die Klinge sprüht bei jedem Stich Funken.'
+  # Neu in 1.3.0
+  nebelklinge:
+    type: MELEE
+    material: IRON_SWORD
+    name: 'Nebelklinge'
+    rarity: COMMON
+    damage: 5.5
+    speed: 1.9
+    description: 'Leicht wie ein Morgendunst über dem Moor.'
+  zahnradhammer:
+    type: MELEE
+    material: IRON_AXE
+    name: 'Zahnradhammer'
+    rarity: RARE
+    damage: 12.5
+    speed: 0.7
+    description: 'Im Kopf des Hammers dreht sich ein Uhrwerk.'
+  wurzelstab:
+    type: MELEE
+    material: IRON_HOE
+    name: 'Wurzelstab'
+    rarity: RARE
+    damage: 8
+    speed: 1.3
+    description: 'Aus einer lebenden Wurzel geschnitzt.'
+  richtbeil:
+    type: MELEE
+    material: DIAMOND_AXE
+    name: 'Richtbeil'
+    rarity: UNIQUE
+    damage: 11.5
+    speed: 0.85
+    signature: HINRICHTUNG
+    description: 'Es kennt keine Gnade für Angeschlagene.'
+  bebenstab:
+    type: MELEE
+    material: DIAMOND_SWORD
+    name: 'Bebenkeule'
+    rarity: UNIQUE
+    damage: 10
+    speed: 1.0
+    signature: ERSCHUETTERUNG
+    description: 'Wo sie aufschlägt, zittert der Boden.'
 
   # ---------------- Fernkampf ----------------
   jaegerbogen:
@@ -161,6 +206,30 @@ items:
     damage: 1.8
     signature: FROSTPFEIL
     description: 'Ihre Bolzen ziehen eine Spur aus Eiskristallen.'
+  # Neu in 1.3.0
+  dornenbogen:
+    type: RANGED
+    material: BOW
+    name: 'Dornenbogen'
+    rarity: COMMON
+    damage: 1.1
+    description: 'Ranken halten die Sehne straff.'
+  echobogen:
+    type: RANGED
+    material: BOW
+    name: 'Echobogen'
+    rarity: UNIQUE
+    damage: 1.2
+    signature: ABPRALLER
+    description: 'Jeder Schuss hallt von Gegner zu Gegner.'
+  funkenarmbrust:
+    type: RANGED
+    material: CROSSBOW
+    name: 'Funkenarmbrust'
+    rarity: UNIQUE
+    damage: 1.75
+    signature: SPRENGPFEIL
+    description: 'Die Bolzen sind mit Zündpulver gefüllt.'
 
   # ---------------- Rüstung ----------------
   wanderjacke:
@@ -192,6 +261,44 @@ items:
     armor: 22
     signature: SCHNELLIGKEIT
     description: 'Wer ihn trägt, wird zum Schatten.'
+  # Neu in 1.3.0
+  pilgerkutte:
+    type: ARMOR
+    material: LEATHER_CHESTPLATE
+    name: 'Pilgerkutte'
+    rarity: COMMON
+    armor: 14
+    description: 'Hat schon viele Wege gesehen.'
+  moosmantel:
+    type: ARMOR
+    material: CHAINMAIL_CHESTPLATE
+    name: 'Moosmantel'
+    rarity: RARE
+    armor: 24
+    description: 'Riecht nach Waldboden nach dem Regen.'
+  zahnradharnisch:
+    type: ARMOR
+    material: IRON_CHESTPLATE
+    name: 'Zahnradharnisch'
+    rarity: RARE
+    armor: 29
+    description: 'Klickt bei jeder Bewegung leise.'
+  sternenwacht:
+    type: ARMOR
+    material: GOLDEN_CHESTPLATE
+    name: 'Sternenwacht'
+    rarity: UNIQUE
+    armor: 26
+    signature: LETZTES_GEFECHT
+    description: 'Je dunkler die Nacht, desto heller leuchtet sie.'
+  kristallweste:
+    type: ARMOR
+    material: DIAMOND_CHESTPLATE
+    name: 'Kristallweste'
+    rarity: UNIQUE
+    armor: 20
+    signature: KRISTALLMAGNET
+    description: 'Kristalle können ihr einfach nicht widerstehen.'
 
   # ---------------- Artefakte ----------------
   # Werte (Abklingzeit, Schaden ...) stehen in artifacts.yml
@@ -209,6 +316,13 @@ items:
   irrlichtlaterne: {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Irrlichtlaterne', rarity: RARE,   description: 'Eine schwebende Laterne beschießt Gegner mit Irrlichtern.'}
   bollwerkglocke:  {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Bollwerkglocke',  rarity: RARE,   description: 'Eine Glocke aus Licht schützt die Gruppe vor Schaden.'}
   sternenanker:    {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Sternenanker',    rarity: UNIQUE, description: 'Ein Anker fällt vom Himmel und zieht Gegner zusammen.'}
+  # Neu in 1.3.0
+  zeitsanduhr:     {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Zeitsanduhr',     rarity: RARE,   description: 'Eine Sanduhr verlangsamt alle Gegner um dich herum.'}
+  glutmeteor:      {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Glutmeteor',      rarity: RARE,   description: 'Ein glühender Brocken stürzt auf dein Ziel.'}
+  dornenranke:     {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Dornenranke',     rarity: COMMON, description: 'Ranken schießen aus dem Boden und halten Gegner fest.'}
+  schattensprung:  {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Schattensprung',  rarity: UNIQUE, description: 'Springt nach vorne und lässt einen Schatten als Köder zurück.'}
+  # Totem: wirkt von selbst bei tödlichem Schaden (heilt auf 50 %, 10 s unverwundbar), danach lange Abklingzeit
+  totem_der_wiederkehr: {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Totem der Wiederkehr', rarity: UNIQUE, price-multiplier: 2.5, weight: 0.4, description: 'Bewahrt dich einmal vor dem Fall. Wirkt von selbst.'}
 
 # Ausrüstung, mit der neue Spieler starten
 starter:

@@ -58,6 +58,9 @@ public final class CustomMobs implements Listener {
         register(new Kryos(this));
         register(new Kryos.Frostwaechter(this));
         for (MobType t : Elites.all(this)) register(t);
+        register(new de.dungeoncrawler.boss.types.Rostherz(this));
+        register(new de.dungeoncrawler.boss.types.Rostherz.Zahnradling(this));
+        for (MobType t : de.dungeoncrawler.boss.types.Elites2.all(this)) register(t);
     }
 
     private void register(MobType t) {
