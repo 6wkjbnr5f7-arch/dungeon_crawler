@@ -209,6 +209,7 @@ public final class CombatListener implements Listener {
             String type = dead.getType().name();
             int xp = plugin.getConfig().getInt("drops.xp." + type, plugin.getConfig().getInt("drops.xp-default", 10));
             dm.addXp(killer, (int) Math.round((boss ? xp * 5 : xp) * Keys.dbl(dead, Keys.LOOT_MULT, 1.0)));
+            plugin.drops().onKill(dead, killer);
             Gear g = Gear.read(killer.getInventory().getItemInMainHand(), plugin.catalog());
             if (g != null && g.level(Ench.LEBENSRAUB) > 0) {
                 double heal = dm.maxHealthOf(killer) * g.level(Ench.LEBENSRAUB) * Ench.LEBENSRAUB.perLevel / 100.0;
@@ -248,11 +249,14 @@ public final class CombatListener implements Listener {
             return;
         }
         if (!dm.isActive(p)) {
-            if (crystal) e.setCancelled(true);
+            if (crystal || e.getItem().getPersistentDataContainer().has(Keys.LOOT_OWNER)) e.setCancelled(true);
             return;
         }
         e.setCancelled(true);
-        if (!crystal) return;
+        if (!crystal) {
+            plugin.drops().pickup(p, e.getItem());
+            return;
+        }
         dm.addCrystals(p, stack.getAmount());
         e.getItem().remove();
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.6f);

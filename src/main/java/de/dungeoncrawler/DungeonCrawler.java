@@ -34,6 +34,7 @@ public final class DungeonCrawler extends JavaPlugin {
     private Abilities abilities;
     private CustomMobs mobs;
     private TonicManager tonics;
+    private de.dungeoncrawler.loot.WeaponDrops drops;
 
     @Override
     public void onEnable() {
@@ -51,6 +52,7 @@ public final class DungeonCrawler extends JavaPlugin {
         tonics = new TonicManager(this);
         missions = new MissionManager(this);
         mobs = new CustomMobs(this);
+        drops = new de.dungeoncrawler.loot.WeaponDrops(this);
         migrateMissions();
         migrateMobs();
         migrateShops();
@@ -102,6 +104,7 @@ public final class DungeonCrawler extends JavaPlugin {
         shops.load(yaml("shops.yml"));
         tonics.load(yaml("shops.yml"));
         mobs.load(yaml("mobs.yml"));
+        drops.load(yaml("loot.yml"));
         missions.load(yaml("missions.yml"));
     }
 
@@ -329,4 +332,5 @@ public final class DungeonCrawler extends JavaPlugin {
     public Abilities abilities() { return abilities; }
     public CustomMobs mobs() { return mobs; }
     public TonicManager tonics() { return tonics; }
+    public de.dungeoncrawler.loot.WeaponDrops drops() { return drops; }
 }

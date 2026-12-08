@@ -1,0 +1,57 @@
+# ============================================================
+#  Waffen-Drops: Gegner lassen manchmal Waffen fallen.
+#  Die Waffe gehört dem Spieler, der den Gegner besiegt hat (nur er kann sie aufheben).
+#  Aufgehoben landet sie im Lager (Ausrüstungsmenü, Slot 9). Ist das Lager voll,
+#  gibt es stattdessen Kristalle.
+#
+#  Jede Tabelle:
+#    chance:   Wahrscheinlichkeit pro Kill (0 bis 1)
+#    pool:     Item-Typen, die fallen können (MELEE, RANGED, ARMOR, ARTIFACT)
+#    rarity:   Gewichte der Seltenheiten (gewöhnlich / selten / einzigartig)
+#    items:    optional: nur diese Item-IDs aus items.yml (Seltenheit wird trotzdem gewichtet)
+#    power-bonus: zusätzliche Stärke der Waffe
+#
+#  Reihenfolge: Eintrag unter "mobs" (ID aus mobs.yml oder Vanilla-Typ wie ZOMBIE),
+#  sonst die Klasse boss / elite (Spezialgegner aus mobs.yml) / default.
+#  In Missionen zählen Missionsstärke und Schwierigkeit zur Stärke dazu.
+# ============================================================
+enabled: true
+# Sekunden, bis eine liegen gelassene Waffe verschwindet
+despawn-seconds: 120
+classes:
+  default:
+    chance: 0.03
+    pool: [MELEE, RANGED]
+    rarity: {common: 75, rare: 22, unique: 3}
+  elite:
+    chance: 0.12
+    pool: [MELEE, RANGED]
+    rarity: {common: 45, rare: 40, unique: 15}
+    power-bonus: 1
+  boss:
+    chance: 1.0
+    pool: [MELEE, RANGED]
+    rarity: {common: 0, rare: 55, unique: 45}
+    power-bonus: 2
+mobs:
+  # --- Bosse: eigene Beute passend zum Thema
+  schlackenkoloss: {chance: 1.0, items: [glockenschlaeger, felsbrecher, funkenrapier, glutspeer], rarity: {common: 0, rare: 55, unique: 45}, power-bonus: 2}
+  moorkoenigin: {chance: 1.0, items: [dornenlanze, nachtsense, mondsichel, sirenenbogen], rarity: {common: 0, rare: 55, unique: 45}, power-bonus: 2}
+  kryos: {chance: 1.0, items: [frostklinge, raureifarmbrust, schwere_armbrust, sturmbogen], rarity: {common: 0, rare: 50, unique: 50}, power-bonus: 2}
+  # --- Vanilla-Gegner
+  VINDICATOR: {chance: 0.08, pool: [MELEE], rarity: {common: 60, rare: 32, unique: 8}}
+  PILLAGER: {chance: 0.06, pool: [RANGED], rarity: {common: 65, rare: 28, unique: 7}}
+  SKELETON: {chance: 0.04, pool: [RANGED]}
+  STRAY: {chance: 0.05, pool: [RANGED], rarity: {common: 60, rare: 32, unique: 8}}
+  WITHER_SKELETON: {chance: 0.08, pool: [MELEE], rarity: {common: 50, rare: 38, unique: 12}}
+  ZOMBIE: {chance: 0.03, pool: [MELEE]}
+  HUSK: {chance: 0.03, pool: [MELEE]}
+  EVOKER: {chance: 0.15, pool: [MELEE, RANGED], rarity: {common: 40, rare: 42, unique: 18}}
+  RAVAGER: {chance: 0.25, pool: [MELEE, RANGED], rarity: {common: 30, rare: 45, unique: 25}}
+  # --- Beschwörungen lassen nichts fallen
+  glutling: {chance: 0}
+  spiegelbild: {chance: 0}
+  moorleiche: {chance: 0}
+  sporling: {chance: 0}
+  frostwaechter: {chance: 0}
+  schlackenbrocken: {chance: 0.05}
