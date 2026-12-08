@@ -376,7 +376,7 @@ public final class Elites {
                 int stolen = am.num("stolen");
                 l.getWorld().spawnParticle(Particle.PORTAL, l, 40, 0.3, 0.3, 0.3, 0.5);
                 for (Player p : Fx.players(l, 40)) {
-                    p.sendActionBar(Text.mm("<light_purple>Der Kristalldieb ist mit " + stolen + " Kristallen entkommen!"));
+                    de.dungeoncrawler.hud.HudTask.notice(p, ("<light_purple>Der Kristalldieb ist mit " + stolen + " Kristallen entkommen!"));
                 }
                 am.entity.remove();
             }
@@ -399,7 +399,7 @@ public final class Elites {
             if (am.entity instanceof Mob m) m.setAware(false); // eigene Fluchtsteuerung
             sound(p.getLocation(), Sound.ENTITY_ALLAY_ITEM_TAKEN, 1.5f, 0.6f);
             p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, p.getLocation().add(0, 1.5, 0), 10, 0.3, 0.3, 0.3, 0);
-            p.sendActionBar(Text.mm("<light_purple>Ein Kristalldieb hat dir " + amount + " Kristalle gestohlen! Schnapp ihn!"));
+            de.dungeoncrawler.hud.HudTask.notice(p, ("<light_purple>Ein Kristalldieb hat dir " + amount + " Kristalle gestohlen! Schnapp ihn!"));
         }
 
         @Override

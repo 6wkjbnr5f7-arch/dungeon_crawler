@@ -276,7 +276,7 @@ public final class TonicManager {
         prof.tonicBelt.set(index, next.id());
         prof.dirty = true;
         p.playSound(p.getLocation(), Sound.ITEM_BOTTLE_FILL, 0.6f, 1.4f);
-        p.sendActionBar(Text.mm("Platz " + (index + 1) + ": " + next.name()));
+        de.dungeoncrawler.hud.HudTask.notice(p, ("Platz " + (index + 1) + ": " + next.name()));
         refreshSlot(p);
     }
 

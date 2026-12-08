@@ -156,8 +156,7 @@ public final class DungeonManager implements Listener {
         p.setExp(0);
         p.setFireTicks(0);
         plugin.pack().send(p);
-        p.showTitle(Title.title(Text.mm("<gold>Dungeon"), Text.mm("<gray>Viel Glück, Abenteurer!"),
-                Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(1500), Duration.ofMillis(500))));
+        de.dungeoncrawler.util.Titles.show(p, "<gold>Dungeon", "<gray>Viel Glück, Abenteurer!", 300, 1500, 500);
     }
 
     public void leave(Player p, boolean removePack) {
@@ -335,8 +334,7 @@ public final class DungeonManager implements Listener {
         }
         prof.dirty = true;
         if (up) {
-            p.showTitle(Title.title(Text.mm("<gold>Stufe " + prof.level), Text.mm("<aqua>+ Verzauberungspunkt"),
-                    Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1500), Duration.ofMillis(400))));
+            de.dungeoncrawler.util.Titles.show(p, "<gold>Stufe " + prof.level, "<aqua>+ Verzauberungspunkt", 200, 1500, 400);
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.1f);
             Text.send(p, "Stufe <gold>" + prof.level + "</gold> erreicht! Verzauberungspunkte: <aqua>" + prof.points);
         }
@@ -446,7 +444,6 @@ public final class DungeonManager implements Listener {
     }
 
     public void sendActionTitle(Player p, String title, String sub) {
-        p.showTitle(Title.title(Text.mm(title), sub == null ? Component.empty() : Text.mm(sub),
-                Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1800), Duration.ofMillis(400))));
+        de.dungeoncrawler.util.Titles.show(p, title, sub, 200, 1800, 400);
     }
 }

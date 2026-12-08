@@ -2,11 +2,14 @@ package de.dungeoncrawler.hud;
 
 import de.dungeoncrawler.DungeonCrawler;
 import de.dungeoncrawler.data.Profile;
+import de.dungeoncrawler.util.Text;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -22,14 +25,53 @@ public final class HudTask extends BukkitRunnable {
     private static final int RIGHT_BLOCK = 234;
     private static final int ORB_WIDTH = 40;
 
+    /** Standard-Anzeigedauer einer Meldung über dem HUD (Millisekunden). */
+    public static final long NOTICE_MS = 4000;
+
+    private record Notice(Component text, int width, long until) {}
+
+    private static HudTask instance;
     private final DungeonCrawler plugin;
+    private final Map<UUID, Notice> notices = new HashMap<>();
+    /** Spieler, deren Lebenskugel bis zum Zeitpunkt (ms) leer angezeigt wird (z. B. letzter Tod einer Mission). */
+    private final Map<UUID, Long> zero = new HashMap<>();
 
     public HudTask(DungeonCrawler plugin) {
         this.plugin = plugin;
+        instance = this;
+    }
+
+    /**
+     * Zeigt eine Meldung in der Actionbar-Zeile über dem HUD. Früher wurden solche Meldungen direkt per Actionbar
+     * geschickt und vom HUD (alle 2 Ticks neu) sofort überschrieben, deshalb waren sie kaum lesbar.
+     * Außerhalb des Dungeons geht die Meldung als normale Actionbar raus.
+     */
+    public static void notice(Player p, String miniMessage) {
+        notice(p, miniMessage, NOTICE_MS);
+    }
+
+    public static void notice(Player p, String miniMessage, long millis) {
+        Component c = Text.mm(miniMessage);
+        if (instance == null || !instance.plugin.dungeon().isActive(p)) {
+            p.sendActionBar(c);
+            return;
+        }
+        instance.notices.put(p.getUniqueId(), new Notice(c, TextWidth.of(Text.plain(c)), System.currentTimeMillis() + millis));
+        p.sendActionBar(instance.build(p));
+    }
+
+    /** Lebenskugel für die angegebene Zeit leer (0) anzeigen, obwohl der Spieler technisch noch lebt. */
+    public static void showZero(Player p, long millis) {
+        if (instance != null) instance.zero.put(p.getUniqueId(), System.currentTimeMillis() + millis);
+    }
+
+    public static void clearZero(Player p) {
+        if (instance != null) instance.zero.remove(p.getUniqueId());
     }
 
     @Override
     public void run() {
+        notices.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
         for (UUID id : plugin.dungeon().activePlayers()) {
             Player p = Bukkit.getPlayer(id);
             if (p == null || p.isDead()) continue;
@@ -40,7 +82,13 @@ public final class HudTask extends BukkitRunnable {
     public Component build(Player p) {
         Profile prof = plugin.dungeon().profile(p);
         double max = plugin.dungeon().maxHealthOf(p);
-        double hp = Math.max(0, p.getHealth() + p.getAbsorptionAmount());
+        long now = System.currentTimeMillis();
+        Long zeroUntil = zero.get(p.getUniqueId());
+        if (zeroUntil != null && zeroUntil < now) {
+            zero.remove(p.getUniqueId());
+            zeroUntil = null;
+        }
+        double hp = zeroUntil != null ? 0 : Math.max(0, p.getHealth() + p.getAbsorptionAmount());
         long shownHp = (long) Math.ceil(hp);
 
         StringBuilder s = new StringBuilder();
@@ -70,6 +118,20 @@ public final class HudTask extends BukkitRunnable {
 
         // auffüllen bis zur festen Gesamtbreite, damit die Zentrierung stimmt
         s.append(Glyphs.space(TOTAL - cursor));
-        return Glyphs.hud(s.toString());
+
+        Notice n = notices.get(p.getUniqueId());
+        if (n != null && n.until < now) {
+            notices.remove(p.getUniqueId());
+            n = null;
+        }
+        if (n == null) return Glyphs.hud(s.toString());
+        // Meldung mittig über dem HUD: Gesamtbreite bleibt TOTAL, damit die HUD-Grafik nicht verrutscht.
+        int before = TOTAL / 2 - n.width / 2;
+        int after = -before - n.width;
+        return Component.text()
+                .append(Glyphs.hud(Glyphs.space(before)))
+                .append(n.text)
+                .append(Glyphs.hud(Glyphs.space(after) + s))
+                .build();
     }
 }

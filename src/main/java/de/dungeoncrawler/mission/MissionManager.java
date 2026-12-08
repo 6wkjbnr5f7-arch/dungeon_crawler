@@ -258,8 +258,7 @@ public final class MissionManager implements Listener {
         p.teleport(run.def.start());
         p.setHealth(plugin.dungeon().maxHealthOf(p));
         p.showBossBar(run.bar);
-        p.showTitle(Title.title(Text.mm("<gold>" + run.def.name()), Text.mm(run.difficulty.name() + " <gray>· " + run.players.size() + " Spieler"),
-                Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(2500), Duration.ofMillis(500))));
+        de.dungeoncrawler.util.Titles.show(p, "<gold>" + run.def.name(), run.difficulty.name() + " <gray>· " + run.players.size() + " Spieler", 300, 2500, 500);
         p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.6f, 1f);
     }
 
@@ -391,8 +390,7 @@ public final class MissionManager implements Listener {
                 run.state = MissionRun.State.BETWEEN;
                 run.timer = 5;
                 for (Player p : ps) {
-                    p.showTitle(Title.title(Text.mm("<green>Welle geschafft!"), Text.mm("<gray>Nächste Welle in 5 Sekunden"),
-                            Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1500), Duration.ofMillis(300))));
+                    de.dungeoncrawler.util.Titles.show(p, "<green>Welle geschafft!", "<gray>Nächste Welle in 5 Sekunden", 200, 1500, 300);
                     p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.5f, 1.4f);
                 }
             }
@@ -438,9 +436,7 @@ public final class MissionManager implements Listener {
         if (wave.boss() != null) spawnMob(run, wave.boss(), true);
         run.waveTotal = Math.max(1, run.mobs.size());
         for (Player p : players(run)) {
-            p.showTitle(Title.title(Text.mm(wave.boss() != null ? "<red>Bosswelle!" : "<gold>Welle " + (run.wave + 1)),
-                    Text.mm("<gray>" + run.waveTotal + " Gegner"),
-                    Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1500), Duration.ofMillis(300))));
+            de.dungeoncrawler.util.Titles.show(p, wave.boss() != null ? "<red>Bosswelle!" : "<gold>Welle " + (run.wave + 1), "<gray>" + run.waveTotal + " Gegner", 200, 1500, 300);
             p.playSound(p.getLocation(), wave.boss() != null ? Sound.ENTITY_WITHER_SPAWN : Sound.EVENT_RAID_HORN,
                     wave.boss() != null ? 0.5f : 0.6f, 1f);
         }
@@ -589,8 +585,7 @@ public final class MissionManager implements Listener {
                     got.add(Text.plain(it.getItemMeta().itemName()));
                 }
             }
-            p.showTitle(Title.title(Text.mm("<gold>Mission geschafft!"), Text.mm("<#7ff0dc>+" + crystals + " Kristalle <gray>· +" + xp + " EP"),
-                    Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(4000), Duration.ofMillis(800))));
+            de.dungeoncrawler.util.Titles.show(p, "<gold>Mission geschafft!", "<#7ff0dc>+" + crystals + " Kristalle <gray>· +" + xp + " EP", 300, 4000, 800);
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
             p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 60, 0.6, 1, 0.6, 0.3);
             Text.send(p, "<gold>Belohnung:</gold> " + crystals + " Kristalle, " + xp + " EP"
@@ -599,12 +594,18 @@ public final class MissionManager implements Listener {
         updateBar(run, "<green>Geschafft! Rückkehr ins Lager ...");
     }
 
-    private void fail(MissionRun run) {
+    private void fail(MissionRun run, Player fallen) {
         run.state = MissionRun.State.ENDING;
         run.timer = 4;
+        run.lives = 0;
+        // Wer den letzten Treffer bekommen hat, sieht bis zur Rückkehr ins Lager eine leere Lebenskugel (0),
+        // auch wenn er technisch nicht stirbt.
+        if (fallen != null) {
+            fallen.setHealth(Math.min(fallen.getHealth(), 1));
+            de.dungeoncrawler.hud.HudTask.showZero(fallen, (run.timer + 2) * 1000L);
+        }
         for (Player p : players(run)) {
-            p.showTitle(Title.title(Text.mm("<red>Mission gescheitert"), Text.mm("<gray>Keine Leben mehr übrig"),
-                    Title.Times.times(Duration.ofMillis(300), Duration.ofMillis(2500), Duration.ofMillis(500))));
+            de.dungeoncrawler.util.Titles.show(p, "<red><b>Mission gescheitert", "<gray>Keine Leben mehr übrig <dark_gray>(<red>❤ 0<dark_gray>)", 300, 2500, 500);
             p.playSound(p.getLocation(), Sound.ENTITY_WITHER_DEATH, 0.4f, 1.2f);
         }
         removeMobs(run);
@@ -620,6 +621,7 @@ public final class MissionManager implements Listener {
             byPlayer.remove(p.getUniqueId());
             p.hideBossBar(run.bar);
             if (camp != null && plugin.dungeon().isActive(p)) p.teleport(camp);
+            de.dungeoncrawler.hud.HudTask.clearZero(p);
             if (!p.isDead()) p.setHealth(plugin.dungeon().maxHealthOf(p));
         }
         for (UUID id : run.players) byPlayer.remove(id);
@@ -673,11 +675,12 @@ public final class MissionManager implements Listener {
         if (run == null || e.getFinalDamage() < p.getHealth()) return;
         e.setCancelled(true);
         if (run.state == MissionRun.State.ENDING) {
-            p.setHealth(Math.max(1, p.getHealth()));
+            p.setHealth(Math.max(1, Math.min(p.getHealth(), 1)));
+            if (!run.victory) de.dungeoncrawler.hud.HudTask.showZero(p, (run.timer + 2) * 1000L);
             return;
         }
         if (run.lives <= 0) {
-            fail(run);
+            fail(run, p);
             return;
         }
         run.lives--;
@@ -687,9 +690,8 @@ public final class MissionManager implements Listener {
         p.teleport(run.def.start());
         p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 60, 4, false, false, true));
         for (Player other : players(run)) {
-            other.showTitle(Title.title(Text.mm("<red>" + p.getName() + " ist gefallen!"),
-                    Text.mm("<gray>Verbleibende Leben: <red>" + run.lives),
-                    Title.Times.times(Duration.ofMillis(200), Duration.ofMillis(1500), Duration.ofMillis(300))));
+            de.dungeoncrawler.util.Titles.show(other, "<red>" + p.getName() + " ist gefallen!", run.lives > 0 ? "<gray>Verbleibende Leben: <red>" + run.lives
+                    : "<gray>Verbleibende Leben: <red>0</red> – der nächste Sturz beendet die Mission!", 200, 1500, 300);
             other.playSound(other.getLocation(), Sound.ENTITY_PLAYER_HURT_ON_FIRE, 0.7f, 0.7f);
         }
         updateBar(run, null);
