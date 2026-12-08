@@ -294,7 +294,7 @@ public final class DungeonManager implements Listener {
     public ItemStack potionItem() {
         int heal = plugin.getConfig().getInt("potion.heal-percent", 45);
         int cd = plugin.getConfig().getInt("potion.cooldown-seconds", 25);
-        ItemStack it = Gear.special(Material.PAPER, "dungeon:heiltrank", "potion", "<#ff5a6e>Heiltrank",
+        ItemStack it = Gear.special(Gear.BASE, "dungeon:heiltrank", "potion", "<#ff5a6e>Heiltrank",
                 List.of("<gray>Heilt <white>" + heal + "%</white> deines Lebens.", "<gray>Abklingzeit: <white>" + cd + "s",
                         "", "<dark_gray>Rechtsklick zum Trinken"));
         var meta = it.getItemMeta();
@@ -307,7 +307,7 @@ public final class DungeonManager implements Listener {
     }
 
     public ItemStack menuItem() {
-        return Gear.special(Material.PAPER, "minecraft:bundle", "menu", "<gold>Ausrüstung",
+        return Gear.special(Gear.BASE, "minecraft:bundle", "menu", "<gold>Ausrüstung",
                 List.of("<gray>Rechtsklick: Ausrüstung & Lager öffnen"));
     }
 

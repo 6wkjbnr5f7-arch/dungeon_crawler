@@ -220,7 +220,7 @@ public final class CombatListener implements Listener {
     }
 
     public static ItemStack crystalStack(int amount) {
-        ItemStack it = new ItemStack(Material.PAPER, Math.max(1, Math.min(99, amount)));
+        ItemStack it = new ItemStack(Gear.BASE, Math.max(1, Math.min(99, amount)));
         ItemMeta meta = it.getItemMeta();
         meta.setItemModel(new NamespacedKey(Gear.MODEL_NS, "kristall"));
         meta.setMaxStackSize(99);

@@ -195,20 +195,20 @@ items:
 
   # ---------------- Artefakte ----------------
   # Werte (Abklingzeit, Schaden ...) stehen in artifacts.yml
-  heilkreis:   {type: ARTIFACT, material: PAPER, name: 'Heilkreis',   rarity: COMMON, description: 'Heilt dich und Verbündete in der Nähe.'}
-  flammenwelle: {type: ARTIFACT, material: PAPER, name: 'Flammenwelle', rarity: COMMON, description: 'Eine Feuerwelle in Blickrichtung.'}
-  erdstoss:    {type: ARTIFACT, material: PAPER, name: 'Erdstoß',     rarity: COMMON, description: 'Schleudert Gegner um dich herum weg.'}
-  windschritt: {type: ARTIFACT, material: PAPER, name: 'Windschritt', rarity: COMMON, description: 'Ein schneller Sprint nach vorne.'}
-  pfeilhagel:  {type: ARTIFACT, material: PAPER, name: 'Pfeilhagel',  rarity: RARE,   description: 'Lässt Pfeile auf das Ziel regnen.'}
-  giftnebel:   {type: ARTIFACT, material: PAPER, name: 'Giftnebel',   rarity: RARE,   description: 'Eine giftige Wolke am Zielort.'}
-  donnerruf:   {type: ARTIFACT, material: PAPER, name: 'Donnerruf',   rarity: RARE,   description: 'Blitze treffen die nächsten Gegner.'}
-  wolfsruf:    {type: ARTIFACT, material: PAPER, name: 'Wolfsruf',    rarity: UNIQUE, description: 'Ruft ein Rudel Wölfe zur Hilfe.'}
+  heilkreis:   {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Heilkreis',   rarity: COMMON, description: 'Heilt dich und Verbündete in der Nähe.'}
+  flammenwelle: {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Flammenwelle', rarity: COMMON, description: 'Eine Feuerwelle in Blickrichtung.'}
+  erdstoss:    {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Erdstoß',     rarity: COMMON, description: 'Schleudert Gegner um dich herum weg.'}
+  windschritt: {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Windschritt', rarity: COMMON, description: 'Ein schneller Sprint nach vorne.'}
+  pfeilhagel:  {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Pfeilhagel',  rarity: RARE,   description: 'Lässt Pfeile auf das Ziel regnen.'}
+  giftnebel:   {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Giftnebel',   rarity: RARE,   description: 'Eine giftige Wolke am Zielort.'}
+  donnerruf:   {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Donnerruf',   rarity: RARE,   description: 'Blitze treffen die nächsten Gegner.'}
+  wolfsruf:    {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Wolfsruf',    rarity: UNIQUE, description: 'Ruft ein Rudel Wölfe zur Hilfe.'}
   # Neu in 1.2.0
-  raureifring:     {type: ARTIFACT, material: PAPER, name: 'Raureifring',     rarity: COMMON, description: 'Ein Eisring friert Gegner um dich herum ein.'}
-  klingenwirbel:   {type: ARTIFACT, material: PAPER, name: 'Klingenwirbel',   rarity: COMMON, description: 'Klingen kreisen um dich und schneiden alles in der Nähe.'}
-  irrlichtlaterne: {type: ARTIFACT, material: PAPER, name: 'Irrlichtlaterne', rarity: RARE,   description: 'Eine schwebende Laterne beschießt Gegner mit Irrlichtern.'}
-  bollwerkglocke:  {type: ARTIFACT, material: PAPER, name: 'Bollwerkglocke',  rarity: RARE,   description: 'Eine Glocke aus Licht schützt die Gruppe vor Schaden.'}
-  sternenanker:    {type: ARTIFACT, material: PAPER, name: 'Sternenanker',    rarity: UNIQUE, description: 'Ein Anker fällt vom Himmel und zieht Gegner zusammen.'}
+  raureifring:     {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Raureifring',     rarity: COMMON, description: 'Ein Eisring friert Gegner um dich herum ein.'}
+  klingenwirbel:   {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Klingenwirbel',   rarity: COMMON, description: 'Klingen kreisen um dich und schneiden alles in der Nähe.'}
+  irrlichtlaterne: {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Irrlichtlaterne', rarity: RARE,   description: 'Eine schwebende Laterne beschießt Gegner mit Irrlichtern.'}
+  bollwerkglocke:  {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Bollwerkglocke',  rarity: RARE,   description: 'Eine Glocke aus Licht schützt die Gruppe vor Schaden.'}
+  sternenanker:    {type: ARTIFACT, material: DISC_FRAGMENT_5, name: 'Sternenanker',    rarity: UNIQUE, description: 'Ein Anker fällt vom Himmel und zieht Gegner zusammen.'}
 
 # Ausrüstung, mit der neue Spieler starten
 starter:
