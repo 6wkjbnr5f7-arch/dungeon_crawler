@@ -38,7 +38,7 @@ public final class DungeonCrawler extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        for (String f : List.of("items.yml", "artifacts.yml", "shops.yml", "missions.yml", "mobs.yml")) {
+        for (String f : List.of("items.yml", "artifacts.yml", "shops.yml", "missions.yml", "mobs.yml", "loot.yml")) {
             if (!new File(getDataFolder(), f).exists()) saveResource(f, false);
         }
 
@@ -54,6 +54,8 @@ public final class DungeonCrawler extends JavaPlugin {
         migrateMissions();
         migrateMobs();
         migrateShops();
+        appendMissingEntries("items.yml", "items");
+        appendMissingEntries("artifacts.yml", "artifacts");
         loadConfigs();
         loadWorlds();
 
@@ -86,6 +88,7 @@ public final class DungeonCrawler extends JavaPlugin {
     public void onDisable() {
         if (missions != null) missions.stopAll("Server wird neu gestartet.");
         if (mobs != null) mobs.shutdown();
+        if (abilities != null) abilities.shutdown();
         if (dungeon != null) getServer().getOnlinePlayers().forEach(p -> dungeon.leave(p, false));
         if (profiles != null) profiles.saveAll();
         if (pack != null) pack.stop();
@@ -164,6 +167,60 @@ public final class DungeonCrawler extends JavaPlugin {
             getLogger().info("shops.yml: Trank-Händler und Tränke ergänzt bzw. auf wiederverwendbare Tränke umgestellt.");
         } catch (java.io.IOException e) {
             getLogger().warning("shops.yml konnte nicht aktualisiert werden: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Ergänzt in einer vorhandenen Datei alle Einträge eines Abschnitts, die es in der mitgelieferten Version gibt,
+     * in der Datei aber noch nicht (z. B. neue Waffen und Artefakte). Arbeitet nur auf dem Text: Kommentare,
+     * eigene Werte und selbst gelöschte Zeilen anderer Einträge bleiben, wie sie sind.
+     */
+    private void appendMissingEntries(String file, String section) {
+        File f = new File(getDataFolder(), file);
+        var res = getResource(file);
+        if (!f.exists() || res == null) return;
+        try {
+            java.nio.file.Path path = f.toPath();
+            List<String> lines = new java.util.ArrayList<>(java.nio.file.Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8));
+            List<String> def;
+            try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(res, java.nio.charset.StandardCharsets.UTF_8))) {
+                def = reader.lines().toList();
+            }
+            YamlConfiguration cur = YamlConfiguration.loadConfiguration(f);
+            if (!cur.isConfigurationSection(section)) return;
+            java.util.regex.Pattern key = java.util.regex.Pattern.compile("^  ([A-Za-z0-9_-]+):.*$");
+            List<String> add = new java.util.ArrayList<>();
+            List<String> ids = new java.util.ArrayList<>();
+            int start = def.indexOf(section + ":");
+            for (int i = start + 1; i >= 1 && i < def.size(); i++) {
+                String line = def.get(i);
+                if (!line.isBlank() && !line.startsWith(" ") && !line.startsWith("#")) break;
+                java.util.regex.Matcher m = key.matcher(line);
+                if (!m.matches() || cur.contains(section + "." + m.group(1))) continue;
+                int end = i + 1;
+                while (end < def.size() && def.get(end).startsWith("    ")) end++;
+                add.addAll(def.subList(i, end));
+                ids.add(m.group(1));
+                i = end - 1;
+            }
+            if (add.isEmpty()) return;
+            int header = lines.indexOf(section + ":");
+            if (header < 0) return;
+            int at = lines.size();
+            for (int i = header + 1; i < lines.size(); i++) {
+                String line = lines.get(i);
+                if (!line.isBlank() && !line.startsWith(" ") && !line.startsWith("#")) {
+                    at = i;
+                    break;
+                }
+            }
+            while (at > header + 1 && (lines.get(at - 1).isBlank() || lines.get(at - 1).startsWith("#"))) at--;
+            add.addFirst("  # Ergänzt von DungeonCrawler " + getPluginMeta().getVersion());
+            lines.addAll(at, add);
+            java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
+            getLogger().info(file + ": neue Einträge ergänzt: " + String.join(", ", ids));
+        } catch (java.io.IOException e) {
+            getLogger().warning(file + " konnte nicht aktualisiert werden: " + e.getMessage());
         }
     }
 

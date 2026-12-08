@@ -30,6 +30,14 @@ public final class Keys {
     public static final NamespacedKey SUMMONER = k("summoner");
     public static final NamespacedKey NOLOOT = k("noloot");
     public static final NamespacedKey LOOT_MULT = k("loot_mult");
+    /** Waffen-Drop: UUID des Spielers, der ihn aufheben darf. */
+    public static final NamespacedKey LOOT_OWNER = k("loot_owner");
+    /** Lebensleiste (Text-Display) über einem Mob oder Spieler. */
+    public static final NamespacedKey HEALTHBAR = k("healthbar");
+    /** Deko-Displays eines Händlers: UUID des Händler-Villagers. */
+    public static final NamespacedKey SHOP_DECO = k("shop_deco");
+    /** Vom Artefakt erzeugte Block-Displays (werden nach Ablauf entfernt). */
+    public static final NamespacedKey FX = k("fx");
 
     // Attribut-Modifikatoren
     public static final NamespacedKey MOD_HEALTH = k("max_health");

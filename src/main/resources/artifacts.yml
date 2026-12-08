@@ -41,3 +41,30 @@ artifacts:
     cooldown: 45
     wolves: 2
     duration-seconds: 25
+  # Neu in 1.2.0 (Effekte aus Block-Displays)
+  raureifring:
+    cooldown: 15
+    radius: 5
+    damage: 5
+    freeze-seconds: 3
+  klingenwirbel:
+    cooldown: 16
+    radius: 2.8
+    duration-seconds: 4
+    damage-per-hit: 3
+  irrlichtlaterne:
+    cooldown: 24
+    duration-seconds: 10
+    range: 10
+    damage: 5
+    shots-per-second: 2
+  bollwerkglocke:
+    cooldown: 30
+    radius: 6
+    duration-seconds: 6
+    damage-reduction-percent: 40
+  sternenanker:
+    cooldown: 35
+    radius: 6
+    pull: 0.9
+    damage: 22

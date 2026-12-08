@@ -60,7 +60,7 @@ public final class CombatListener implements Listener {
         if (e.getCause() == EntityDamageEvent.DamageCause.VOID || e.getCause() == EntityDamageEvent.DamageCause.KILL) return;
         // Umgebungsschaden an die höheren Lebenspunkte anpassen
         e.setDamage(e.getDamage() * cfg("combat.mob-damage-multiplier", 4.0) * (1 - dm.armorReduction(victim) * 0.5)
-                * plugin.tonics().defenseFactor(victim));
+                * plugin.tonics().defenseFactor(victim) * plugin.abilities().shieldFactor(victim));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -81,7 +81,8 @@ public final class CombatListener implements Listener {
             }
             Entity source = damager instanceof Projectile pr && pr.getShooter() instanceof Entity sh ? sh : damager;
             double mult = cfg("combat.mob-damage-multiplier", 4.0) * Keys.dbl(source, Keys.DMG_MULT, 1.0);
-            double dmg = e.getDamage() * mult * (1 - dm.armorReduction(victim)) * plugin.tonics().defenseFactor(victim);
+            double dmg = e.getDamage() * mult * (1 - dm.armorReduction(victim)) * plugin.tonics().defenseFactor(victim)
+                    * plugin.abilities().shieldFactor(victim);
             e.setDamage(dmg);
             int thorns = dm.enchantLevel(victim, GearType.ARMOR, Ench.DORNEN);
             if (thorns > 0 && source instanceof LivingEntity le && !(le instanceof Player)) {

@@ -5,6 +5,7 @@ import de.dungeoncrawler.core.Keys;
 import de.dungeoncrawler.gear.Gear;
 import org.bukkit.Color;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -12,6 +13,8 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Arrow;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -23,6 +26,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -38,6 +42,10 @@ public final class Abilities {
 
     private final DungeonCrawler plugin;
     private final Map<UUID, List<Entity>> summons = new HashMap<>();
+    /** Schutz der Bollwerkglocke: Spieler -> (Ende in ms, Faktor auf erlittenen Schaden). */
+    private final Map<UUID, double[]> shields = new HashMap<>();
+    /** Alle noch lebenden Effekt-Displays (für das Aufräumen beim Plugin-Stopp). */
+    private final java.util.Set<Entity> fxEntities = new java.util.HashSet<>();
 
     public Abilities(DungeonCrawler plugin) {
         this.plugin = plugin;
@@ -107,6 +115,11 @@ public final class Abilities {
             case "giftnebel" -> poisonCloud(p, c, pm);
             case "donnerruf" -> thunder(p, c, pm);
             case "wolfsruf" -> wolves(p, c, pm);
+            case "raureifring" -> frostRing(p, c, pm);
+            case "klingenwirbel" -> bladeWhirl(p, c, pm);
+            case "irrlichtlaterne" -> wispLantern(p, c, pm);
+            case "bollwerkglocke" -> bulwarkBell(p, c);
+            case "sternenanker" -> starAnchor(p, c, pm);
             default -> {
                 plugin.getLogger().warning("Artefakt ohne Fähigkeit: " + g.def.id());
                 yield false;
@@ -300,8 +313,297 @@ public final class Abilities {
         return true;
     }
 
+    // ------------------------------------------------------------ Effekt-Displays (1.2.0)
+
+    /** Block-Display für Artefakt-Effekte. Matrix in Blöcken relativ zur Position. */
+    private BlockDisplay fx(Location at, Material mat, Matrix4f m, boolean glow) {
+        Location l = at.clone();
+        l.setPitch(0);
+        BlockDisplay d = l.getWorld().spawn(l, BlockDisplay.class, b -> {
+            b.setBlock(mat.createBlockData());
+            b.setPersistent(false);
+            b.setTeleportDuration(2);
+            b.setInterpolationDuration(2);
+            b.setViewRange(1.0f);
+            if (glow) b.setBrightness(new Display.Brightness(15, 15));
+            b.setTransformationMatrix(m);
+            b.getPersistentDataContainer().set(Keys.FX, PersistentDataType.STRING, "1");
+        });
+        fxEntities.add(d);
+        return d;
+    }
+
+    /** Würfel mit Mittelpunkt (cx, cy, cz) und Größe (sx, sy, sz). */
+    private static Matrix4f box(float cx, float cy, float cz, float sx, float sy, float sz) {
+        return new Matrix4f().translate(cx - sx / 2, cy - sy / 2, cz - sz / 2).scale(sx, sy, sz);
+    }
+
+    private static void morph(BlockDisplay d, Matrix4f m, int ticks) {
+        if (d == null || !d.isValid()) return;
+        d.setInterpolationDelay(0);
+        d.setInterpolationDuration(Math.max(1, ticks));
+        d.setTransformationMatrix(m);
+    }
+
+    private void removeLater(List<? extends Entity> list, long ticks) {
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (Entity e : list) {
+                e.remove();
+                fxEntities.remove(e);
+            }
+        }, ticks);
+    }
+
+    /** Raureifring: Eissplitter schießen ringförmig nach außen, Gegner frieren ein. */
+    private boolean frostRing(Player p, ConfigurationSection c, double pm) {
+        double radius = c.getDouble("radius", 5);
+        double dmg = c.getDouble("damage", 5) * pm * playerMult();
+        int freeze = c.getInt("freeze-seconds", 3);
+        Location l = p.getLocation();
+        List<BlockDisplay> shards = new ArrayList<>();
+        for (int i = 0; i < 14; i++) {
+            Location at = l.clone();
+            at.setYaw(i * 360f / 14);
+            BlockDisplay d = fx(at, i % 2 == 0 ? Material.PACKED_ICE : Material.BLUE_ICE, box(0, 0.3f, 0.6f, 0.15f, 0.5f, 0.15f), true);
+            shards.add(d);
+        }
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            float r = (float) radius;
+            for (BlockDisplay d : shards) morph(d, box(0, 0.5f, r, 0.45f, 1.1f, 0.45f), 6);
+        }, 2L);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (BlockDisplay d : shards) morph(d, box(0, 0.05f, (float) radius, 0.05f, 0.05f, 0.05f), 8);
+        }, 24L);
+        removeLater(shards, 34L);
+        l.getWorld().playSound(l, Sound.BLOCK_GLASS_BREAK, 1f, 0.6f);
+        l.getWorld().playSound(l, Sound.ENTITY_PLAYER_HURT_FREEZE, 1f, 1.2f);
+        ring(l, radius, Particle.SNOWFLAKE);
+        for (LivingEntity le : enemiesNear(l, radius)) {
+            damage(le, dmg, p);
+            le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, freeze * 20, 6, false, true));
+            le.setFreezeTicks(Math.max(le.getFreezeTicks(), freeze * 20 + 140));
+            le.getWorld().spawnParticle(Particle.SNOWFLAKE, le.getLocation().add(0, 1, 0), 12, 0.3, 0.6, 0.3, 0.01);
+        }
+        return true;
+    }
+
+    /** Klingenwirbel: drei Klingen kreisen um den Spieler und treffen alles im Umkreis. */
+    private boolean bladeWhirl(Player p, ConfigurationSection c, double pm) {
+        double radius = c.getDouble("radius", 2.8);
+        int seconds = c.getInt("duration-seconds", 4);
+        double dmg = c.getDouble("damage-per-hit", 3) * pm * playerMult();
+        float r = (float) (radius - 0.6);
+        List<BlockDisplay> blades = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            Location at = p.getLocation();
+            at.setYaw(i * 120f);
+            BlockDisplay blade = fx(at, Material.IRON_BLOCK, box(0, 1.0f, r, 0.08f, 0.12f, 1.1f), false);
+            BlockDisplay hilt = fx(at, Material.GOLD_BLOCK, box(0, 1.0f, r - 0.6f, 0.3f, 0.14f, 0.1f), false);
+            blades.add(blade);
+            blades.add(hilt);
+        }
+        p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, 0.8f, 1.4f);
+        new BukkitRunnable() {
+            int ticks;
+            float yaw;
+
+            @Override
+            public void run() {
+                if (ticks >= seconds * 20 || !p.isOnline() || p.isDead()) {
+                    cancel();
+                    for (BlockDisplay d : blades) {
+                        d.remove();
+                        fxEntities.remove(d);
+                    }
+                    return;
+                }
+                ticks += 2;
+                yaw += 40;
+                Location base = p.getLocation();
+                for (int i = 0; i < blades.size(); i++) {
+                    BlockDisplay d = blades.get(i);
+                    if (!d.isValid()) continue;
+                    Location at = base.clone();
+                    at.setYaw(yaw + (i / 2) * 120f);
+                    at.setPitch(0);
+                    d.teleport(at);
+                }
+                if (ticks % 10 == 0) {
+                    p.getWorld().playSound(base, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 0.4f, 1.6f);
+                    for (LivingEntity le : enemiesNear(base, radius)) {
+                        damage(le, dmg, p);
+                        le.getWorld().spawnParticle(Particle.SWEEP_ATTACK, le.getLocation().add(0, 1, 0), 1);
+                    }
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 2L);
+        return true;
+    }
+
+    /** Irrlichtlaterne: eine Laterne schwebt über der Schulter und beschießt den nächsten Gegner. */
+    private boolean wispLantern(Player p, ConfigurationSection c, double pm) {
+        int seconds = c.getInt("duration-seconds", 10);
+        double range = c.getDouble("range", 10);
+        double dmg = c.getDouble("damage", 5) * pm * playerMult();
+        int interval = Math.max(2, (int) Math.round(20 / Math.max(0.2, c.getDouble("shots-per-second", 2))));
+        List<BlockDisplay> parts = new ArrayList<>();
+        Location start = p.getLocation();
+        parts.add(fx(start, Material.SOUL_LANTERN, box(0.8f, 2.3f, 0, 0.5f, 0.5f, 0.5f), true));
+        parts.add(fx(start, Material.IRON_CHAIN, box(0.8f, 2.75f, 0, 0.12f, 0.4f, 0.12f), false));
+        p.getWorld().playSound(start, Sound.BLOCK_SOUL_SAND_PLACE, 1f, 0.6f);
+        new BukkitRunnable() {
+            int ticks;
+
+            @Override
+            public void run() {
+                if (ticks >= seconds * 20 || !p.isOnline() || p.isDead()) {
+                    cancel();
+                    for (BlockDisplay d : parts) {
+                        d.getWorld().spawnParticle(Particle.SOUL, d.getLocation().add(0.8, 2.3, 0), 8, 0.2, 0.2, 0.2, 0.02);
+                        d.remove();
+                        fxEntities.remove(d);
+                    }
+                    return;
+                }
+                ticks += 2;
+                Location base = p.getLocation();
+                base.setYaw(p.getYaw() + 90);
+                base.setPitch(0);
+                double bobY = Math.sin(ticks / 6.0) * 0.12;
+                base.add(0, bobY, 0);
+                for (BlockDisplay d : parts) if (d.isValid()) d.teleport(base);
+                if (ticks % interval < 2) {
+                    Vector side = p.getLocation().getDirection().setY(0).normalize().rotateAroundY(-Math.PI / 2).multiply(0.8);
+                    Location from = p.getLocation().add(side).add(0, 2.3 + bobY, 0);
+                    LivingEntity best = null;
+                    double bestD = range * range;
+                    for (LivingEntity le : enemiesNear(from, range)) {
+                        double d = le.getLocation().distanceSquared(from);
+                        if (d < bestD && p.hasLineOfSight(le)) {
+                            bestD = d;
+                            best = le;
+                        }
+                    }
+                    if (best != null) {
+                        Location to = best.getLocation().add(0, best.getHeight() / 2, 0);
+                        Vector step = to.toVector().subtract(from.toVector());
+                        int n = (int) Math.max(2, step.length() * 3);
+                        step.multiply(1.0 / n);
+                        Location cur = from.clone();
+                        for (int i = 0; i < n; i++) {
+                            cur.add(step);
+                            cur.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, cur, 1, 0, 0, 0, 0);
+                        }
+                        damage(best, dmg, p);
+                        best.getWorld().playSound(to, Sound.ENTITY_ALLAY_HURT, 0.5f, 1.8f);
+                    }
+                }
+            }
+        }.runTaskTimer(plugin, 1L, 2L);
+        return true;
+    }
+
+    /** Bollwerkglocke: eine Glocke aus Licht senkt sich über die Gruppe und dämpft Schaden. */
+    private boolean bulwarkBell(Player p, ConfigurationSection c) {
+        double radius = c.getDouble("radius", 6);
+        int seconds = c.getInt("duration-seconds", 6);
+        double factor = Math.max(0.05, 1 - c.getDouble("damage-reduction-percent", 40) / 100.0);
+        Location center = p.getLocation();
+        center.setYaw(0);
+        float r = (float) radius;
+        float[][] layers = {{0.2f, 2f * r, 0.4f}, {0.8f, 1.8f * r, 0.8f}, {1.8f, 1.45f * r, 1.2f}, {3.0f, r, 1.2f}, {4.0f, 0.5f * r, 0.8f}};
+        List<BlockDisplay> parts = new ArrayList<>();
+        for (float[] layer : layers) {
+            BlockDisplay d = fx(center, Material.YELLOW_STAINED_GLASS, box(0, layer[0] + 8, 0, layer[1], layer[2], layer[1]), true);
+            parts.add(d);
+        }
+        BlockDisplay knob = fx(center, Material.GOLD_BLOCK, box(0, 4.7f + 8, 0, 0.6f, 0.6f, 0.6f), true);
+        parts.add(knob);
+        // von oben herabsenken
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            for (int i = 0; i < layers.length; i++) {
+                morph(parts.get(i), box(0, layers[i][0] + layers[i][2] / 2, 0, layers[i][1], layers[i][2], layers[i][1]), 8);
+            }
+            morph(knob, box(0, 4.7f + 0.6f, 0, 0.6f, 0.6f, 0.6f), 8);
+        }, 2L);
+        removeLater(parts, seconds * 20L);
+        long until = System.currentTimeMillis() + seconds * 1000L;
+        for (Player other : center.getWorld().getPlayers()) {
+            if (other.getLocation().distanceSquared(center) > radius * radius || !plugin.dungeon().isActive(other)) continue;
+            shields.put(other.getUniqueId(), new double[]{until, factor});
+            other.getWorld().spawnParticle(Particle.WAX_ON, other.getLocation().add(0, 1, 0), 10, 0.4, 0.6, 0.4, 0);
+        }
+        center.getWorld().playSound(center, Sound.BLOCK_BELL_USE, 1.2f, 0.7f);
+        center.getWorld().playSound(center, Sound.BLOCK_BELL_RESONATE, 1f, 1f);
+        return true;
+    }
+
+    /** Faktor auf erlittenen Schaden durch die Bollwerkglocke (1 = kein Schutz). */
+    public double shieldFactor(Player p) {
+        double[] s = shields.get(p.getUniqueId());
+        if (s == null) return 1;
+        if (s[0] < System.currentTimeMillis()) {
+            shields.remove(p.getUniqueId());
+            return 1;
+        }
+        return s[1];
+    }
+
+    /** Sternenanker: ein Anker stürzt herab, zieht Gegner zusammen und schlägt ein. */
+    private boolean starAnchor(Player p, ConfigurationSection c, double pm) {
+        Location target = targetPoint(p, 20);
+        double radius = c.getDouble("radius", 6);
+        double pull = c.getDouble("pull", 0.9);
+        double dmg = c.getDouble("damage", 22) * pm * playerMult();
+        Location sky = target.clone().add(0, 12, 0);
+        sky.setYaw(p.getYaw());
+        List<BlockDisplay> parts = new ArrayList<>();
+        parts.add(fx(sky, Material.IRON_BLOCK, box(0, 1.6f, 0, 0.3f, 2.6f, 0.3f), false));       // Schaft
+        parts.add(fx(sky, Material.IRON_BLOCK, box(0, 2.4f, 0, 1.4f, 0.25f, 0.25f), false));     // Querstock
+        parts.add(fx(sky, Material.GOLD_BLOCK, box(0, 3.1f, 0, 0.5f, 0.5f, 0.2f), true));        // Ring
+        parts.add(fx(sky, Material.IRON_BLOCK, box(0, 0.35f, 0, 1.8f, 0.3f, 0.3f), false));      // Bogen unten
+        parts.add(fx(sky, Material.IRON_BLOCK, box(0.95f, 0.65f, 0, 0.3f, 0.7f, 0.3f), false));  // Flunke rechts
+        parts.add(fx(sky, Material.IRON_BLOCK, box(-0.95f, 0.65f, 0, 0.3f, 0.7f, 0.3f), false)); // Flunke links
+        parts.add(fx(sky, Material.SEA_LANTERN, box(0, 1.6f, 0, 0.36f, 0.36f, 0.36f), true));    // Sternenkern
+        for (BlockDisplay d : parts) d.setTeleportDuration(10);
+        // Landestelle markieren
+        ring(target, radius, Particle.END_ROD);
+        target.getWorld().playSound(target, Sound.ENTITY_PHANTOM_SWOOP, 1f, 0.6f);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            Location ground = target.clone();
+            ground.setYaw(p.getYaw());
+            for (BlockDisplay d : parts) if (d.isValid()) d.teleport(ground);
+        }, 2L);
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline()) return;
+            World w = target.getWorld();
+            w.playSound(target, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.7f);
+            w.playSound(target, Sound.BLOCK_ANVIL_LAND, 1f, 0.5f);
+            w.spawnParticle(Particle.EXPLOSION, target, 4, 1, 0.2, 1, 0);
+            w.spawnParticle(Particle.END_ROD, target, 40, radius / 2, 0.3, radius / 2, 0.05);
+            for (LivingEntity le : enemiesNear(target, radius)) {
+                Vector in = target.toVector().subtract(le.getLocation().toVector()).setY(0);
+                if (in.lengthSquared() > 0.01) le.setVelocity(in.normalize().multiply(pull).setY(0.3));
+                damage(le, dmg, p);
+            }
+        }, 12L);
+        removeLater(parts, 40L);
+        return true;
+    }
+
+    /** Beim Plugin-Stopp: alle Effekt-Displays entfernen. */
+    public void shutdown() {
+        for (Entity e : fxEntities) e.remove();
+        fxEntities.clear();
+        for (UUID id : new ArrayList<>(summons.keySet())) {
+            List<Entity> list = summons.remove(id);
+            if (list != null) list.forEach(Entity::remove);
+        }
+    }
+
     /** Entfernt beschworene Wölfe eines Spielers. */
     public void cleanup(Player p) {
+        shields.remove(p.getUniqueId());
         List<Entity> list = summons.remove(p.getUniqueId());
         if (list == null) return;
         for (Entity e : list) {

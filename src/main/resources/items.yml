@@ -78,6 +78,49 @@ items:
     speed: 1.6
     signature: FROSTBISS
     description: 'Kalt wie ein Wintermorgen in den Bergen.'
+  # Neu in 1.2.0
+  knochenkeule:
+    type: MELEE
+    material: IRON_AXE
+    name: 'Knochenkeule'
+    rarity: COMMON
+    damage: 7.5
+    speed: 1.1
+    description: 'Grob geschnitzt, mit Nieten beschlagen.'
+  dornenlanze:
+    type: MELEE
+    material: IRON_SWORD
+    name: 'Dornenlanze'
+    rarity: RARE
+    damage: 7.5
+    speed: 1.3
+    description: 'Ihr Schaft treibt kleine Dornen aus.'
+  glockenschlaeger:
+    type: MELEE
+    material: IRON_AXE
+    name: 'Glockenschläger'
+    rarity: RARE
+    damage: 13
+    speed: 0.65
+    description: 'Jeder Treffer klingt wie ein Turmschlag.'
+  mondsichel:
+    type: MELEE
+    material: DIAMOND_HOE
+    name: 'Mondsichel'
+    rarity: UNIQUE
+    damage: 9
+    speed: 1.2
+    signature: LEBENSRAUB
+    description: 'Geschmiedet in einer Nacht ohne Sterne.'
+  funkenrapier:
+    type: MELEE
+    material: DIAMOND_SWORD
+    name: 'Funkenrapier'
+    rarity: UNIQUE
+    damage: 6.5
+    speed: 2.1
+    signature: FEUERKLINGE
+    description: 'Die Klinge sprüht bei jedem Stich Funken.'
 
   # ---------------- Fernkampf ----------------
   jaegerbogen:
@@ -101,6 +144,23 @@ items:
     rarity: RARE
     damage: 1.7
     description: 'Lädt langsam, trifft hart.'
+  # Neu in 1.2.0
+  sirenenbogen:
+    type: RANGED
+    material: BOW
+    name: 'Sirenenbogen'
+    rarity: UNIQUE
+    damage: 1.3
+    signature: MEHRFACHSCHUSS
+    description: 'Die Sehne summt eine Melodie aus der Tiefe.'
+  raureifarmbrust:
+    type: RANGED
+    material: CROSSBOW
+    name: 'Raureif-Armbrust'
+    rarity: UNIQUE
+    damage: 1.8
+    signature: FROSTPFEIL
+    description: 'Ihre Bolzen ziehen eine Spur aus Eiskristallen.'
 
   # ---------------- Rüstung ----------------
   wanderjacke:
@@ -143,6 +203,12 @@ items:
   giftnebel:   {type: ARTIFACT, material: PAPER, name: 'Giftnebel',   rarity: RARE,   description: 'Eine giftige Wolke am Zielort.'}
   donnerruf:   {type: ARTIFACT, material: PAPER, name: 'Donnerruf',   rarity: RARE,   description: 'Blitze treffen die nächsten Gegner.'}
   wolfsruf:    {type: ARTIFACT, material: PAPER, name: 'Wolfsruf',    rarity: UNIQUE, description: 'Ruft ein Rudel Wölfe zur Hilfe.'}
+  # Neu in 1.2.0
+  raureifring:     {type: ARTIFACT, material: PAPER, name: 'Raureifring',     rarity: COMMON, description: 'Ein Eisring friert Gegner um dich herum ein.'}
+  klingenwirbel:   {type: ARTIFACT, material: PAPER, name: 'Klingenwirbel',   rarity: COMMON, description: 'Klingen kreisen um dich und schneiden alles in der Nähe.'}
+  irrlichtlaterne: {type: ARTIFACT, material: PAPER, name: 'Irrlichtlaterne', rarity: RARE,   description: 'Eine schwebende Laterne beschießt Gegner mit Irrlichtern.'}
+  bollwerkglocke:  {type: ARTIFACT, material: PAPER, name: 'Bollwerkglocke',  rarity: RARE,   description: 'Eine Glocke aus Licht schützt die Gruppe vor Schaden.'}
+  sternenanker:    {type: ARTIFACT, material: PAPER, name: 'Sternenanker',    rarity: UNIQUE, description: 'Ein Anker fällt vom Himmel und zieht Gegner zusammen.'}
 
 # Ausrüstung, mit der neue Spieler starten
 starter:

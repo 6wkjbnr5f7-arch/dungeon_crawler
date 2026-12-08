@@ -189,6 +189,35 @@ def spear(tip, shaft, accent):
     return outline(img)
 
 
+def club(head, wood, studs):
+    """Keule: duenner Griff unten links, dicker werdender Kopf oben rechts mit Nieten."""
+    img = new()
+    handle(img, -12, -2, wood, wrap=shade(wood, 1.3))
+
+    def cc(s, d):
+        w = 1 + (d + 2) // 4           # waechst zur Spitze
+        if abs(s - 15.5) > w + 0.5:
+            return None
+        if (d + s) % 5 == 0 and abs(s - 15.5) <= w - 0.5:
+            return studs
+        return shade(head, 1.2) if s < 15 else (head if s < 17 else shade(head, 0.7))
+    diag(img, -2, 11, 11, 20, cc)
+    return outline(img)
+
+
+def rapier(blade, guard, grip):
+    """Duenne, lange Klinge mit Korbgefaess."""
+    img = new()
+    diag(img, -3, 11, 15, 15, lambda s, d: shade(blade, 1.2) if d % 4 else blade)
+    diag(img, -3, 9, 16, 16, lambda s, d: shade(blade, 0.7))
+    # Korb: kleiner Ring um den Griff
+    for (x, y) in [(3, 9), (4, 9), (5, 9), (6, 10), (6, 11), (6, 12), (2, 10), (2, 11)]:
+        px(img, x, y, guard)
+    handle(img, -11, -6, grip, wrap=shade(grip, 1.4))
+    diag(img, -13, -12, 14, 17, lambda s, d: guard)
+    return outline(img)
+
+
 def bow(wood, string, accent, pull=0):
     """Bogen von unten links (2,13) nach oben rechts (13,2), Woelbung nach oben links."""
     img = new()
@@ -384,6 +413,87 @@ def quake(img):
         px(img, x, 12, shade(c, 0.7))
     for (x, y) in [(7, 10), (8, 9), (7, 8), (8, 7), (9, 6), (5, 9), (11, 9), (4, 8), (12, 8)]:
         px(img, x, y, hexc("#ffffff"))
+
+
+def frost_ring(img):
+    c, d = hexc("#e8fbff"), hexc("#9fe3ff")
+    for a in range(0, 360, 15):
+        x = 7.5 + math.cos(math.radians(a)) * 5
+        y = 7.5 + math.sin(math.radians(a)) * 5
+        px(img, int(round(x)), int(round(y)), d)
+    for i in range(5, 11):
+        px(img, i, 7, c)
+        px(img, 7, i, c)
+    for (x, y) in [(5, 5), (9, 5), (5, 9), (9, 9), (6, 6), (8, 6), (6, 8), (8, 8)]:
+        px(img, x, y, c)
+
+
+def lantern(img):
+    m, g, f = hexc("#3b3f46"), hexc("#ffe9a8"), hexc("#7dfcff")
+    rows = ["...MMM...", "....M....", "..MMMMM..", "..MGFGM..", "..MFFFM..", "..MGFGM..", "..MFFFM..", "..MMMMM.."]
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            c = {"M": m, "G": g, "F": f}.get(ch)
+            if c:
+                px(img, x + 3, y + 3, c)
+    for (x, y) in [(3, 4), (12, 6), (2, 10)]:
+        px(img, x, y, f)
+
+
+def bell(img):
+    b, h, k = hexc("#f2c84b"), hexc("#fff0a8"), hexc("#8a6a1c")
+    rows = ["....KK....", "...BBBB...", "..BHBBBB..", "..BHBBBB..", ".BHBBBBBB.", ".BBBBBBBB.", "BBBBBBBBBB", "....KK...."]
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            c = {"B": b, "H": h, "K": k}.get(ch)
+            if c:
+                px(img, x + 3, y + 3, c)
+
+
+def whirl_blades(img):
+    """Kreisbogen mit Pfeilspitze (Drehung) um eine kleine Klinge in der Mitte."""
+    c, d, g = hexc("#e6edf5"), hexc("#9aa6b4"), hexc("#ffd36a")
+    for a in range(40, 340, 8):
+        x = 7.5 + math.cos(math.radians(a)) * 5.2
+        y = 7.5 + math.sin(math.radians(a)) * 5.2
+        px(img, int(round(x)), int(round(y)), c)
+    for (x, y) in [(12, 3), (13, 4), (11, 4), (12, 5)]:
+        px(img, x, y, c)
+    for i in range(5):
+        px(img, 5 + i, 10 - i, d if i < 1 else c)
+    px(img, 5, 9, g)
+    px(img, 6, 10, g)
+
+
+def anchor(img):
+    c, s = hexc("#d8def0"), hexc("#fff59a")
+    for y in range(4, 12):
+        px(img, 7, y, c)
+        px(img, 8, y, c)
+    for x in range(5, 11):
+        px(img, x, 5, c)
+    for (x, y) in [(3, 9), (4, 10), (5, 11), (6, 12), (12, 9), (11, 10), (10, 11), (9, 12), (7, 12), (8, 12)]:
+        px(img, x, y, c)
+    for (x, y) in [(7, 2), (6, 3), (8, 3), (7, 3)]:
+        px(img, x, y, s)
+
+
+def gift(paper, ribbon, dots=None):
+    """Geschenkpaket: Schachtel mit Band und Schleife, optional Muster auf dem Papier."""
+    img = new()
+    for y in range(6, 15):
+        for x in range(2, 14):
+            c = paper if y > 7 else shade(paper, 1.2)
+            if dots and (x * 3 + y * 5) % 7 == 0 and y > 7:
+                c = dots
+            if x in (7, 8) or y == 7:
+                c = ribbon if y != 7 or x in (7, 8) else shade(ribbon, 0.8)
+            if x == 13 or y == 14:
+                c = shade(c, 0.7)
+            px(img, x, y, c)
+    for (x, y) in [(4, 3), (5, 4), (6, 5), (5, 3), (4, 4), (11, 3), (10, 4), (9, 5), (10, 3), (11, 4), (7, 5), (8, 5)]:
+        px(img, x, y, ribbon)
+    return outline(img)
 
 
 def potion():
@@ -598,6 +708,12 @@ ITEMS = {
     "nachtsense": ("handheld", scythe(hexc("#4b3d6e"), hexc("#b9a7ff"), hexc("#2a2233"))),
     "sturmaxt": ("handheld", axe(hexc("#5fb4e8"), hexc("#e6fbff"), DARKWOOD, big=True)),
     "frostklinge": ("handheld", sword(hexc("#9fe3ff"), hexc("#e8f8ff"), hexc("#2c4f7a"), glow=hexc("#ffffff"))),
+    # Nahkampf (1.2.0)
+    "knochenkeule": ("handheld", club(hexc("#e8dcc0"), hexc("#6b4a2e"), hexc("#8a7a60"))),
+    "dornenlanze": ("handheld", spear(hexc("#7fd35a"), hexc("#3d5a26"), hexc("#c43a6a"))),
+    "glockenschlaeger": ("handheld", hammer(hexc("#c98a3a"), hexc("#ffe08a"), DARKWOOD)),
+    "mondsichel": ("handheld", scythe(hexc("#c8d0ff"), hexc("#ffffff"), hexc("#3a2a5a"))),
+    "funkenrapier": ("handheld", rapier(hexc("#ffb36a"), hexc("#ffd36a"), hexc("#6a1a1a"))),
     # Ruestung (Icons)
     "wanderjacke": ("generated", chestplate(hexc("#8a5a34"), hexc("#d4b483"))),
     "waechterhemd": ("generated", chestplate(hexc("#9aa3ad"), hexc("#d9a93a"))),
@@ -612,10 +728,20 @@ ITEMS = {
     "wolfsruf": ("generated", disc_icon(hexc("#5a5f66"), paw)),
     "giftnebel": ("generated", disc_icon(hexc("#2f4a1c"), skull_cloud)),
     "erdstoss": ("generated", disc_icon(hexc("#7a5a32"), quake)),
+    # Artefakte (1.2.0)
+    "raureifring": ("generated", disc_icon(hexc("#2a5a7a"), frost_ring)),
+    "irrlichtlaterne": ("generated", disc_icon(hexc("#1f3a3f"), lantern)),
+    "bollwerkglocke": ("generated", disc_icon(hexc("#5a4420"), bell)),
+    "klingenwirbel": ("generated", disc_icon(hexc("#3a3f4a"), whirl_blades)),
+    "sternenanker": ("generated", disc_icon(hexc("#24204a"), anchor)),
     # Sonstiges
     "heiltrank": ("generated", potion()),
     "kristall": ("generated", outline(crystal())),
     "glueckskiste": ("generated", mystery_box()),
+    # Geschenkpapiere des Geschenkladens (Modell dungeon:geschenk_<papier>)
+    "geschenk_rosenrot": ("generated", gift(hexc("#c8324a"), hexc("#f2c84b"))),
+    "geschenk_tannengruen": ("generated", gift(hexc("#2f7a44"), hexc("#e6edf5"), dots=hexc("#4fa864"))),
+    "geschenk_nachtblau": ("generated", gift(hexc("#24306a"), hexc("#b48cff"), dots=hexc("#fff59a"))),
 }
 # Traenke des Trank-Haendlers (Modell dungeon:trank_<id>, IDs = tonics in shops.yml)
 ITEMS.update({iid: ("generated", fn()) for iid, fn in TONICS.items()})
@@ -623,9 +749,11 @@ ITEMS.update({iid: ("generated", fn()) for iid, fn in TONICS.items()})
 BOWS = {
     "jaegerbogen": (WOOD, hexc("#e8e2d4"), GOLD),
     "sturmbogen": (hexc("#3a6a8a"), hexc("#bff0ff"), hexc("#ffffff")),
+    "sirenenbogen": (hexc("#1f7a7a"), hexc("#e8c8ff"), hexc("#ff8fd0")),
 }
 CROSSBOWS = {
     "schwere_armbrust": (DARKWOOD, hexc("#8d96a0"), hexc("#e8e2d4")),
+    "raureifarmbrust": (hexc("#3a4a5a"), hexc("#bfefff"), hexc("#ffffff")),
 }
 
 
@@ -810,6 +938,7 @@ GUI_THEMES = {
     "enchant": ("#1f3150", "#7fc8ff"),
     "missions": ("#24402a", "#8fdc7a"),
     "gear": ("#33363c", "#c8ccd4"),
+    "gifts": ("#4a2433", "#ff9ab8"),
 }
 
 
@@ -853,6 +982,45 @@ def gui_bg(base_hex, accent_hex):
 
 
 # ---------------------------------------------------------------- Font
+# ---------------------------------------------------------------- Lebensleisten ueber Mobs/Spielern (eigene Schrift dungeon:bar)
+BAR_W, BAR_H, BAR_STAGES = 42, 6, 21
+BAR_COLORS = {  # erstes Zeichen jeder Farbe: 0xE300 + 0x20 * index
+    "mob": ("#e0383e", "#ff8a8a"),
+    "player": ("#3fc85a", "#a8ffb0"),
+    "elite": ("#f0902a", "#ffd08a"),
+}
+
+
+def bar_frame(fill, main_hex, light_hex):
+    img = new(BAR_W, BAR_H)
+    main, light = hexc(main_hex), hexc(light_hex)
+    border, empty = hexc("#120c10"), hexc("#3a2228")
+    inner = BAR_W - 2
+    filled = int(round(inner * fill))
+    for y in range(BAR_H):
+        for x in range(BAR_W):
+            if x in (0, BAR_W - 1) or y in (0, BAR_H - 1):
+                c = border
+            elif x - 1 < filled:
+                c = light if y == 1 else (shade(main, 0.75) if y == BAR_H - 2 else main)
+            else:
+                c = empty
+            img.putpixel((x, y), c)
+    return img
+
+
+def build_bar_font():
+    providers = []
+    for k, (name, (m, l)) in enumerate(BAR_COLORS.items()):
+        strip = new(BAR_W * BAR_STAGES, BAR_H)
+        for i in range(BAR_STAGES):
+            strip.paste(bar_frame(i / (BAR_STAGES - 1), m, l), (i * BAR_W, 0))
+        save(strip, "assets", NS, "textures", "font", "bar_" + name + ".png")
+        providers.append({"type": "bitmap", "file": f"{NS}:font/bar_{name}.png", "height": BAR_H, "ascent": BAR_H - 1,
+                          "chars": ["".join(chr(0xE300 + 0x20 * k + i) for i in range(BAR_STAGES))]})
+    write_json({"providers": providers}, "assets", NS, "font", "bar.json")
+
+
 def build_font():
     tex = lambda n: f"{NS}:font/{n}.png"
     providers = []
@@ -921,6 +1089,7 @@ def main():
     build_hud_hide()
     ids = build_items()
     build_font()
+    build_bar_font()
     print(f"Resource Pack erzeugt: {ROOT}  ({len(ids)} Items)")
 
 
