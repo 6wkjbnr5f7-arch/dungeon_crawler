@@ -201,7 +201,7 @@ public final class TonicManager {
         lore.add("<gray>Abklingzeit: <white>" + t.cooldown() + "s");
         if (extraLore != null) lore.addAll(extraLore);
         // Mit eigenem Modell aus dem Resource Pack; ohne Modell (selbst ergänzte Tränke) eine eingefärbte Flasche.
-        ItemStack it = Gear.special(t.model() != null ? Material.PAPER : Material.POTION, t.model(), SPECIAL, t.name(), lore);
+        ItemStack it = Gear.special(t.model() != null ? Gear.BASE : Material.POTION, t.model(), SPECIAL, t.name(), lore);
         ItemMeta meta = it.getItemMeta();
         if (meta instanceof PotionMeta pm) pm.setColor(Color.fromRGB(t.color() & 0xFFFFFF));
         meta.setMaxStackSize(1);

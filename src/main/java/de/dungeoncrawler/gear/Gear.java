@@ -28,6 +28,13 @@ import java.util.UUID;
  */
 public final class Gear {
     public static final String MODEL_NS = "dungeon";
+    /**
+     * Grund-Material für alle Items, deren Aussehen allein aus dem Resource Pack kommt (Heiltrank, Tränke,
+     * Artefakte, Menü, Kristalle). Bewusst kein Papier: Banknoten- und Scheck-Plugins (z. B. auf Vault-Basis)
+     * reagieren auf Rechtsklicks mit Papier und melden dann "This note could not be validated".
+     * Das Material hat keine eigene Rechtsklick-Wirkung und ist nur Träger für das Item-Modell.
+     */
+    public static final Material BASE = Material.DISC_FRAGMENT_5;
 
     public final ItemDef def;
     public final int power;

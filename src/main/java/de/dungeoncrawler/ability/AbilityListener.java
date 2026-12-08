@@ -25,12 +25,22 @@ public final class AbilityListener implements Listener {
         this.plugin = plugin;
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
+    /**
+     * LOWEST, damit das Event schon abgebrochen ist, bevor andere Plugins (z. B. Banknoten/Schecks) es sehen.
+     * Plugins mit ignoreCancelled überspringen es dann.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onUse(PlayerInteractEvent e) {
-        if (e.getHand() != EquipmentSlot.HAND) return;
         if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         Player p = e.getPlayer();
         if (!plugin.dungeon().isActive(p)) return;
+        if (e.getHand() != EquipmentSlot.HAND) {
+            // Nebenhand (Trankgürtel-Platz 3): nur abbrechen, damit kein anderes Plugin das Item verarbeitet
+            if (e.getHand() == EquipmentSlot.OFF_HAND && Gear.isSpecial(p.getInventory().getItemInOffHand(), TonicManager.SPECIAL)) {
+                e.setCancelled(true);
+            }
+            return;
+        }
         ItemStack item = p.getInventory().getItemInMainHand();
 
         if (Gear.isSpecial(item, "potion")) {

@@ -26,7 +26,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 
 ## Installation
 
-1. `DungeonCrawler-1.2.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.2.1.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -145,10 +145,12 @@ mvn package
 - Alle Modell-, Textur- und Schrift-Verweise im Pack sind gegen die 26.3-Client-JAR geprüft.
 - Bosse und Spezialgegner: mit einem Test-Bot auf dem Server geprüft. Alle 15 Typen spawnen, alle Boss-Fähigkeiten inklusive Phase 2 lösen ohne Fehler aus, Spezialgegner greifen an bzw. stehlen, und die Beschwörungen beim Tod funktionieren.
 - **1.2.0:** kompiliert gegen dieselbe Paper-API (Java 25), das GitHub-Release baut mit Temurin 25. Ein Server-Test von 1.2.0 war in der Build-Umgebung nicht möglich (kein Java-25-Server verfügbar). Geschenkladen, Drops, Trankgürtel, Lebensleisten und die neuen Artefakte bitte zuerst auf einem Testserver ausprobieren.
+- **1.2.1:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich, das Banknoten-Plugin des Servers war dort nicht vorhanden.
 - **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.
 
 ## Änderungen
 
+- **1.2.1:** Behebt die Meldung „This note could not be validated. It may be forged or expired.“ beim Trinken des Heiltranks. Ursache: Heiltrank, Tränke, Artefakte, Menü-Item und Kristalle waren intern Papier-Items, und Banknoten-/Scheck-Plugins (z. B. auf Vault-Basis) halten einen Rechtsklick mit Papier für eine Banknote. Diese Items nutzen jetzt ein neutrales Grund-Material ohne eigene Rechtsklick-Wirkung (Aussehen unverändert, kommt weiter aus dem Resource Pack). `material: PAPER` in einer vorhandenen `items.yml` wird automatisch umgestellt. Zusätzlich bricht das Plugin den Rechtsklick mit eigenen Items jetzt als Erstes ab, damit andere Plugins ihn nicht mehr verarbeiten.
 - **1.2.0:** Geschenkladen mit Postfach und 3 Geschenkpapieren. 7 neue Waffen und 5 neue Artefakte mit eigenen Texturen, die Artefakt-Effekte bestehen aus Block-Displays. Gegner lassen Waffen fallen (Drop-Tabellen in `loot.yml`, Bosse mit eigener Beute). Der Trankgürtel hat 3 Plätze: Slot 7, Slot 8 und die Nebenhand (Taste F). Lebensleisten über Monstern und Mitspielern. Beim Start ergänzt das Plugin in vorhandenen `items.yml`, `artifacts.yml` und `shops.yml` nur die fehlenden Einträge, eigene Werte und Kommentare bleiben. Wer bisher einen Trank ausgewählt hatte, bekommt ihn und bis zu zwei weitere gekaufte Tränke automatisch in den Gürtel.
 - **1.1.3:** Die Tränke des Trank-Händlers sind wiederverwendbar: Man kauft jeden Trank einmal (Einmalpreis 100–200 Kristalle), danach hat er wie der Heiltrank eine eigene Abklingzeit statt verbraucht zu werden. Jeder der 5 Tränke hat eine eigene Textur im Resource Pack (`dungeon:trank_<id>`). Wer schon Tränke im Gürtel hatte, behält sie dauerhaft. Eine vorhandene `shops.yml` bekommt die neuen `cooldown`-Werte beim Start ergänzt, unveränderte alte Stückpreise werden auf die neuen Einmalpreise gesetzt, eigene Werte bleiben.
 - **1.1.2:** Die schwere Armbrust zeigt in der Hand jetzt nach vorn (Textur war gespiegelt, dadurch sah es aus, als schieße man nach rechts). Startet jemand eine Mission, bekommen Spieler im Umkreis von 10 Blöcken eine Einladung mit [Annehmen]/[Ablehnen] statt automatisch mitgezogen zu werden. Wer eingeladen wurde, hat 20 Sekunden Zeit, so lange läuft dann auch der Countdown.
