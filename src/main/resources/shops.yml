@@ -50,9 +50,10 @@ shops:
 
 # ============================================================
 #  Tränke des Trank-Händlers (kind: POTIONS)
-#  Ein Trank wird einmal gekauft und liegt danach dauerhaft im Trankgürtel (Hotbar-Slot 7).
-#  Er wird beim Trinken nicht verbraucht, sondern hat wie der Heiltrank eine Abklingzeit.
-#  Rechtsklick trinkt, Schleichen + Rechtsklick wechselt den Trank.
+#  Ein Trank wird einmal gekauft und bleibt dauerhaft. Bis zu 3 Tränke stecken gleichzeitig im
+#  Trankgürtel: Slot 7 und Slot 8 (Rechtsklick trinkt) und die Nebenhand (Taste F trinkt).
+#  Welche es sind, wählt man beim Trank-Händler (anklicken) oder mit Schleichen + Rechtsklick.
+#  Ein Trank wird beim Trinken nicht verbraucht, sondern hat wie der Heiltrank eine Abklingzeit.
 #  effect:   DAMAGE (mehr Schaden) | SPEED (Tempo) | DEFENSE (weniger erlittener Schaden)
 #            REGEN (heilt strength % Leben über seconds) | COOLDOWN (Artefakte sofort bereit)
 #  strength: Stärke in Prozent    seconds: Wirkdauer    cooldown: Abklingzeit in Sekunden

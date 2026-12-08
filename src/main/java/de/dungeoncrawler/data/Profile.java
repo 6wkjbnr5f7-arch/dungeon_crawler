@@ -30,7 +30,10 @@ public final class Profile {
     public final Map<String, List<ItemStack>> offers = new HashMap<>();
     /** Freigeschaltete Tränke: Trank-ID -> 1 (ältere Versionen speicherten eine Anzahl, alles über 0 zählt als gekauft). */
     public final Map<String, Integer> tonics = new HashMap<>();
+    /** Veraltet (bis 1.1.3 ein einzelner ausgewählter Trank); wird beim ersten Laden in den Gürtel übernommen. */
     public String selectedTonic;
+    /** Trankgürtel: bis zu 3 ausgewählte Tränke (Platz 1 = Slot 7, Platz 2 = Slot 8, Platz 3 = Nebenhand). */
+    public final List<String> tonicBelt = new ArrayList<>();
 
     // Vanilla-Zustand, der beim Betreten der Dungeon-Welt gesichert wird
     public boolean inDungeon;
@@ -62,6 +65,7 @@ public final class Profile {
         y.set("purchases", purchases);
         y.set("tonics", tonics.isEmpty() ? null : tonics);
         y.set("selected-tonic", selectedTonic);
+        y.set("tonic-belt", tonicBelt.isEmpty() ? null : new ArrayList<>(tonicBelt));
         y.set("gear.melee", Serial.item(melee));
         y.set("gear.ranged", Serial.item(ranged));
         y.set("gear.armor", Serial.item(armor));
@@ -93,6 +97,7 @@ public final class Profile {
         ConfigurationSection t = y.getConfigurationSection("tonics");
         if (t != null) for (String k : t.getKeys(false)) if (t.getInt(k) > 0) tonics.put(k, t.getInt(k));
         selectedTonic = y.getString("selected-tonic");
+        for (String id : y.getStringList("tonic-belt")) if (id != null && !id.isBlank() && !tonicBelt.contains(id)) tonicBelt.add(id);
         melee = Serial.item(y.getString("gear.melee"));
         ranged = Serial.item(y.getString("gear.ranged"));
         armor = Serial.item(y.getString("gear.armor"));

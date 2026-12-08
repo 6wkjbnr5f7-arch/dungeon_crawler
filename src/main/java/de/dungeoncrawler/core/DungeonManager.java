@@ -53,7 +53,7 @@ import java.util.UUID;
  * verwaltet feste Slots, Lebenspunkte, Stufen und Kristalle.
  */
 public final class DungeonManager implements Listener {
-    public static final int SLOT_MELEE = 0, SLOT_RANGED = 1, SLOT_ART = 2, SLOT_POTION = 5, SLOT_TONIC = 6, SLOT_MENU = 8, SLOT_ARROWS = 9;
+    public static final int SLOT_MELEE = 0, SLOT_RANGED = 1, SLOT_ART = 2, SLOT_POTION = 5, SLOT_TONIC = 6, SLOT_TONIC2 = 7, SLOT_MENU = 8, SLOT_ARROWS = 9;
 
     private final DungeonCrawler plugin;
     private final Set<UUID> active = new HashSet<>();
@@ -404,7 +404,10 @@ public final class DungeonManager implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onSwap(PlayerSwapHandItemsEvent e) {
-        if (isActive(e.getPlayer()) && lockInventory) e.setCancelled(true);
+        if (!isActive(e.getPlayer())) return;
+        // Taste "Hand wechseln" (F) trinkt den dritten Trank aus dem Gürtel (Nebenhand)
+        e.setCancelled(true);
+        if (plugin.tonics().isTonic(e.getPlayer().getInventory().getItemInOffHand())) plugin.tonics().use(e.getPlayer(), 2);
     }
 
     @EventHandler(ignoreCancelled = true)
