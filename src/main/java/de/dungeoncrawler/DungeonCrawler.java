@@ -35,6 +35,7 @@ public final class DungeonCrawler extends JavaPlugin {
     private CustomMobs mobs;
     private TonicManager tonics;
     private de.dungeoncrawler.loot.WeaponDrops drops;
+    private de.dungeoncrawler.hud.HealthBars healthBars;
 
     @Override
     public void onEnable() {
@@ -53,6 +54,7 @@ public final class DungeonCrawler extends JavaPlugin {
         missions = new MissionManager(this);
         mobs = new CustomMobs(this);
         drops = new de.dungeoncrawler.loot.WeaponDrops(this);
+        healthBars = new de.dungeoncrawler.hud.HealthBars(this);
         migrateMissions();
         migrateMobs();
         migrateShops();
@@ -70,12 +72,14 @@ public final class DungeonCrawler extends JavaPlugin {
         pm.registerEvents(shops, this);
         pm.registerEvents(missions, this);
         pm.registerEvents(mobs, this);
+        pm.registerEvents(healthBars, this);
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register("dc", "Dungeon-Crawler-Befehle", List.of("dungeon"), new DcCommand(this)));
 
         pack.start();
         tonics.start();
+        healthBars.start();
         new HudTask(this).runTaskTimer(this, 20L, 2L);
         getServer().getScheduler().runTaskTimer(this, profiles::saveDirty, 20L * 60, 20L * 60);
         getServer().getScheduler().runTaskTimer(this, missions::tick, 20L, 20L);
@@ -91,6 +95,7 @@ public final class DungeonCrawler extends JavaPlugin {
         if (missions != null) missions.stopAll("Server wird neu gestartet.");
         if (mobs != null) mobs.shutdown();
         if (abilities != null) abilities.shutdown();
+        if (healthBars != null) healthBars.shutdown();
         if (dungeon != null) getServer().getOnlinePlayers().forEach(p -> dungeon.leave(p, false));
         if (profiles != null) profiles.saveAll();
         if (pack != null) pack.stop();
@@ -105,6 +110,7 @@ public final class DungeonCrawler extends JavaPlugin {
         tonics.load(yaml("shops.yml"));
         mobs.load(yaml("mobs.yml"));
         drops.load(yaml("loot.yml"));
+        healthBars.load();
         missions.load(yaml("missions.yml"));
     }
 
