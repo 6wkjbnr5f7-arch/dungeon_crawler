@@ -22,6 +22,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -33,24 +34,28 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Kaufbare Tränke: Definitionen aus shops.yml ("tonics"), Trankgürtel-Slot, Trinken und laufende Wirkungen.
- * Tränke liegen als Anzahl im Profil; der Gürtel-Slot zeigt immer den ausgewählten Trank.
+ * Tränke des Trank-Händlers: Definitionen aus shops.yml ("tonics"), Trankgürtel-Slot, Trinken und laufende Wirkungen.
+ * Ein Trank wird einmal gekauft und ist danach dauerhaft im Gürtel. Nach dem Trinken hat er eine eigene
+ * Abklingzeit (wie der Heiltrank), statt verbraucht zu werden. Der Gürtel-Slot zeigt den ausgewählten Trank.
  */
 public final class TonicManager {
     public static final String SPECIAL = "tonic";
     private static final NamespacedKey MOD_TONIC_SPEED = new NamespacedKey(Keys.NS, "tonic_speed");
     private static final NamespacedKey TONIC_ID = new NamespacedKey(Keys.NS, "tonic");
+    /** Tränke, für die das Resource Pack ein eigenes Modell mitbringt (dungeon:trank_<id>). */
+    private static final Set<String> PACK_MODELS = Set.of("glutsud", "windtinktur", "steinhaut", "moostrunk", "uhrwerkphiole");
 
     private record Active(double strength, long until, double healPerTick) {}
 
     private final DungeonCrawler plugin;
     private final Map<String, Tonic> tonics = new LinkedHashMap<>();
     private final Map<UUID, EnumMap<Tonic.Effect, Active>> active = new HashMap<>();
-    private int cooldownSeconds = 3;
-    private int maxCarry = 5;
+    /** Kurze Sperre für alle anderen Tränke nach dem Trinken (Sekunden). */
+    private int sharedLockSeconds = 3;
 
     public TonicManager(DungeonCrawler plugin) {
         this.plugin = plugin;
@@ -58,8 +63,7 @@ public final class TonicManager {
 
     public void load(YamlConfiguration y) {
         tonics.clear();
-        cooldownSeconds = Math.max(0, y.getInt("tonic-settings.cooldown-seconds", 3));
-        maxCarry = Math.max(1, Math.min(99, y.getInt("tonic-settings.max-carry", 5)));
+        sharedLockSeconds = Math.max(0, y.getInt("tonic-settings.cooldown-seconds", 3));
         ConfigurationSection sec = y.getConfigurationSection("tonics");
         if (sec == null) return;
         for (String id : sec.getKeys(false)) {
@@ -68,8 +72,12 @@ public final class TonicManager {
             try {
                 Tonic.Effect effect = Tonic.Effect.valueOf(s.getString("effect", "REGEN").toUpperCase());
                 String hex = s.getString("color", "#c050ff").replace("#", "");
+                int seconds = Math.max(1, s.getInt("seconds", 15));
+                int fallbackCd = effect.timed() ? seconds * 3 : 90;
+                String model = s.getString("model", PACK_MODELS.contains(id) ? "dungeon:trank_" + id : "");
                 tonics.put(id, new Tonic(id, s.getString("name", id), Integer.parseInt(hex, 16), effect,
-                        s.getDouble("strength", 25), Math.max(1, s.getInt("seconds", 15)), Math.max(0, s.getInt("price", 30))));
+                        s.getDouble("strength", 25), seconds, Math.max(0, s.getInt("price", 120)),
+                        Math.max(1, s.getInt("cooldown", fallbackCd)), model == null || model.isBlank() ? null : model));
             } catch (Exception e) {
                 plugin.getLogger().warning("shops.yml: Trank '" + id + "' fehlerhaft: " + e.getMessage());
             }
@@ -88,22 +96,24 @@ public final class TonicManager {
         return id == null ? null : tonics.get(id);
     }
 
-    public int maxCarry() {
-        return maxCarry;
+    /** Abklingzeit-Gruppe eines Tranks (jeder Trank hat seine eigene). */
+    public static NamespacedKey cooldownKey(Tonic t) {
+        return Gear.cooldownKey("tonic_" + t.id());
     }
 
     // ------------------------------------------------------------ Bestand
 
-    public int count(Profile prof, String id) {
-        return prof.tonics.getOrDefault(id, 0);
+    /** Besitzt der Spieler den Trank? (Profile älterer Versionen speichern eine Anzahl, alles über 0 zählt.) */
+    public boolean owns(Profile prof, String id) {
+        return prof.tonics.getOrDefault(id, 0) > 0;
     }
 
     /** Ausgewählter Trank, oder der erste vorhandene, falls die Auswahl leer ist. */
     public Tonic selected(Profile prof) {
         Tonic sel = get(prof.selectedTonic);
-        if (sel != null && count(prof, sel.id()) > 0) return sel;
+        if (sel != null && owns(prof, sel.id())) return sel;
         for (Tonic t : tonics.values()) {
-            if (count(prof, t.id()) > 0) {
+            if (owns(prof, t.id())) {
                 prof.selectedTonic = t.id();
                 return t;
             }
@@ -111,10 +121,11 @@ public final class TonicManager {
         return null;
     }
 
-    public void add(Player p, Tonic t, int amount) {
+    /** Schaltet einen Trank dauerhaft frei und wählt ihn im Gürtel aus. */
+    public void unlock(Player p, Tonic t) {
         Profile prof = plugin.dungeon().profile(p);
-        prof.tonics.merge(t.id(), amount, Integer::sum);
-        if (get(prof.selectedTonic) == null || count(prof, prof.selectedTonic) <= 0) prof.selectedTonic = t.id();
+        prof.tonics.put(t.id(), 1);
+        prof.selectedTonic = t.id();
         prof.dirty = true;
         refreshSlot(p);
     }
@@ -127,24 +138,25 @@ public final class TonicManager {
     // ------------------------------------------------------------ Items
 
     /** Anzeige-Item eines Tranks (für Gürtel und Händler). */
-    public ItemStack item(Tonic t, int amount, List<String> extraLore) {
+    public ItemStack item(Tonic t, List<String> extraLore) {
         List<String> lore = new ArrayList<>();
         lore.add(t.description());
+        lore.add("<gray>Abklingzeit: <white>" + t.cooldown() + "s");
         if (extraLore != null) lore.addAll(extraLore);
-        ItemStack it = Gear.special(Material.POTION, null, SPECIAL, t.name(), lore);
-        PotionMeta meta = (PotionMeta) it.getItemMeta();
-        meta.setColor(Color.fromRGB(t.color() & 0xFFFFFF));
-        meta.setMaxStackSize(Math.max(maxCarry, 1));
+        // Mit eigenem Modell aus dem Resource Pack; ohne Modell (selbst ergänzte Tränke) eine eingefärbte Flasche.
+        ItemStack it = Gear.special(t.model() != null ? Material.PAPER : Material.POTION, t.model(), SPECIAL, t.name(), lore);
+        ItemMeta meta = it.getItemMeta();
+        if (meta instanceof PotionMeta pm) pm.setColor(Color.fromRGB(t.color() & 0xFFFFFF));
+        meta.setMaxStackSize(1);
         meta.getPersistentDataContainer().set(TONIC_ID, PersistentDataType.STRING, t.id());
         var cd = meta.getUseCooldown();
-        cd.setCooldownSeconds(Math.max(0.05f, cooldownSeconds));
-        cd.setCooldownGroup(Gear.cooldownKey("tonic"));
+        cd.setCooldownSeconds(t.cooldown());
+        cd.setCooldownGroup(cooldownKey(t));
         meta.setUseCooldown(cd);
         it.setItemMeta(meta);
         it.unsetData(DataComponentTypes.CONSUMABLE); // nicht wie ein normaler Trank trinkbar
         it.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay()
                 .addHiddenComponents(DataComponentTypes.POTION_CONTENTS, DataComponentTypes.ATTRIBUTE_MODIFIERS).build());
-        it.setAmount(Math.max(1, Math.min(amount, it.getMaxStackSize())));
         return it;
     }
 
@@ -153,11 +165,10 @@ public final class TonicManager {
         if (t == null) return null;
         List<String> extra = new ArrayList<>();
         extra.add("");
-        extra.add("<gray>Vorrat: <white>" + count(prof, t.id()) + "/" + maxCarry);
-        long kinds = tonics.values().stream().filter(o -> count(prof, o.id()) > 0).count();
+        long kinds = tonics.values().stream().filter(o -> owns(prof, o.id())).count();
         extra.add("<dark_gray>Rechtsklick zum Trinken");
         if (kinds > 1) extra.add("<dark_gray>Schleichen + Rechtsklick: nächster Trank");
-        return item(t, count(prof, t.id()), extra);
+        return item(t, extra);
     }
 
     // ------------------------------------------------------------ Benutzen
@@ -170,17 +181,21 @@ public final class TonicManager {
         }
         Tonic t = selected(prof);
         if (t == null) return;
-        NamespacedKey cdKey = Gear.cooldownKey("tonic");
+        NamespacedKey cdKey = cooldownKey(t);
         if (p.getCooldown(cdKey) > 0) {
             p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f, 0.6f);
             return;
         }
         apply(p, t);
-        int left = count(prof, t.id()) - 1;
-        if (left <= 0) prof.tonics.remove(t.id());
-        else prof.tonics.put(t.id(), left);
-        prof.dirty = true;
-        if (cooldownSeconds > 0) p.setCooldown(cdKey, cooldownSeconds * 20);
+        p.setCooldown(cdKey, t.cooldown() * 20);
+        // Kurze gemeinsame Sperre, damit nicht alle Tränke im selben Moment getrunken werden
+        if (sharedLockSeconds > 0) {
+            for (Tonic o : tonics.values()) {
+                if (o == t || !owns(prof, o.id())) continue;
+                NamespacedKey k = cooldownKey(o);
+                if (p.getCooldown(k) < sharedLockSeconds * 20) p.setCooldown(k, sharedLockSeconds * 20);
+            }
+        }
         p.playSound(p.getLocation(), Sound.ENTITY_GENERIC_DRINK, 1f, 1.1f);
         Color c = Color.fromRGB(t.color() & 0xFFFFFF);
         p.getWorld().spawnParticle(Particle.ENTITY_EFFECT, p.getLocation().add(0, 1, 0), 20, 0.4, 0.6, 0.4, 1, c);
@@ -188,7 +203,7 @@ public final class TonicManager {
     }
 
     private void cycle(Player p, Profile prof) {
-        List<Tonic> owned = tonics.values().stream().filter(t -> count(prof, t.id()) > 0).toList();
+        List<Tonic> owned = tonics.values().stream().filter(t -> owns(prof, t.id())).toList();
         if (owned.size() < 2) return;
         Tonic cur = selected(prof);
         int idx = cur == null ? -1 : owned.indexOf(cur);

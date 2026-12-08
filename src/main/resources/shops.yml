@@ -50,49 +50,55 @@ shops:
 
 # ============================================================
 #  Tränke des Trank-Händlers (kind: POTIONS)
-#  Gekaufte Tränke kommen in den Trankgürtel (Hotbar-Slot 7).
+#  Ein Trank wird einmal gekauft und liegt danach dauerhaft im Trankgürtel (Hotbar-Slot 7).
+#  Er wird beim Trinken nicht verbraucht, sondern hat wie der Heiltrank eine Abklingzeit.
 #  Rechtsklick trinkt, Schleichen + Rechtsklick wechselt den Trank.
 #  effect:   DAMAGE (mehr Schaden) | SPEED (Tempo) | DEFENSE (weniger erlittener Schaden)
 #            REGEN (heilt strength % Leben über seconds) | COOLDOWN (Artefakte sofort bereit)
-#  strength: Stärke in Prozent    seconds: Wirkdauer    price: Kristalle pro Stück
-#  color:    Farbe der Flasche (Hex)
+#  strength: Stärke in Prozent    seconds: Wirkdauer    cooldown: Abklingzeit in Sekunden
+#  price:    einmaliger Preis in Kristallen
+#  color:    Farbe (nur für selbst ergänzte Tränke ohne eigenes Modell im Resource Pack)
+#  model:    optional, Item-Modell aus dem Resource Pack (Standard: dungeon:trank_<id> für die 5 Tränke unten)
 # ============================================================
 tonic-settings:
-  # gemeinsame Abklingzeit aller gekauften Tränke (Sekunden)
+  # kurze gemeinsame Sperre: nach einem Trank sind alle anderen so viele Sekunden gesperrt
   cooldown-seconds: 3
-  # so viele Tränke einer Sorte passen in den Gürtel
-  max-carry: 5
 tonics:
   glutsud:
     name: '<#ff7a3d>Glutsud'
     effect: DAMAGE
     strength: 30
     seconds: 20
-    price: 35
+    cooldown: 60
+    price: 140
     color: '#ff6a2a'
   windtinktur:
     name: '<#9fe8ff>Windtinktur'
     effect: SPEED
     strength: 35
     seconds: 20
-    price: 25
+    cooldown: 45
+    price: 100
     color: '#8fe3ff'
   steinhaut:
     name: '<#c8b89a>Steinhaut-Elixier'
     effect: DEFENSE
     strength: 30
     seconds: 15
-    price: 35
+    cooldown: 50
+    price: 140
     color: '#a89a7c'
   moostrunk:
     name: '<#7cd46a>Moostrunk'
     effect: REGEN
     strength: 40
     seconds: 10
-    price: 30
+    cooldown: 40
+    price: 120
     color: '#5fbf4a'
   uhrwerkphiole:
     name: '<#f2d36b>Uhrwerk-Phiole'
     effect: COOLDOWN
-    price: 50
+    cooldown: 90
+    price: 200
     color: '#f2c84b'

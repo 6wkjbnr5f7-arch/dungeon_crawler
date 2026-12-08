@@ -414,6 +414,139 @@ def potion():
     return outline(img)
 
 
+def sprite(rows, pal, dx=0, dy=0, contour=True):
+    """Zeichnet Pixel-Art aus Textzeilen; jedes Zeichen ist ein Schluessel in pal ('.' = leer)."""
+    img = new()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            c = pal.get(ch)
+            if c:
+                px(img, x + dx, y + dy, c)
+    return outline(img) if contour else img
+
+
+# ---------------------------------------------------------------- Traenke des Trank-Haendlers (eigene Flaschenformen)
+GLASS = hexc("#d6ecf2")
+GLASS_DARK = hexc("#9fbfcc")
+CORK = hexc("#8a5a34")
+CORK_LIGHT = hexc("#c49a6c")
+
+
+def tonic_glutsud():
+    """Bauchige, gedrungene Flasche mit Glut-Stopfen und aufsteigenden Funken."""
+    liquid = hexc("#ff6a2a")
+    return sprite([
+        ".......E........",
+        "......EYE.......",
+        "......RRR.......",
+        "......GGG.......",
+        ".....GGGGG......",
+        "...GGLLLLLGG....",
+        "..GLLHLLSLLLG...",
+        "..GLHLLLLLLLG...",
+        "..GLLLSLLLSLG...",
+        "..GLLLLLLLLLG...",
+        "..GDLLLSLLLDG...",
+        "...GDDDDDDDG....",
+        "....GGGGGGG.....",
+    ], {"E": hexc("#ff3d1f"), "Y": hexc("#ffd34a"), "R": hexc("#5a2a1a"), "G": GLASS, "L": liquid,
+        "H": hexc("#ffc39a"), "S": hexc("#fff0a0"), "D": shade(liquid, 0.65)}, dx=1, dy=2)
+
+
+def tonic_windtinktur():
+    """Schlanke, hohe Phiole mit Wirbelmuster und gebogenem Federstopfen."""
+    liquid = hexc("#8fe3ff")
+    return sprite([
+        "..........F.....",
+        ".........FF.....",
+        "......CCF.......",
+        "......WW........",
+        "......GG........",
+        ".....GLLG.......",
+        ".....GHLG.......",
+        ".....GLSG.......",
+        ".....GSLG.......",
+        ".....GLLG.......",
+        ".....GLSG.......",
+        ".....GSLG.......",
+        ".....GDDG.......",
+        "......GG........",
+    ], {"F": hexc("#f4fbff"), "C": CORK, "W": CORK_LIGHT, "G": GLASS, "L": liquid,
+        "H": hexc("#e6fbff"), "S": hexc("#3fa8d8"), "D": shade(liquid, 0.65)}, dx=1, dy=1)
+
+
+def tonic_steinhaut():
+    """Kantige, eckige Flasche mit Eisenbeschlaegen und steinfarbenem Inhalt."""
+    liquid = hexc("#a89a7c")
+    return sprite([
+        "......MMMM......",
+        "......CCCC......",
+        ".......GG.......",
+        "....MMMMMMMM....",
+        "....GLLLLLLG....",
+        "....GHLLKLLG....",
+        "....GLLLLLLG....",
+        "....MMMMMMMM....",
+        "....GLKLLLLG....",
+        "....GLLLLKLG....",
+        "....GDDDDDDG....",
+        "....MMMMMMMM....",
+    ], {"M": hexc("#6e747c"), "C": hexc("#4a4f56"), "G": GLASS_DARK, "L": liquid,
+        "H": hexc("#e2d6bc"), "K": shade(liquid, 0.55), "D": shade(liquid, 0.7)}, dy=2)
+
+
+def tonic_moostrunk():
+    """Kuerbisfoermige Kalebasse mit Blatt am Korken und Moosflecken."""
+    liquid = hexc("#5fbf4a")
+    return sprite([
+        ".........AA.....",
+        "........AAB.....",
+        "......CCB.......",
+        "......WW........",
+        ".....GLLG.......",
+        "....GLHLLG......",
+        ".....GLLG.......",
+        "...GGLLLLGG.....",
+        "..GLHLLMLLLG....",
+        "..GLLLLLLMLG....",
+        "..GLMLLLLLLG....",
+        "..GDLLLMLLDG....",
+        "...GDDDDDDG.....",
+        "....GGGGGG......",
+    ], {"A": hexc("#3f8f2c"), "B": hexc("#7ad45a"), "C": CORK, "W": CORK_LIGHT, "G": GLASS, "L": liquid,
+        "H": hexc("#c8f5b0"), "M": hexc("#2f6e24"), "D": shade(liquid, 0.65)}, dx=2, dy=1)
+
+
+def tonic_uhrwerkphiole():
+    """Sechseckige Phiole mit goldenem Zahnrad-Ziffernblatt in der Mitte."""
+    liquid = hexc("#f2c84b")
+    return sprite([
+        "......NNNN......",
+        ".......NN.......",
+        ".......GG.......",
+        ".....GGGGGG.....",
+        "....GLLLLLLG....",
+        "...GLHLZZLLLG...",
+        "...GLLZQQZLLG...",
+        "...GLZQXQQZLG...",
+        "...GLZQQXQZLG...",
+        "...GLLZQQZLLG...",
+        "...GDLLZZLLDG...",
+        "....GDDDDDDG....",
+        ".....GGGGGG.....",
+    ], {"N": hexc("#b8862a"), "G": GLASS, "L": liquid, "H": hexc("#fff3c0"),
+        "Z": hexc("#8a5a1a"), "Q": hexc("#fff8e0"), "X": hexc("#3a2a10"), "D": shade(liquid, 0.65)}, dy=2)
+
+
+TONICS = {
+    "trank_glutsud": tonic_glutsud,
+    "trank_windtinktur": tonic_windtinktur,
+    "trank_steinhaut": tonic_steinhaut,
+    "trank_moostrunk": tonic_moostrunk,
+    "trank_uhrwerkphiole": tonic_uhrwerkphiole,
+}
+
+
 def crystal(main=hexc("#3fe0c5")):
     img = new()
     rows = [
@@ -484,6 +617,8 @@ ITEMS = {
     "kristall": ("generated", outline(crystal())),
     "glueckskiste": ("generated", mystery_box()),
 }
+# Traenke des Trank-Haendlers (Modell dungeon:trank_<id>, IDs = tonics in shops.yml)
+ITEMS.update({iid: ("generated", fn()) for iid, fn in TONICS.items()})
 
 BOWS = {
     "jaegerbogen": (WOOD, hexc("#e8e2d4"), GOLD),
