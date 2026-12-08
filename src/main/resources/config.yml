@@ -124,3 +124,27 @@ difficulties:
     mob-damage: 2.2
     rewards: 2.5
     power-bonus: 12
+
+# ------------------------------------------------------------
+# Lebensleisten über Mobs und Spielern (nur in Dungeon-Welten)
+# Die Leiste kommt aus dem Resource Pack (Schrift dungeon:bar).
+# ------------------------------------------------------------
+healthbars:
+  enabled: true
+  # Leisten über Monstern und Spezialgegnern
+  mobs: true
+  # Leisten über Mitspielern (die eigene sieht man nicht, dafür gibt es die Lebenskugel)
+  players: true
+  # Bosse haben schon die Boss-Leiste oben am Bildschirm
+  bosses: false
+  # true = Monster-Leiste erst nach dem ersten Treffer zeigen
+  only-after-damage: false
+  # Zahlen über der Leiste (z. B. "85 / 100")
+  mob-numbers: false
+  player-numbers: true
+  # Sichtweite in Blöcken (kleiner = weniger Datenverkehr)
+  view-distance: 24
+  # Größe der Leiste
+  scale: 0.9
+  # Gegner ohne Leiste (IDs aus mobs.yml oder Vanilla-Typen)
+  exclude: [spiegelbild]

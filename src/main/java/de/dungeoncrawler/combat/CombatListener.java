@@ -60,7 +60,7 @@ public final class CombatListener implements Listener {
         if (e.getCause() == EntityDamageEvent.DamageCause.VOID || e.getCause() == EntityDamageEvent.DamageCause.KILL) return;
         // Umgebungsschaden an die höheren Lebenspunkte anpassen
         e.setDamage(e.getDamage() * cfg("combat.mob-damage-multiplier", 4.0) * (1 - dm.armorReduction(victim) * 0.5)
-                * plugin.tonics().defenseFactor(victim));
+                * plugin.tonics().defenseFactor(victim) * plugin.abilities().shieldFactor(victim));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -81,7 +81,8 @@ public final class CombatListener implements Listener {
             }
             Entity source = damager instanceof Projectile pr && pr.getShooter() instanceof Entity sh ? sh : damager;
             double mult = cfg("combat.mob-damage-multiplier", 4.0) * Keys.dbl(source, Keys.DMG_MULT, 1.0);
-            double dmg = e.getDamage() * mult * (1 - dm.armorReduction(victim)) * plugin.tonics().defenseFactor(victim);
+            double dmg = e.getDamage() * mult * (1 - dm.armorReduction(victim)) * plugin.tonics().defenseFactor(victim)
+                    * plugin.abilities().shieldFactor(victim);
             e.setDamage(dmg);
             int thorns = dm.enchantLevel(victim, GearType.ARMOR, Ench.DORNEN);
             if (thorns > 0 && source instanceof LivingEntity le && !(le instanceof Player)) {
@@ -208,6 +209,7 @@ public final class CombatListener implements Listener {
             String type = dead.getType().name();
             int xp = plugin.getConfig().getInt("drops.xp." + type, plugin.getConfig().getInt("drops.xp-default", 10));
             dm.addXp(killer, (int) Math.round((boss ? xp * 5 : xp) * Keys.dbl(dead, Keys.LOOT_MULT, 1.0)));
+            plugin.drops().onKill(dead, killer);
             Gear g = Gear.read(killer.getInventory().getItemInMainHand(), plugin.catalog());
             if (g != null && g.level(Ench.LEBENSRAUB) > 0) {
                 double heal = dm.maxHealthOf(killer) * g.level(Ench.LEBENSRAUB) * Ench.LEBENSRAUB.perLevel / 100.0;
@@ -247,11 +249,14 @@ public final class CombatListener implements Listener {
             return;
         }
         if (!dm.isActive(p)) {
-            if (crystal) e.setCancelled(true);
+            if (crystal || e.getItem().getPersistentDataContainer().has(Keys.LOOT_OWNER)) e.setCancelled(true);
             return;
         }
         e.setCancelled(true);
-        if (!crystal) return;
+        if (!crystal) {
+            plugin.drops().pickup(p, e.getItem());
+            return;
+        }
         dm.addCrystals(p, stack.getAmount());
         e.getItem().remove();
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.6f);

@@ -121,6 +121,15 @@
       "chars": [
         ""
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dungeon:font/gui_gifts.png",
+      "height": 222,
+      "ascent": 13,
+      "chars": [
+        ""
+      ]
     }
   ]
 }

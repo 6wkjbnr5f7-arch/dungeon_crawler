@@ -93,6 +93,13 @@ public final class BlockModel {
         }
     }
 
+    /** Höhe des Modells in Blöcken (Oberkante des höchsten Teils, mit Skalierung). */
+    public float height() {
+        float top = 0;
+        for (Part p : parts) top = Math.max(top, p.center.y + p.size.y / 2);
+        return top * scale;
+    }
+
     public void setBob(float bob) {
         this.bob = bob;
     }

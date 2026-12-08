@@ -9,21 +9,24 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 | Bereich | Was es macht |
 |---|---|
 | **Lebenskugel** | Statt Herzen eine große Kugel links neben der Hotbar, mit Lebenspunkten als Zahl. Herzen, Hunger, Rüstung, Luft und Erfahrungsleiste werden vom Pack ausgeblendet. Rechts: Stufe (★) und Kristalle. |
-| **Feste Slots** | 1 Nahkampfwaffe · 2 Bogen/Armbrust · 3–5 Artefakte · 6 Heiltrank · 7 Trankgürtel · 9 Ausrüstungsmenü. Das Inventar ist gesperrt, Pfeile sind unendlich. |
+| **Feste Slots** | 1 Nahkampfwaffe · 2 Bogen/Armbrust · 3–5 Artefakte · 6 Heiltrank · 7 und 8 Trankgürtel · 9 Ausrüstungsmenü · Nebenhand: dritter Trank (Taste F). Das Inventar ist gesperrt, Pfeile sind unendlich. |
 | **Heiltrank** | Rechtsklick heilt 45 %, danach 25 s Abklingzeit (wird auf dem Item angezeigt). |
-| **Artefakte** | Heilkreis, Flammenwelle, Erdstoß, Windschritt, Pfeilhagel, Giftnebel, Donnerruf, Wolfsruf. Jedes hat eine eigene Abklingzeit. |
-| **Ausrüstung** | 15 Waffen und Rüstungen mit *Stärke* und Seltenheit (gewöhnlich, selten, einzigartig). |
+| **Artefakte** | 13 Artefakte, jedes mit eigener Abklingzeit: Heilkreis, Flammenwelle, Erdstoß, Windschritt, Pfeilhagel, Giftnebel, Donnerruf, Wolfsruf und neu Raureifring (Eissplitter frieren Gegner ein), Klingenwirbel (kreisende Klingen), Irrlichtlaterne (schwebende Laterne schießt auf Gegner), Bollwerkglocke (Lichtglocke, 40 % weniger Schaden für die Gruppe) und Sternenanker (Anker stürzt herab und zieht Gegner zusammen). Die Effekte der neuen Artefakte sind aus Block-Displays gebaut. |
+| **Ausrüstung** | 22 Waffen und Rüstungen mit *Stärke* und Seltenheit (gewöhnlich, selten, einzigartig). Neu: Knochenkeule, Dornenlanze, Glockenschläger, Mondsichel (Lebensraub), Funkenrapier (Feuerklinge), Sirenenbogen (Mehrfachschuss), Raureif-Armbrust (Frostpfeil). |
+| **Waffen-Drops** | Gegner lassen Waffen fallen, nach Drop-Tabellen pro Gegner in `loot.yml` (Chance, Item-Typen oder feste Item-Liste, Gewichte für gewöhnlich/selten/einzigartig). Bosse lassen immer eine Waffe fallen, jeder Boss aus seiner eigenen Themen-Liste. Die Waffe gehört dem Spieler mit dem letzten Treffer und kommt beim Aufheben ins Lager (ist es voll, gibt es Kristalle). |
+| **Lebensleisten** | Über Monstern, Spezialgegnern und Mitspielern schwebt eine Lebensleiste (Text-Display mit Pack-Schrift). Spezialgegner haben eine orange, normale Monster eine rote, Spieler eine grüne Leiste mit Zahl. Die eigene Leiste sieht man nicht. Sichtweite 24 Blöcke, alles in `config.yml → healthbars` einstellbar. |
+| **Geschenkladen** | Päckchenpackerin Lotte (`/dc shop setzen geschenkladen`) verpackt Ausrüstung aus dem Lager, Kristalle oder ein Überraschungspaket (zufälliges Item passend zur Stufe des Empfängers) in eines von 3 Geschenkpapieren und schickt es einem Mitspieler, der online ist. Verpacken kostet 15 Kristalle. Der Empfänger bekommt eine Nachricht mit [Auspacken] und öffnet das Postfach im Laden oder mit `/dc geschenke`. Neben dem Laden steht ein Stapel Pakete aus Block-Displays. |
 | **Verzauberungen** | 13 eigene Verzauberungen (Schärfe, Lebensraub, Mehrfachschuss, Vitalität …), jeweils Stufe I–III. Bezahlt wird mit Verzauberungspunkten aus Stufenaufstiegen. Beim Zerlegen bekommt man alle Punkte zurück. |
 | **Währung** | Virtuelle *Kristalle*. Monster lassen sie fallen, man sammelt sie im Vorbeilaufen ein. Der Kontostand steht im HUD. |
 | **Händler** | Schmiedin (Waffen, Bögen, Rüstung), Runenhändler (Artefakte), Verzauberin, Kartentisch (Missionen). Jeder Händler hat 3 Angebote, eine Glückskiste und „Angebote erneuern“. Mit jedem Kauf steigen die Preise. |
-| **Trank-Händler** | Kräuterbrauer Fennick verkauft 5 wiederverwendbare Tränke, jeder mit eigenem Flaschen-Design: Glutsud (+30 % Schaden, 20 s, Abklingzeit 60 s), Windtinktur (+35 % Tempo, 20 s, 45 s), Steinhaut-Elixier (30 % weniger Schaden, 15 s, 50 s), Moostrunk (heilt 40 % über 10 s, 40 s) und Uhrwerk-Phiole (alle Artefakte sofort bereit, 90 s). Einmal gekauft, bleibt ein Trank dauerhaft im Trankgürtel (Slot 7) und wird wie der Heiltrank nicht verbraucht, sondern lädt sich wieder auf. Rechtsklick trinkt, Schleichen + Rechtsklick wechselt die Sorte. Nach jedem Trank sind die anderen 3 s gesperrt, der Heiltrank bleibt davon unberührt. Alles in `shops.yml` einstellbar. |
+| **Trank-Händler** | Kräuterbrauer Fennick verkauft 5 wiederverwendbare Tränke, jeder mit eigenem Flaschen-Design: Glutsud (+30 % Schaden, 20 s, Abklingzeit 60 s), Windtinktur (+35 % Tempo, 20 s, 45 s), Steinhaut-Elixier (30 % weniger Schaden, 15 s, 50 s), Moostrunk (heilt 40 % über 10 s, 40 s) und Uhrwerk-Phiole (alle Artefakte sofort bereit, 90 s). Einmal gekauft, bleibt ein Trank dauerhaft und wird wie der Heiltrank nicht verbraucht, sondern lädt sich wieder auf. Bis zu **3 Tränke** stecken gleichzeitig im Trankgürtel: Slot 7 und Slot 8 (Rechtsklick trinkt) und die Nebenhand (Taste F trinkt). Welche drei es sind, wählt man beim Händler durch Anklicken oder mit Schleichen + Rechtsklick auf Slot 7/8. Nach jedem Trank sind die anderen 3 s gesperrt, der Heiltrank bleibt davon unberührt. Alles in `shops.yml` einstellbar. |
 | **Missionen** | Wellen mit Monstern, eine Bosswelle, 3 gemeinsame Leben für die Gruppe (statt zu sterben, wird man zurückgesetzt). Drei Schwierigkeitsgrade, Belohnung in Kristallen, Erfahrung und Items. Spieler im Umkreis von 10 Blöcken bekommen eine Einladung im Chat (Annehmen/Ablehnen, 20 Sekunden) und werden nicht mehr automatisch mitgezogen. |
 | **Bosse & Spezialgegner** | 3 eigene Bosse mit mehreren Phasen und 6 Elite-Gegner, gebaut aus Block-Displays (keine eigenen Texturen nötig). Gefährliche Angriffe werden vorher am Boden angezeigt. Details siehe unten. |
 | **Datensicherheit** | Das normale Inventar wird beim Betreten gesichert und beim Verlassen wiederhergestellt, auch nach einem Absturz oder Logout. |
 
 ## Installation
 
-1. `DungeonCrawler-1.1.3.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.2.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -42,6 +45,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 /dc shop setzen verzauberer
 /dc shop setzen kartentisch
 /dc shop setzen trankhaendler
+/dc shop setzen geschenkladen
    … zum Missionsgebiet gehen …
 /dc mission start-setzen verfallene-mine
 /dc mission spawn-hinzu verfallene-mine     (optional, mehrmals; sonst Kreis um den Start)
@@ -58,6 +62,7 @@ Spieler öffnen die Missionen am Kartentisch oder mit `/dc missionen`.
 | `/dc missionen` | Missionsauswahl inkl. Schwierigkeit |
 | `/dc kristalle` | Kontostand, Stufe, Punkte |
 | `/dc verlassen` | Laufende Mission verlassen |
+| `/dc geschenke` | Postfach mit erhaltenen Geschenken |
 | `/dc annehmen` / `/dc ablehnen` | Missions-Einladung annehmen oder ablehnen (auch per Klick im Chat) |
 | `/dc setcamp` · `/dc bauen` · `/dc reload` · `/dc pack` | Admin |
 | `/dc shop setzen <typ>` · `/dc shop entfernen` | Händler aufstellen/entfernen |
@@ -97,7 +102,8 @@ Ausprobieren ohne Mission: `/dc gegner spawnen kryos`, wegräumen mit `/dc gegne
 | `config.yml` | Welten, Pack-Server, Lebenspunkte (Standard 100), Schaden, Drops, Stufen, Schwierigkeitsgrade |
 | `items.yml` | Waffen, Rüstungen, Artefakte (Werte, Seltenheit) und Startausrüstung |
 | `artifacts.yml` | Abklingzeit und Werte jedes Artefakts |
-| `shops.yml` | Händler (Name, Beruf, Sortiment, Preise) und Tränke des Trank-Händlers |
+| `shops.yml` | Händler (Name, Beruf, Sortiment, Preise), Tränke des Trank-Händlers und Einstellungen des Geschenkladens (`gift-settings`) |
+| `loot.yml` | Waffen-Drops: Drop-Tabellen pro Gegner und Gegnerklasse (normal, Spezialgegner, Boss) |
 | `missions.yml` | Missionen, Wellen, Bosse, Belohnungen. Bestehende Dateien werden beim Update einmalig auf die neuen Bosse umgestellt (`format: 2`), eigene Missionen bleiben unverändert. |
 | `mobs.yml` | Werte der Bosse und Spezialgegner |
 
@@ -138,10 +144,12 @@ mvn package
 - Auf einem Paper-26.3-Server (Build 273): Plugin lädt fehlerfrei, die Welt wird erzeugt, der Pack-Download funktioniert (SHA-1 stimmt), Befehle, Reload und Neustart laufen.
 - Alle Modell-, Textur- und Schrift-Verweise im Pack sind gegen die 26.3-Client-JAR geprüft.
 - Bosse und Spezialgegner: mit einem Test-Bot auf dem Server geprüft. Alle 15 Typen spawnen, alle Boss-Fähigkeiten inklusive Phase 2 lösen ohne Fehler aus, Spezialgegner greifen an bzw. stehlen, und die Beschwörungen beim Tod funktionieren.
+- **1.2.0:** kompiliert gegen dieselbe Paper-API (Java 25), das GitHub-Release baut mit Temurin 25. Ein Server-Test von 1.2.0 war in der Build-Umgebung nicht möglich (kein Java-25-Server verfügbar). Geschenkladen, Drops, Trankgürtel, Lebensleisten und die neuen Artefakte bitte zuerst auf einem Testserver ausprobieren.
 - **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.
 
 ## Änderungen
 
+- **1.2.0:** Geschenkladen mit Postfach und 3 Geschenkpapieren. 7 neue Waffen und 5 neue Artefakte mit eigenen Texturen, die Artefakt-Effekte bestehen aus Block-Displays. Gegner lassen Waffen fallen (Drop-Tabellen in `loot.yml`, Bosse mit eigener Beute). Der Trankgürtel hat 3 Plätze: Slot 7, Slot 8 und die Nebenhand (Taste F). Lebensleisten über Monstern und Mitspielern. Beim Start ergänzt das Plugin in vorhandenen `items.yml`, `artifacts.yml` und `shops.yml` nur die fehlenden Einträge, eigene Werte und Kommentare bleiben. Wer bisher einen Trank ausgewählt hatte, bekommt ihn und bis zu zwei weitere gekaufte Tränke automatisch in den Gürtel.
 - **1.1.3:** Die Tränke des Trank-Händlers sind wiederverwendbar: Man kauft jeden Trank einmal (Einmalpreis 100–200 Kristalle), danach hat er wie der Heiltrank eine eigene Abklingzeit statt verbraucht zu werden. Jeder der 5 Tränke hat eine eigene Textur im Resource Pack (`dungeon:trank_<id>`). Wer schon Tränke im Gürtel hatte, behält sie dauerhaft. Eine vorhandene `shops.yml` bekommt die neuen `cooldown`-Werte beim Start ergänzt, unveränderte alte Stückpreise werden auf die neuen Einmalpreise gesetzt, eigene Werte bleiben.
 - **1.1.2:** Die schwere Armbrust zeigt in der Hand jetzt nach vorn (Textur war gespiegelt, dadurch sah es aus, als schieße man nach rechts). Startet jemand eine Mission, bekommen Spieler im Umkreis von 10 Blöcken eine Einladung mit [Annehmen]/[Ablehnen] statt automatisch mitgezogen zu werden. Wer eingeladen wurde, hat 20 Sekunden Zeit, so lange läuft dann auch der Countdown.
 - **1.1.1:** Resource Pack kommt jetzt aus dem GitHub-Release (`resource-pack.mode: github`, Standard), der eingebaute Webserver auf Port 8163 ist nur noch optional (`mode: builtin`). Beim Start wird das externe Pack per SHA-1 geprüft. Eine eigene `url-override` hat weiterhin Vorrang.

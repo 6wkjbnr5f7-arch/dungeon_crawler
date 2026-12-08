@@ -108,31 +108,88 @@ public final class TonicManager {
         return prof.tonics.getOrDefault(id, 0) > 0;
     }
 
-    /** Ausgewählter Trank, oder der erste vorhandene, falls die Auswahl leer ist. */
-    public Tonic selected(Profile prof) {
-        Tonic sel = get(prof.selectedTonic);
-        if (sel != null && owns(prof, sel.id())) return sel;
-        for (Tonic t : tonics.values()) {
-            if (owns(prof, t.id())) {
-                prof.selectedTonic = t.id();
-                return t;
+    /** Plätze im Trankgürtel: Slot 7, Slot 8 und die Nebenhand (Taste F). */
+    public static final int BELT_SIZE = 3;
+    private static final NamespacedKey BELT_SLOT = new NamespacedKey(Keys.NS, "tonic_slot");
+
+    /**
+     * Gürtel des Spielers (bereinigt: nur gekaufte, bekannte Tränke, höchstens 3). Profile aus 1.1.x bekommen
+     * beim ersten Aufruf den bisher ausgewählten Trank und weitere gekaufte Tränke eingetragen.
+     */
+    public List<Tonic> belt(Profile prof) {
+        prof.tonicBelt.removeIf(id -> get(id) == null || !owns(prof, id));
+        if (prof.tonicBelt.isEmpty() && !prof.tonics.isEmpty() && prof.selectedTonic != null) {
+            if (get(prof.selectedTonic) != null && owns(prof, prof.selectedTonic)) prof.tonicBelt.add(prof.selectedTonic);
+            for (Tonic t : tonics.values()) {
+                if (prof.tonicBelt.size() >= BELT_SIZE) break;
+                if (owns(prof, t.id()) && !prof.tonicBelt.contains(t.id())) prof.tonicBelt.add(t.id());
             }
+            prof.selectedTonic = null;
+            prof.dirty = true;
         }
-        return null;
+        while (prof.tonicBelt.size() > BELT_SIZE) prof.tonicBelt.removeLast();
+        List<Tonic> out = new ArrayList<>();
+        for (String id : prof.tonicBelt) out.add(get(id));
+        return out;
     }
 
-    /** Schaltet einen Trank dauerhaft frei und wählt ihn im Gürtel aus. */
+    /** Platz (0–2) eines Tranks im Gürtel oder -1. */
+    public int beltPosition(Profile prof, String id) {
+        belt(prof);
+        return prof.tonicBelt.indexOf(id);
+    }
+
+    /** Legt einen gekauften Trank in den Gürtel bzw. nimmt ihn heraus. @return neue Position, -1 = herausgenommen, -2 = Gürtel voll */
+    public int toggleBelt(Player p, Tonic t) {
+        Profile prof = plugin.dungeon().profile(p);
+        belt(prof);
+        int pos = prof.tonicBelt.indexOf(t.id());
+        int result;
+        if (pos >= 0) {
+            prof.tonicBelt.remove(pos);
+            result = -1;
+        } else if (prof.tonicBelt.size() >= BELT_SIZE) {
+            return -2;
+        } else {
+            prof.tonicBelt.add(t.id());
+            result = prof.tonicBelt.size() - 1;
+        }
+        prof.dirty = true;
+        refreshSlot(p);
+        return result;
+    }
+
+    /** Schaltet einen Trank dauerhaft frei und legt ihn in den Gürtel, falls dort Platz ist. */
     public void unlock(Player p, Tonic t) {
         Profile prof = plugin.dungeon().profile(p);
         prof.tonics.put(t.id(), 1);
-        prof.selectedTonic = t.id();
+        belt(prof);
+        if (prof.tonicBelt.size() < BELT_SIZE && !prof.tonicBelt.contains(t.id())) prof.tonicBelt.add(t.id());
         prof.dirty = true;
         refreshSlot(p);
     }
 
     public void refreshSlot(Player p) {
         if (!plugin.dungeon().isActive(p)) return;
-        p.getInventory().setItem(DungeonManager.SLOT_TONIC, beltItem(plugin.dungeon().profile(p)));
+        Profile prof = plugin.dungeon().profile(p);
+        List<Tonic> belt = belt(prof);
+        var inv = p.getInventory();
+        inv.setItem(DungeonManager.SLOT_TONIC, beltItem(prof, belt, 0));
+        inv.setItem(DungeonManager.SLOT_TONIC2, beltItem(prof, belt, 1));
+        inv.setItemInOffHand(beltItem(prof, belt, 2));
+    }
+
+    public boolean isTonic(ItemStack it) {
+        return Gear.isSpecial(it, SPECIAL);
+    }
+
+    /** Gürtelplatz eines Trank-Items (aus den Item-Daten, sonst aus dem Hotbar-Slot). */
+    public int beltIndex(ItemStack it, int heldSlot) {
+        if (it != null && it.hasItemMeta()) {
+            Integer i = it.getItemMeta().getPersistentDataContainer().get(BELT_SLOT, PersistentDataType.INTEGER);
+            if (i != null) return i;
+        }
+        return heldSlot == DungeonManager.SLOT_TONIC2 ? 1 : 0;
     }
 
     // ------------------------------------------------------------ Items
@@ -160,27 +217,36 @@ public final class TonicManager {
         return it;
     }
 
-    private ItemStack beltItem(Profile prof) {
-        Tonic t = selected(prof);
-        if (t == null) return null;
+    private static final String[] BELT_HINT = {"Rechtsklick zum Trinken", "Rechtsklick zum Trinken", "Taste F (Hand wechseln) zum Trinken"};
+
+    private ItemStack beltItem(Profile prof, List<Tonic> belt, int index) {
+        if (index >= belt.size()) return null;
+        Tonic t = belt.get(index);
         List<String> extra = new ArrayList<>();
         extra.add("");
-        long kinds = tonics.values().stream().filter(o -> owns(prof, o.id())).count();
-        extra.add("<dark_gray>Rechtsklick zum Trinken");
-        if (kinds > 1) extra.add("<dark_gray>Schleichen + Rechtsklick: nächster Trank");
-        return item(t, extra);
+        extra.add("<dark_gray>Trankgürtel, Platz " + (index + 1));
+        extra.add("<dark_gray>" + BELT_HINT[index]);
+        long spare = tonics.values().stream().filter(o -> owns(prof, o.id()) && !prof.tonicBelt.contains(o.id())).count();
+        if (spare > 0 && index < 2) extra.add("<dark_gray>Schleichen + Rechtsklick: anderen Trank einsetzen");
+        ItemStack it = item(t, extra);
+        ItemMeta meta = it.getItemMeta();
+        meta.getPersistentDataContainer().set(BELT_SLOT, PersistentDataType.INTEGER, index);
+        it.setItemMeta(meta);
+        return it;
     }
 
     // ------------------------------------------------------------ Benutzen
 
-    public void use(Player p) {
+    /** Trinkt den Trank auf dem Gürtelplatz (0–2). Schleichen tauscht ihn gegen einen anderen gekauften Trank. */
+    public void use(Player p, int index) {
         Profile prof = plugin.dungeon().profile(p);
-        if (p.isSneaking()) {
-            cycle(p, prof);
+        List<Tonic> belt = belt(prof);
+        if (index < 0 || index >= belt.size()) return;
+        if (p.isSneaking() && index < 2) {
+            cycle(p, prof, index);
             return;
         }
-        Tonic t = selected(prof);
-        if (t == null) return;
+        Tonic t = belt.get(index);
         NamespacedKey cdKey = cooldownKey(t);
         if (p.getCooldown(cdKey) > 0) {
             p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.5f, 0.6f);
@@ -199,19 +265,18 @@ public final class TonicManager {
         p.playSound(p.getLocation(), Sound.ENTITY_GENERIC_DRINK, 1f, 1.1f);
         Color c = Color.fromRGB(t.color() & 0xFFFFFF);
         p.getWorld().spawnParticle(Particle.ENTITY_EFFECT, p.getLocation().add(0, 1, 0), 20, 0.4, 0.6, 0.4, 1, c);
-        refreshSlot(p);
     }
 
-    private void cycle(Player p, Profile prof) {
-        List<Tonic> owned = tonics.values().stream().filter(t -> owns(prof, t.id())).toList();
-        if (owned.size() < 2) return;
-        Tonic cur = selected(prof);
-        int idx = cur == null ? -1 : owned.indexOf(cur);
-        Tonic next = owned.get((idx + 1) % owned.size());
-        prof.selectedTonic = next.id();
+    /** Ersetzt den Trank auf einem Gürtelplatz durch den nächsten gekauften, der noch nicht im Gürtel steckt. */
+    private void cycle(Player p, Profile prof, int index) {
+        List<Tonic> spare = tonics.values().stream()
+                .filter(t -> owns(prof, t.id()) && !prof.tonicBelt.contains(t.id())).toList();
+        if (spare.isEmpty()) return;
+        Tonic next = spare.getFirst();
+        prof.tonicBelt.set(index, next.id());
         prof.dirty = true;
         p.playSound(p.getLocation(), Sound.ITEM_BOTTLE_FILL, 0.6f, 1.4f);
-        p.sendActionBar(Text.mm("Trank: " + next.name()));
+        p.sendActionBar(Text.mm("Platz " + (index + 1) + ": " + next.name()));
         refreshSlot(p);
     }
 

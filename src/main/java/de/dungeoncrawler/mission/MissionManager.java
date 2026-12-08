@@ -206,6 +206,15 @@ public final class MissionManager implements Listener {
         return difficulties.getOrDefault(id, difficulties.values().iterator().next());
     }
 
+    /** Zusätzliche Stärke für Waffen-Drops aus einem Missionsdurchgang (0 außerhalb von Missionen). */
+    public int lootPowerBonus(String runId, int playerLevel) {
+        if (runId == null) return 0;
+        for (MissionRun run : runs) {
+            if (run.id.toString().equals(runId)) return run.def.power() + run.difficulty.powerBonus() - playerLevel + 1;
+        }
+        return 0;
+    }
+
     public boolean inRun(Player p) {
         return byPlayer.containsKey(p.getUniqueId());
     }

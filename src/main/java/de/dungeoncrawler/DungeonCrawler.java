@@ -34,11 +34,14 @@ public final class DungeonCrawler extends JavaPlugin {
     private Abilities abilities;
     private CustomMobs mobs;
     private TonicManager tonics;
+    private de.dungeoncrawler.loot.WeaponDrops drops;
+    private de.dungeoncrawler.hud.HealthBars healthBars;
+    private de.dungeoncrawler.gift.GiftManager gifts;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        for (String f : List.of("items.yml", "artifacts.yml", "shops.yml", "missions.yml", "mobs.yml")) {
+        for (String f : List.of("items.yml", "artifacts.yml", "shops.yml", "missions.yml", "mobs.yml", "loot.yml")) {
             if (!new File(getDataFolder(), f).exists()) saveResource(f, false);
         }
 
@@ -51,9 +54,14 @@ public final class DungeonCrawler extends JavaPlugin {
         tonics = new TonicManager(this);
         missions = new MissionManager(this);
         mobs = new CustomMobs(this);
+        drops = new de.dungeoncrawler.loot.WeaponDrops(this);
+        healthBars = new de.dungeoncrawler.hud.HealthBars(this);
+        gifts = new de.dungeoncrawler.gift.GiftManager(this);
         migrateMissions();
         migrateMobs();
         migrateShops();
+        appendMissingEntries("items.yml", "items");
+        appendMissingEntries("artifacts.yml", "artifacts");
         loadConfigs();
         loadWorlds();
 
@@ -66,12 +74,14 @@ public final class DungeonCrawler extends JavaPlugin {
         pm.registerEvents(shops, this);
         pm.registerEvents(missions, this);
         pm.registerEvents(mobs, this);
+        pm.registerEvents(healthBars, this);
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register("dc", "Dungeon-Crawler-Befehle", List.of("dungeon"), new DcCommand(this)));
 
         pack.start();
         tonics.start();
+        healthBars.start();
         new HudTask(this).runTaskTimer(this, 20L, 2L);
         getServer().getScheduler().runTaskTimer(this, profiles::saveDirty, 20L * 60, 20L * 60);
         getServer().getScheduler().runTaskTimer(this, missions::tick, 20L, 20L);
@@ -86,6 +96,8 @@ public final class DungeonCrawler extends JavaPlugin {
     public void onDisable() {
         if (missions != null) missions.stopAll("Server wird neu gestartet.");
         if (mobs != null) mobs.shutdown();
+        if (abilities != null) abilities.shutdown();
+        if (healthBars != null) healthBars.shutdown();
         if (dungeon != null) getServer().getOnlinePlayers().forEach(p -> dungeon.leave(p, false));
         if (profiles != null) profiles.saveAll();
         if (pack != null) pack.stop();
@@ -98,7 +110,10 @@ public final class DungeonCrawler extends JavaPlugin {
         dungeon.loadSettings();
         shops.load(yaml("shops.yml"));
         tonics.load(yaml("shops.yml"));
+        gifts.load(yaml("shops.yml"));
         mobs.load(yaml("mobs.yml"));
+        drops.load(yaml("loot.yml"));
+        healthBars.load();
         missions.load(yaml("missions.yml"));
     }
 
@@ -159,11 +174,90 @@ public final class DungeonCrawler extends JavaPlugin {
                 }
             }
             if (cur.contains("tonics") && migrateReusableTonics(lines, cur, def)) changed = true;
+            // 1.2.0: Geschenkladen
+            boolean hasGiftShop = false;
+            if (shopSec != null) for (String k : shopSec.getKeys(false)) {
+                if ("GIFTS".equalsIgnoreCase(shopSec.getString(k + ".kind"))) hasGiftShop = true;
+            }
+            shopsLine = lines.indexOf("shops:");
+            if (!hasGiftShop && !cur.contains("shops.geschenkladen") && shopsLine >= 0) {
+                int from = def.indexOf("  geschenkladen:");
+                int to = from + 1;
+                while (to < def.size() && def.get(to).startsWith("    ")) to++;
+                if (from >= 0) {
+                    lines.addAll(shopsLine + 1, def.subList(from, to));
+                    changed = true;
+                }
+            }
+            if (!cur.contains("gift-settings")) {
+                int from = -1;
+                for (int i = 0; i < def.size(); i++) if (def.get(i).startsWith("#  Geschenkladen (kind: GIFTS)")) from = i - 1;
+                int to = def.indexOf("  max-inbox: 27");
+                if (from > 0 && to > from) {
+                    lines.add("");
+                    lines.addAll(def.subList(from, to + 1));
+                    changed = true;
+                }
+            }
             if (!changed) return;
             java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
-            getLogger().info("shops.yml: Trank-Händler und Tränke ergänzt bzw. auf wiederverwendbare Tränke umgestellt.");
+            getLogger().info("shops.yml: fehlende Händler (Trank-Händler, Geschenkladen) und Einstellungen ergänzt.");
         } catch (java.io.IOException e) {
             getLogger().warning("shops.yml konnte nicht aktualisiert werden: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Ergänzt in einer vorhandenen Datei alle Einträge eines Abschnitts, die es in der mitgelieferten Version gibt,
+     * in der Datei aber noch nicht (z. B. neue Waffen und Artefakte). Arbeitet nur auf dem Text: Kommentare,
+     * eigene Werte und selbst gelöschte Zeilen anderer Einträge bleiben, wie sie sind.
+     */
+    private void appendMissingEntries(String file, String section) {
+        File f = new File(getDataFolder(), file);
+        var res = getResource(file);
+        if (!f.exists() || res == null) return;
+        try {
+            java.nio.file.Path path = f.toPath();
+            List<String> lines = new java.util.ArrayList<>(java.nio.file.Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8));
+            List<String> def;
+            try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(res, java.nio.charset.StandardCharsets.UTF_8))) {
+                def = reader.lines().toList();
+            }
+            YamlConfiguration cur = YamlConfiguration.loadConfiguration(f);
+            if (!cur.isConfigurationSection(section)) return;
+            java.util.regex.Pattern key = java.util.regex.Pattern.compile("^  ([A-Za-z0-9_-]+):.*$");
+            List<String> add = new java.util.ArrayList<>();
+            List<String> ids = new java.util.ArrayList<>();
+            int start = def.indexOf(section + ":");
+            for (int i = start + 1; i >= 1 && i < def.size(); i++) {
+                String line = def.get(i);
+                if (!line.isBlank() && !line.startsWith(" ") && !line.startsWith("#")) break;
+                java.util.regex.Matcher m = key.matcher(line);
+                if (!m.matches() || cur.contains(section + "." + m.group(1))) continue;
+                int end = i + 1;
+                while (end < def.size() && def.get(end).startsWith("    ")) end++;
+                add.addAll(def.subList(i, end));
+                ids.add(m.group(1));
+                i = end - 1;
+            }
+            if (add.isEmpty()) return;
+            int header = lines.indexOf(section + ":");
+            if (header < 0) return;
+            int at = lines.size();
+            for (int i = header + 1; i < lines.size(); i++) {
+                String line = lines.get(i);
+                if (!line.isBlank() && !line.startsWith(" ") && !line.startsWith("#")) {
+                    at = i;
+                    break;
+                }
+            }
+            while (at > header + 1 && (lines.get(at - 1).isBlank() || lines.get(at - 1).startsWith("#"))) at--;
+            add.addFirst("  # Ergänzt von DungeonCrawler " + getPluginMeta().getVersion());
+            lines.addAll(at, add);
+            java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
+            getLogger().info(file + ": neue Einträge ergänzt: " + String.join(", ", ids));
+        } catch (java.io.IOException e) {
+            getLogger().warning(file + " konnte nicht aktualisiert werden: " + e.getMessage());
         }
     }
 
@@ -272,4 +366,6 @@ public final class DungeonCrawler extends JavaPlugin {
     public Abilities abilities() { return abilities; }
     public CustomMobs mobs() { return mobs; }
     public TonicManager tonics() { return tonics; }
+    public de.dungeoncrawler.loot.WeaponDrops drops() { return drops; }
+    public de.dungeoncrawler.gift.GiftManager gifts() { return gifts; }
 }

@@ -40,7 +40,7 @@ public final class AbilityListener implements Listener {
         }
         if (Gear.isSpecial(item, TonicManager.SPECIAL)) {
             e.setCancelled(true);
-            plugin.tonics().use(p);
+            plugin.tonics().use(p, plugin.tonics().beltIndex(item, p.getInventory().getHeldItemSlot()));
             return;
         }
         if (Gear.isSpecial(item, "menu")) {

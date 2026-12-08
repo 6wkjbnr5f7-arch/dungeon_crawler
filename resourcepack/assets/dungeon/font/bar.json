@@ -1,0 +1,31 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "dungeon:font/bar_mob.png",
+      "height": 6,
+      "ascent": 5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dungeon:font/bar_player.png",
+      "height": 6,
+      "ascent": 5,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "dungeon:font/bar_elite.png",
+      "height": 6,
+      "ascent": 5,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}

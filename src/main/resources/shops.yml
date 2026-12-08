@@ -2,11 +2,18 @@
 #  Händler. Setzen mit:  /dc shop setzen <typ>
 #  kind:   GEAR (verkauft Ausrüstung) | ENCHANT (Verzauberer) | MISSIONS (Missionstisch)
 #          POTIONS (Trank-Händler, verkauft die Tränke aus 'tonics' weiter unten)
+#          GIFTS (Geschenkladen: Items und Kristalle für Mitspieler verpacken, siehe 'gift-settings')
 #  pool:   Welche Item-Typen angeboten werden (MELEE, RANGED, ARMOR, ARTIFACT)
 #  base-price: Grundpreis in Kristallen (RARE x1.8, UNIQUE x3)
 #  price-increase: Preisaufschlag pro bisherigem Kauf (0.1 = +10 %)
 # ============================================================
 shops:
+  geschenkladen:
+    kind: GIFTS
+    name: '<#ff9ab8>Päckchenpackerin Lotte'
+    title: 'Geschenke'
+    theme: gifts
+    profession: SHEPHERD
   trankhaendler:
     kind: POTIONS
     name: '<#e07cff>Kräuterbrauer Fennick'
@@ -49,10 +56,26 @@ shops:
     profession: CARTOGRAPHER
 
 # ============================================================
+#  Geschenkladen (kind: GIFTS)
+#  Spieler verpacken Items aus ihrem Lager, Kristalle oder ein Überraschungspaket und schicken
+#  es einem Mitspieler, der online ist. Geschenke warten im Postfach (/dc geschenke).
+# ============================================================
+gift-settings:
+  # Verpackungsgebühr in Kristallen pro Geschenk
+  wrap-fee: 15
+  # Beträge, die man als Kristall-Geschenk wählen kann (höchstens 5)
+  crystal-amounts: [25, 100, 250]
+  # Preis des Überraschungspakets (zufälliges Item passend zur Stufe des Empfängers), ohne Gebühr
+  surprise-price: 60
+  # Höchstens so viele ungeöffnete Geschenke pro Postfach
+  max-inbox: 27
+
+# ============================================================
 #  Tränke des Trank-Händlers (kind: POTIONS)
-#  Ein Trank wird einmal gekauft und liegt danach dauerhaft im Trankgürtel (Hotbar-Slot 7).
-#  Er wird beim Trinken nicht verbraucht, sondern hat wie der Heiltrank eine Abklingzeit.
-#  Rechtsklick trinkt, Schleichen + Rechtsklick wechselt den Trank.
+#  Ein Trank wird einmal gekauft und bleibt dauerhaft. Bis zu 3 Tränke stecken gleichzeitig im
+#  Trankgürtel: Slot 7 und Slot 8 (Rechtsklick trinkt) und die Nebenhand (Taste F trinkt).
+#  Welche es sind, wählt man beim Trank-Händler (anklicken) oder mit Schleichen + Rechtsklick.
+#  Ein Trank wird beim Trinken nicht verbraucht, sondern hat wie der Heiltrank eine Abklingzeit.
 #  effect:   DAMAGE (mehr Schaden) | SPEED (Tempo) | DEFENSE (weniger erlittener Schaden)
 #            REGEN (heilt strength % Leben über seconds) | COOLDOWN (Artefakte sofort bereit)
 #  strength: Stärke in Prozent    seconds: Wirkdauer    cooldown: Abklingzeit in Sekunden
