@@ -85,6 +85,12 @@ public final class ShopManager implements Listener {
     // ------------------------------------------------------------ NPCs
 
     public Villager spawn(ShopDef def, Location l) {
+        Villager v = spawnVillager(def, l);
+        if (def.kind() == ShopDef.Kind.GIFTS) plugin.gifts().spawnDeco(v);
+        return v;
+    }
+
+    private Villager spawnVillager(ShopDef def, Location l) {
         return l.getWorld().spawn(l, Villager.class, v -> {
             v.setAI(false);
             v.setInvulnerable(true);
@@ -112,6 +118,7 @@ public final class ShopManager implements Listener {
             }
         }
         if (best == null) return false;
+        de.dungeoncrawler.gift.GiftManager.removeDeco(best);
         best.remove();
         return true;
     }
@@ -137,6 +144,7 @@ public final class ShopManager implements Listener {
             case ENCHANT -> new EnchantMenu(plugin, p, def).open();
             case MISSIONS -> new MissionMenu(plugin, p, def.theme(), def.title()).open();
             case POTIONS -> new PotionMenu(plugin, p, def).open();
+            case GIFTS -> new de.dungeoncrawler.gui.GiftMenu(plugin, p, def.title(), false).open();
         }
     }
 

@@ -36,6 +36,7 @@ public final class DungeonCrawler extends JavaPlugin {
     private TonicManager tonics;
     private de.dungeoncrawler.loot.WeaponDrops drops;
     private de.dungeoncrawler.hud.HealthBars healthBars;
+    private de.dungeoncrawler.gift.GiftManager gifts;
 
     @Override
     public void onEnable() {
@@ -55,6 +56,7 @@ public final class DungeonCrawler extends JavaPlugin {
         mobs = new CustomMobs(this);
         drops = new de.dungeoncrawler.loot.WeaponDrops(this);
         healthBars = new de.dungeoncrawler.hud.HealthBars(this);
+        gifts = new de.dungeoncrawler.gift.GiftManager(this);
         migrateMissions();
         migrateMobs();
         migrateShops();
@@ -108,6 +110,7 @@ public final class DungeonCrawler extends JavaPlugin {
         dungeon.loadSettings();
         shops.load(yaml("shops.yml"));
         tonics.load(yaml("shops.yml"));
+        gifts.load(yaml("shops.yml"));
         mobs.load(yaml("mobs.yml"));
         drops.load(yaml("loot.yml"));
         healthBars.load();
@@ -171,9 +174,34 @@ public final class DungeonCrawler extends JavaPlugin {
                 }
             }
             if (cur.contains("tonics") && migrateReusableTonics(lines, cur, def)) changed = true;
+            // 1.2.0: Geschenkladen
+            boolean hasGiftShop = false;
+            if (shopSec != null) for (String k : shopSec.getKeys(false)) {
+                if ("GIFTS".equalsIgnoreCase(shopSec.getString(k + ".kind"))) hasGiftShop = true;
+            }
+            shopsLine = lines.indexOf("shops:");
+            if (!hasGiftShop && !cur.contains("shops.geschenkladen") && shopsLine >= 0) {
+                int from = def.indexOf("  geschenkladen:");
+                int to = from + 1;
+                while (to < def.size() && def.get(to).startsWith("    ")) to++;
+                if (from >= 0) {
+                    lines.addAll(shopsLine + 1, def.subList(from, to));
+                    changed = true;
+                }
+            }
+            if (!cur.contains("gift-settings")) {
+                int from = -1;
+                for (int i = 0; i < def.size(); i++) if (def.get(i).startsWith("#  Geschenkladen (kind: GIFTS)")) from = i - 1;
+                int to = def.indexOf("  max-inbox: 27");
+                if (from > 0 && to > from) {
+                    lines.add("");
+                    lines.addAll(def.subList(from, to + 1));
+                    changed = true;
+                }
+            }
             if (!changed) return;
             java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
-            getLogger().info("shops.yml: Trank-Händler und Tränke ergänzt bzw. auf wiederverwendbare Tränke umgestellt.");
+            getLogger().info("shops.yml: fehlende Händler (Trank-Händler, Geschenkladen) und Einstellungen ergänzt.");
         } catch (java.io.IOException e) {
             getLogger().warning("shops.yml konnte nicht aktualisiert werden: " + e.getMessage());
         }
@@ -339,4 +367,5 @@ public final class DungeonCrawler extends JavaPlugin {
     public CustomMobs mobs() { return mobs; }
     public TonicManager tonics() { return tonics; }
     public de.dungeoncrawler.loot.WeaponDrops drops() { return drops; }
+    public de.dungeoncrawler.gift.GiftManager gifts() { return gifts; }
 }

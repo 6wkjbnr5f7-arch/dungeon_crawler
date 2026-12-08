@@ -78,13 +78,14 @@ public final class Glyphs {
     }
 
     /** Reihenfolge = Reihenfolge der GUI-Hintergründe im Pack (0xE200 ...). */
-    public enum GuiTheme { SHOP, ARTIFACTS, ENCHANT, MISSIONS, GEAR;
+    public enum GuiTheme { SHOP, ARTIFACTS, ENCHANT, MISSIONS, GEAR, GIFTS;
         public static GuiTheme of(String s) {
             return switch (s == null ? "" : s.toLowerCase()) {
                 case "artifacts" -> ARTIFACTS;
                 case "enchant" -> ENCHANT;
                 case "missions" -> MISSIONS;
                 case "gear" -> GEAR;
+                case "gifts" -> GIFTS;
                 default -> SHOP;
             };
         }
