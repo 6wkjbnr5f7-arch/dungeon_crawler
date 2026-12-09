@@ -39,6 +39,8 @@ public final class PackService implements Listener {
     private HttpServer server;
     private byte[] data;
     private volatile String sha1;
+    /** Gesetzt, wenn das Release dieser Version fehlt und das Pack aus den Testversionen kommt. */
+    private volatile String fallbackUrl;
 
     public PackService(DungeonCrawler plugin) {
         this.plugin = plugin;
@@ -74,11 +76,11 @@ public final class PackService implements Listener {
             case "builtin" -> startServer();
             case "url" -> {
                 plugin.getLogger().info("Resource Pack: eigene URL " + externalUrl() + " (kein Port geöffnet).");
-                verifyAsync(externalUrl());
+                verifyAsync(externalUrl(), null);
             }
             default -> {
                 plugin.getLogger().info("Resource Pack: GitHub-Release " + externalUrl() + " (kein Port geöffnet).");
-                verifyAsync(externalUrl());
+                verifyAsync(externalUrl(), testUrl());
             }
         }
     }
@@ -116,8 +118,8 @@ public final class PackService implements Listener {
      * Lädt das extern gehostete Pack einmal, prüft die Erreichbarkeit und übernimmt dessen SHA-1,
      * falls er vom eingebauten Pack abweicht.
      */
-    private void verifyAsync(String url) {
-        if (!plugin.getConfig().getBoolean("resource-pack.verify", true)) return;
+    private void verifyAsync(String url, String fallback) {
+        if (!plugin.getConfig().getBoolean("resource-pack.verify", true) && fallback == null) return;
         String expected = sha1;
         Thread t = new Thread(() -> {
             try {
@@ -125,10 +127,20 @@ public final class PackService implements Listener {
                         .followRedirects(HttpClient.Redirect.NORMAL)
                         .connectTimeout(Duration.ofSeconds(10))
                         .build();
-                HttpResponse<byte[]> res = client.send(HttpRequest.newBuilder(URI.create(url))
-                        .timeout(Duration.ofSeconds(30))
-                        .header("User-Agent", "DungeonCrawler-Plugin")
-                        .GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+                HttpResponse<byte[]> res = fetch(client, url);
+                String used = url;
+                if (res.statusCode() != 200 && fallback != null) {
+                    // Noch kein Release für diese Version (z. B. Testversion aus einem Pull Request):
+                    // Pack aus dem Vorab-Release "test" nehmen, das bei jedem Build aktualisiert wird.
+                    HttpResponse<byte[]> alt = fetch(client, fallback);
+                    if (alt.statusCode() == 200) {
+                        res = alt;
+                        used = fallback;
+                        fallbackUrl = fallback;
+                        plugin.getLogger().warning("Kein Release für diese Version gefunden (" + url + "). Testversion: "
+                                + "Das Pack kommt aus dem Vorab-Release 'test' (" + fallback + ").");
+                    }
+                }
                 if (res.statusCode() != 200) {
                     plugin.getLogger().warning("Resource Pack unter " + url + " nicht erreichbar (HTTP " + res.statusCode()
                             + "). Gibt es das Release für diese Version? Spieler bekommen sonst kein Pack.");
@@ -141,8 +153,9 @@ public final class PackService implements Listener {
                     // Anderer Build derselben Version (Zip-Zeitstempel weichen ab): Spieler bekommen
                     // den Hash der Datei, die sie tatsächlich herunterladen.
                     sha1 = got;
-                    plugin.getLogger().info("Resource Pack extern geladen: SHA-1 " + got + " weicht vom eingebauten Pack ("
-                            + expected + ") ab, vermutlich ein anderer Build. Es wird der Hash der externen Datei verwendet.");
+                    plugin.getLogger().info("Resource Pack extern geladen (" + used + "): SHA-1 " + got
+                            + " weicht vom eingebauten Pack (" + expected + ") ab, vermutlich ein anderer Build. "
+                            + "Es wird der Hash der externen Datei verwendet.");
                 }
             } catch (Exception e) {
                 plugin.getLogger().warning("Resource Pack unter " + url + " konnte nicht geprüft werden: " + e.getMessage());
@@ -150,6 +163,20 @@ public final class PackService implements Listener {
         }, "DungeonCrawler-PackCheck");
         t.setDaemon(true);
         t.start();
+    }
+
+    private static HttpResponse<byte[]> fetch(HttpClient client, String url) throws Exception {
+        return client.send(HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(30))
+                .header("User-Agent", "DungeonCrawler-Plugin")
+                .GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    /** Pack im Vorab-Release "test" (wird von jedem Build eines Branches aktualisiert). */
+    private String testUrl() {
+        String repo = plugin.getConfig().getString("resource-pack.github-repo", "6wkjbnr5f7-arch/dungeon_crawler").trim();
+        String version = plugin.getPluginMeta().getVersion();
+        return "https://github.com/" + repo + "/releases/download/test/DungeonCrawler-pack-" + version + ".zip";
     }
 
     public void stop() {
@@ -166,7 +193,7 @@ public final class PackService implements Listener {
     }
 
     public String url(Player p) {
-        if (!"builtin".equals(mode())) return externalUrl();
+        if (!"builtin".equals(mode())) return fallbackUrl != null ? fallbackUrl : externalUrl();
         String host = plugin.getConfig().getString("resource-pack.public-host", "");
         if (host.isBlank()) {
             InetSocketAddress vh = p.getVirtualHost();
