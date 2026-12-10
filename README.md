@@ -30,7 +30,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 
 ## Installation
 
-1. `DungeonCrawler-1.5.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.5.1.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -137,6 +137,8 @@ Ausprobieren ohne Mission: `/dc gegner spawnen kryos`, wegräumen mit `/dc gegne
 | `missions.yml` | Missionen, Wellen, Bosse, Belohnungen. Bestehende Dateien werden beim Update einmalig auf die neuen Bosse umgestellt (`format: 2`), eigene Missionen bleiben unverändert. |
 | `mobs.yml` | Werte der Bosse und Spezialgegner |
 
+In allen Dateien stehen Einträge gleicher Art gemeinsam unter einer Überschrift (alle Bosse unter *Bosse*, alle Nahkampfwaffen unter *Nahkampf*, darin nach Seltenheit), egal in welcher Version sie dazukamen. Neue Einträge aus einem Update ergänzt das Plugin direkt in ihrer Gruppe, nicht am Ende der Datei.
+
 Spielerdaten liegen in `players/<uuid>.yml`.
 
 ## Projekt bauen
@@ -183,6 +185,7 @@ mvn package
 
 ## Änderungen
 
+- **1.5.1:** Konfigurationsdateien aufgeräumt: In `items.yml`, `artifacts.yml`, `mobs.yml`, `loot.yml`, `missions.yml` und `shops.yml` stehen alle Einträge gleicher Art unter einer Überschrift (z. B. alle zehn Bosse unter *Bosse*, Waffen und Rüstungen nach Seltenheit, Beute-Waffen als eigene Gruppe), Hinweise wie „Neu in 1.3.0“ sind weg. Missionen sind nach Stärke sortiert und erscheinen so auch am Kartentisch. Vorhandene Dateien werden beim ersten Start einmalig genauso geordnet; Werte, eigene Einträge und eigene Kommentare bleiben, die alten Dateien liegen danach in `backup-vor-aufraeumen/`. Künftige neue Einträge landen direkt in ihrer Gruppe statt am Dateiende. Schlüssel und Pfade sind unverändert.
 - **1.4.0:** Jede Mission bekommt eine eigene, passende Struktur, die beim ersten Start entsteht und danach wiederverwendet wird; der Startpunkt liegt darin (siehe *Missions-Strukturen* oben). Gespeichert in `structures.yml`. Missionen sind damit ohne `/dc mission start-setzen` startbar. Wer früher einen Startpunkt gesetzt hat, bekommt trotzdem die Struktur; den alten Startpunkt nutzt man weiter mit `structure: none` in `missions.yml`.
 - **1.3.1:** Im Tooltip von Artefakten, Heiltrank, Tränken, Menü-Item und Kristallen stand eine Zeile „Music Disc - 5“. Ursache: Diese Items nutzten seit 1.2.1 das Plattenbruchstück als Grund-Material, und dessen Beschreibungszeile ist im Spiel fest eingebaut und lässt sich nicht ausblenden. Sie nutzen jetzt Echo-Splitter (keine Zusatzzeile, keine Rechtsklick-Wirkung, Aussehen unverändert aus dem Resource Pack). `material: DISC_FRAGMENT_5` in einer vorhandenen `items.yml` wird automatisch umgestellt, Ausrüstung in der Hotbar wird beim Betreten des Dungeons neu erzeugt. Außerdem lassen sich Plugin-Items nicht mehr in Vanilla-Rezepten verwenden (vorher wurden z. B. 9 Kristalle zu einer Schallplatte), und lose Kristalle heißen jetzt „Kristall“.
 - **1.2.1:** Behebt die Meldung „This note could not be validated. It may be forged or expired.“ beim Trinken des Heiltranks. Ursache: Heiltrank, Tränke, Artefakte, Menü-Item und Kristalle waren intern Papier-Items, und Banknoten-/Scheck-Plugins (z. B. auf Vault-Basis) halten einen Rechtsklick mit Papier für eine Banknote. Diese Items nutzen jetzt ein neutrales Grund-Material ohne eigene Rechtsklick-Wirkung (Aussehen unverändert, kommt weiter aus dem Resource Pack). `material: PAPER` in einer vorhandenen `items.yml` wird automatisch umgestellt. Zusätzlich bricht das Plugin den Rechtsklick mit eigenen Items jetzt als Erstes ab, damit andere Plugins ihn nicht mehr verarbeiten.

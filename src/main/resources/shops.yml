@@ -8,18 +8,6 @@
 #  price-increase: Preisaufschlag pro bisherigem Kauf (0.1 = +10 %)
 # ============================================================
 shops:
-  geschenkladen:
-    kind: GIFTS
-    name: '<#ff9ab8>Päckchenpackerin Lotte'
-    title: 'Geschenke'
-    theme: gifts
-    profession: SHEPHERD
-  trankhaendler:
-    kind: POTIONS
-    name: '<#e07cff>Kräuterbrauer Fennick'
-    title: 'Tränke'
-    theme: shop
-    profession: CLERIC
   schmiedin:
     kind: GEAR
     name: '<gold>Schmiedin Hilde'
@@ -48,6 +36,18 @@ shops:
     title: 'Verzauberung'
     theme: enchant
     profession: LIBRARIAN
+  trankhaendler:
+    kind: POTIONS
+    name: '<#e07cff>Kräuterbrauer Fennick'
+    title: 'Tränke'
+    theme: shop
+    profession: CLERIC
+  geschenkladen:
+    kind: GIFTS
+    name: '<#ff9ab8>Päckchenpackerin Lotte'
+    title: 'Geschenke'
+    theme: gifts
+    profession: SHEPHERD
   kartentisch:
     kind: MISSIONS
     name: '<green>Kartentisch'
@@ -127,7 +127,6 @@ tonics:
     cooldown: 90
     price: 200
     color: '#f2c84b'
-  # Neu in 1.3.0
   bernsteintonikum:
     name: '<#ffb347>Bernstein-Tonikum'
     effect: ABSORB

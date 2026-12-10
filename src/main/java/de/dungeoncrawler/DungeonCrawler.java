@@ -64,13 +64,14 @@ public final class DungeonCrawler extends JavaPlugin {
         migrateMissions();
         migrateMobs();
         migrateShops();
+        // Neue Einträge in vorhandene Dateien übernehmen, jeweils in ihre Gruppe
         appendMissingEntries("items.yml", "items");
         appendMissingEntries("artifacts.yml", "artifacts");
-        // 1.3.0: neue Tränke, Gegner, Beute-Tabellen und Missionen in vorhandene Dateien übernehmen
         appendMissingEntries("shops.yml", "tonics");
         appendMissingEntries("mobs.yml", "mobs");
         appendMissingEntries("loot.yml", "mobs");
         appendMissingEntries("missions.yml", "missions");
+        tidyConfigsOnce();
         loadConfigs();
         loadWorlds();
         structures.load(); // nach den Welten, damit gespeicherte Positionen ihre Welt finden
@@ -221,55 +222,110 @@ public final class DungeonCrawler extends JavaPlugin {
 
     /**
      * Ergänzt in einer vorhandenen Datei alle Einträge eines Abschnitts, die es in der mitgelieferten Version gibt,
-     * in der Datei aber noch nicht (z. B. neue Waffen und Artefakte). Arbeitet nur auf dem Text: Kommentare,
+     * in der Datei aber noch nicht (z. B. neue Waffen und Artefakte). Jeder neue Eintrag kommt in seine Gruppe
+     * (hinter seinen Vorgänger aus der mitgelieferten Datei), nicht ans Ende. Arbeitet nur auf dem Text: Kommentare,
      * eigene Werte und selbst gelöschte Zeilen anderer Einträge bleiben, wie sie sind.
      */
     private void appendMissingEntries(String file, String section) {
         File f = new File(getDataFolder(), file);
-        var res = getResource(file);
-        if (!f.exists() || res == null) return;
+        List<String> def = resourceLines(file);
+        if (!f.exists() || def == null) return;
         try {
             java.nio.file.Path path = f.toPath();
-            List<String> lines = new java.util.ArrayList<>(java.nio.file.Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8));
-            List<String> def;
-            try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(res, java.nio.charset.StandardCharsets.UTF_8))) {
-                def = reader.lines().toList();
-            }
-            YamlConfiguration cur = YamlConfiguration.loadConfiguration(f);
-            if (!cur.isConfigurationSection(section)) return;
-            java.util.regex.Pattern key = java.util.regex.Pattern.compile("^  ([A-Za-z0-9_-]+):.*$");
-            List<String> add = new java.util.ArrayList<>();
+            List<String> lines = java.nio.file.Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8);
             List<String> ids = new java.util.ArrayList<>();
-            int start = def.indexOf(section + ":");
-            for (int i = start + 1; i >= 1 && i < def.size(); i++) {
-                String line = def.get(i);
-                if (!line.isBlank() && !line.startsWith(" ") && !line.startsWith("#")) break;
-                java.util.regex.Matcher m = key.matcher(line);
-                if (!m.matches() || cur.contains(section + "." + m.group(1))) continue;
-                int end = i + 1;
-                while (end < def.size() && def.get(end).startsWith("    ")) end++;
-                add.addAll(def.subList(i, end));
-                ids.add(m.group(1));
-                i = end - 1;
-            }
-            if (add.isEmpty()) return;
-            int header = lines.indexOf(section + ":");
-            if (header < 0) return;
-            int at = lines.size();
-            for (int i = header + 1; i < lines.size(); i++) {
-                String line = lines.get(i);
-                if (!line.isBlank() && !line.startsWith(" ") && !line.startsWith("#")) {
-                    at = i;
-                    break;
-                }
-            }
-            while (at > header + 1 && (lines.get(at - 1).isBlank() || lines.get(at - 1).startsWith("#"))) at--;
-            add.addFirst("  # Ergänzt von DungeonCrawler " + getPluginMeta().getVersion());
-            lines.addAll(at, add);
-            java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
+            List<String> result = de.dungeoncrawler.config.ConfigLayout.appendMissing(lines, def, section, ids);
+            if (result == null) return;
+            java.nio.file.Files.write(path, result, java.nio.charset.StandardCharsets.UTF_8);
             getLogger().info(file + ": neue Einträge ergänzt: " + String.join(", ", ids));
         } catch (java.io.IOException e) {
             getLogger().warning(file + " konnte nicht aktualisiert werden: " + e.getMessage());
+        }
+    }
+
+    /** Stand der Ordnung in den Konfigurationsdateien (siehe {@link #tidyConfigsOnce()}). */
+    private static final int CONFIG_LAYOUT = 2;
+
+    /**
+     * Seit 1.5.1 stehen in allen Dateien die Einträge gleicher Art gemeinsam unter einer Überschrift, unabhängig
+     * davon, in welcher Version sie dazukamen. Vorhandene Dateien werden einmalig genauso geordnet: Werte, eigene
+     * Einträge und eigene Kommentare bleiben, nur Reihenfolge, Überschriften und Versions-Hinweise ändern sich.
+     * Vorher wird jede geänderte Datei nach backup-vor-aufraeumen/ kopiert. Nach dem Umbau wird geprüft, dass
+     * die Datei genau dieselben Werte enthält, sonst bleibt sie unverändert.
+     */
+    private void tidyConfigsOnce() {
+        File marker = new File(getDataFolder(), ".config-layout");
+        try {
+            if (marker.exists() && Integer.parseInt(java.nio.file.Files.readString(marker.toPath()).trim()) >= CONFIG_LAYOUT) return;
+        } catch (Exception ignored) {
+            // unlesbar: einfach neu aufräumen, das Ergebnis ist dasselbe
+        }
+        String[][] parts = {
+                {"items.yml", "items"}, {"artifacts.yml", "artifacts"}, {"shops.yml", "shops"}, {"shops.yml", "tonics"},
+                {"mobs.yml", "mobs"}, {"loot.yml", "mobs"}, {"missions.yml", "missions"}};
+        File backupDir = new File(getDataFolder(), "backup-vor-aufraeumen");
+        List<String> tidied = new java.util.ArrayList<>();
+        for (String[] part : parts) {
+            File f = new File(getDataFolder(), part[0]);
+            List<String> def = resourceLines(part[0]);
+            if (!f.exists() || def == null) continue;
+            try {
+                java.nio.file.Path path = f.toPath();
+                List<String> lines = java.nio.file.Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8);
+                List<String> result = de.dungeoncrawler.config.ConfigLayout.tidy(lines, def, part[1]);
+                if (result == null) continue;
+                if (!sameValues(lines, result)) {
+                    getLogger().warning(part[0] + ": Abschnitt '" + part[1] + "' konnte nicht sicher neu geordnet werden und bleibt, wie er ist.");
+                    continue;
+                }
+                File backup = new File(backupDir, part[0]);
+                if (!backup.exists()) {
+                    backupDir.mkdirs();
+                    java.nio.file.Files.copy(path, backup.toPath());
+                }
+                java.nio.file.Files.write(path, result, java.nio.charset.StandardCharsets.UTF_8);
+                tidied.add(part[0] + " (" + part[1] + ")");
+            } catch (java.io.IOException e) {
+                getLogger().warning(part[0] + " konnte nicht neu geordnet werden: " + e.getMessage());
+            }
+        }
+        if (!tidied.isEmpty()) {
+            getLogger().info("Konfiguration neu geordnet (alle Einträge gleicher Art unter einer Überschrift): "
+                    + String.join(", ", tidied) + ". Sicherung der alten Dateien: " + backupDir.getName() + "/");
+        }
+        try {
+            java.nio.file.Files.writeString(marker.toPath(), CONFIG_LAYOUT + "\n");
+        } catch (java.io.IOException e) {
+            getLogger().warning(".config-layout konnte nicht geschrieben werden: " + e.getMessage());
+        }
+    }
+
+    /** Prüft, ob zwei Fassungen einer YAML-Datei dieselben Werte enthalten (Reihenfolge egal). */
+    private static boolean sameValues(List<String> a, List<String> b) {
+        try {
+            YamlConfiguration ya = new YamlConfiguration(), yb = new YamlConfiguration();
+            ya.loadFromString(String.join("\n", a));
+            yb.loadFromString(String.join("\n", b));
+            return leafValues(ya).equals(leafValues(yb));
+        } catch (org.bukkit.configuration.InvalidConfigurationException e) {
+            return false;
+        }
+    }
+
+    private static java.util.Map<String, Object> leafValues(YamlConfiguration y) {
+        java.util.Map<String, Object> m = new java.util.HashMap<>();
+        y.getValues(true).forEach((k, v) -> { if (!(v instanceof ConfigurationSection)) m.put(k, v); });
+        return m;
+    }
+
+    /** Zeilen der mitgelieferten Fassung einer Datei aus dem Plugin-JAR. */
+    private List<String> resourceLines(String file) {
+        var res = getResource(file);
+        if (res == null) return null;
+        try (var reader = new java.io.BufferedReader(new java.io.InputStreamReader(res, java.nio.charset.StandardCharsets.UTF_8))) {
+            return reader.lines().toList();
+        } catch (java.io.IOException e) {
+            return null;
         }
     }
 
