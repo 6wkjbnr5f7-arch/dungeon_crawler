@@ -150,9 +150,13 @@ public final class Gear {
                 meta.addAttributeModifier(Attribute.ATTACK_SPEED, new AttributeModifier(Keys.MOD_ATTACK_SPEED,
                         def.speed() - 4.0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
             }
-            case ARMOR -> // ersetzt die Vanilla-Rüstungspunkte; die Reduktion berechnet das Plugin
-                    meta.addAttributeModifier(Attribute.ARMOR, new AttributeModifier(Keys.MOD_ARMOR, 0,
-                            AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.CHEST));
+            case ARMOR -> {
+                // ersetzt die Vanilla-Rüstungspunkte; die Reduktion berechnet das Plugin
+                meta.addAttributeModifier(Attribute.ARMOR, new AttributeModifier(Keys.MOD_ARMOR, 0,
+                        AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.CHEST));
+                // Getragenes Aussehen aus dem Pack (assets/dungeon/equipment/<id>.json)
+                equip(meta, def.id(), org.bukkit.inventory.EquipmentSlot.CHEST);
+            }
             case ARTIFACT -> {
                 UseCooldownComponent cd = meta.getUseCooldown();
                 cd.setCooldownSeconds((float) catalog.artifactCooldown(def.id()));
@@ -173,6 +177,42 @@ public final class Gear {
             sb.append(e.getKey().name()).append(':').append(e.getValue());
         }
         pdc.set(Keys.ENCHANTS, PersistentDataType.STRING, sb.toString());
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
+    /** Setzt das Equipment-Aussehen aus dem Resource Pack (assets/dungeon/equipment/<id>.json). */
+    private static void equip(ItemMeta meta, String armorId, org.bukkit.inventory.EquipmentSlot slot) {
+        var eq = meta.getEquippable();
+        eq.setSlot(slot);
+        eq.setModel(new NamespacedKey(MODEL_NS, armorId));
+        eq.setSwappable(false);
+        eq.setDispensable(false);
+        eq.setEquipOnInteract(false);
+        eq.setDamageOnHurt(false);
+        meta.setEquippable(eq);
+    }
+
+    /**
+     * Helm, Hose oder Stiefel passend zur getragenen Rüstung. Reine Anzeige: keine Werte, kein Lager-Item,
+     * wird bei jedem Ausrüsten neu erzeugt (die Schadensreduktion steckt allein im Brustteil).
+     */
+    public static ItemStack armorPiece(ItemDef def, org.bukkit.inventory.EquipmentSlot slot) {
+        ItemStack stack = new ItemStack(BASE);
+        ItemMeta meta = stack.getItemMeta();
+        meta.setItemModel(new NamespacedKey(MODEL_NS, def.id()));
+        String part = switch (slot) {
+            case HEAD -> "Helm";
+            case LEGS -> "Beinschutz";
+            case FEET -> "Stiefel";
+            default -> "Teil";
+        };
+        meta.itemName(Text.item(def.rarity().color + def.name() + " – " + part));
+        meta.lore(Text.lore(List.of("<dark_gray>Gehört zum Set " + def.name() + ".", "<dark_gray>Nur Aussehen, Werte stecken im Brustteil.")));
+        meta.setMaxStackSize(1);
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ADDITIONAL_TOOLTIP);
+        equip(meta, def.id(), slot);
+        meta.getPersistentDataContainer().set(Keys.SPECIAL, PersistentDataType.STRING, "armor_piece");
         stack.setItemMeta(meta);
         return stack;
     }

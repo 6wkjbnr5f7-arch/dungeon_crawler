@@ -229,6 +229,13 @@ public final class DungeonManager implements Listener {
         inv.setItem(SLOT_MENU, menuItem());
         inv.setItem(SLOT_ARROWS, new ItemStack(Material.ARROW, 64));
         inv.setChestplate(rebuild(prof.armor));
+        // Ganzes Set anzeigen: Helm, Hose und Stiefel im Look der Rüstung (config: player.full-armor-set)
+        Gear armor = Gear.read(prof.armor, plugin.catalog());
+        if (armor != null && plugin.getConfig().getBoolean("player.full-armor-set", true)) {
+            inv.setHelmet(Gear.armorPiece(armor.def, org.bukkit.inventory.EquipmentSlot.HEAD));
+            inv.setLeggings(Gear.armorPiece(armor.def, org.bukkit.inventory.EquipmentSlot.LEGS));
+            inv.setBoots(Gear.armorPiece(armor.def, org.bukkit.inventory.EquipmentSlot.FEET));
+        }
         updateStats(p);
     }
 

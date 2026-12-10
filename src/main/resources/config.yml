@@ -56,6 +56,8 @@ player:
   lock-inventory: true
   # Blöcke abbauen/platzieren verbieten (Admins: /dc bauen)
   protect-world: true
+  # Ganze Rüstung anzeigen: Helm, Hose und Stiefel im Look der angelegten Rüstung (nur Aussehen)
+  full-armor-set: true
 
 # ------------------------------------------------------------
 # Heiltrank (fester Slot)

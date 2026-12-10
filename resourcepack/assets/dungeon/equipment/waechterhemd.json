@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "dungeon:waechterhemd"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "dungeon:waechterhemd"
+      }
+    ]
+  }
+}

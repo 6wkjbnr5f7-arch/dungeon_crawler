@@ -851,6 +851,21 @@ def mystery_box():
 
 
 # ---------------------------------------------------------------- Item-Katalog (IDs = items.yml im Plugin)
+# Rüstungen: Farben für Item-Symbol und getragene Rüstung (Helm, Brust, Hose, Stiefel).
+# Stil: leather (weich, Nähte), chain (Ringgeflecht), plate (Platten mit Nieten), robe (Stoff mit Kapuze), crystal (facettiert)
+ARMORS = {
+    "wanderjacke": (hexc("#8a5a34"), hexc("#d4b483"), "leather"),
+    "waechterhemd": (hexc("#9aa3ad"), hexc("#d9a93a"), "chain"),
+    "bastionspanzer": (hexc("#cfd6de"), hexc("#3a6ad9"), "plate"),
+    "schattenmantel": (hexc("#3a2f4f"), hexc("#a98bff"), "robe"),
+    "pilgerkutte": (hexc("#b8a27a"), hexc("#6a4a2a"), "robe"),
+    "moosmantel": (hexc("#4f7a3a"), hexc("#a8d86a"), "leather"),
+    "zahnradharnisch": (hexc("#d8784a"), hexc("#6fd0c0"), "plate"),
+    "sternenwacht": (hexc("#f2c84b"), hexc("#3a3aa0"), "plate"),
+    "kristallweste": (hexc("#6fe8e0"), hexc("#ffffff"), "crystal"),
+}
+
+
 WOOD = hexc("#7b5233")
 DARKWOOD = hexc("#4a3021")
 IRON = hexc("#b9c3cc")
@@ -878,15 +893,6 @@ ITEMS = {
     "richtbeil": ("handheld", axe(hexc("#5a5f6a"), hexc("#ff5a5a"), hexc("#2a1a1a"), big=True)),
     "bebenstab": ("handheld", club(hexc("#8d8f99"), DARKWOOD, hexc("#ffd36a"))),
     # Ruestung (Icons)
-    "wanderjacke": ("generated", chestplate(hexc("#8a5a34"), hexc("#d4b483"))),
-    "waechterhemd": ("generated", chestplate(hexc("#9aa3ad"), hexc("#d9a93a"))),
-    "bastionspanzer": ("generated", chestplate(hexc("#cfd6de"), hexc("#3a6ad9"))),
-    "schattenmantel": ("generated", chestplate(hexc("#3a2f4f"), hexc("#a98bff"))),
-    "pilgerkutte": ("generated", chestplate(hexc("#b8a27a"), hexc("#6a4a2a"))),
-    "moosmantel": ("generated", chestplate(hexc("#4f7a3a"), hexc("#a8d86a"))),
-    "zahnradharnisch": ("generated", chestplate(hexc("#d8784a"), hexc("#6fd0c0"))),
-    "sternenwacht": ("generated", chestplate(hexc("#f2c84b"), hexc("#3a3aa0"))),
-    "kristallweste": ("generated", chestplate(hexc("#6fe8e0"), hexc("#ffffff"))),
     # Artefakte
     "heilkreis": ("generated", disc_icon(hexc("#3fa34d"), heal_circle)),
     "flammenwelle": ("generated", disc_icon(hexc("#6b2a1a"), flame)),
@@ -924,6 +930,7 @@ ITEMS = {
 }
 # Traenke des Trank-Haendlers (Modell dungeon:trank_<id>, IDs = tonics in shops.yml)
 ITEMS.update({iid: ("generated", fn()) for iid, fn in TONICS.items()})
+ITEMS.update({aid: ("generated", chestplate(m, t)) for aid, (m, t, _st) in ARMORS.items()})
 
 BOWS = {
     "jaegerbogen": (WOOD, hexc("#e8e2d4"), GOLD),
@@ -937,6 +944,166 @@ CROSSBOWS = {
     "raureifarmbrust": (hexc("#3a4a5a"), hexc("#bfefff"), hexc("#ffffff")),
     "funkenarmbrust": (hexc("#5a2a1a"), hexc("#ffb36a"), hexc("#ffe08a")),
 }
+
+
+# ---------------------------------------------------------------- Getragene Rüstung (Equipment-Texturen 64x32)
+def cuboid(img, u, v, w, h, d, fn):
+    """Malt die sechs Flächen eines Quaders im Vanilla-UV-Layout. fn(face, x, y, fw, fh) -> Farbe oder None."""
+    faces = {
+        "top": (u + d, v, w, d), "bottom": (u + d + w, v, w, d),
+        "right": (u, v + d, d, h), "front": (u + d, v + d, w, h),
+        "left": (u + d + w, v + d, d, h), "back": (u + 2 * d + w, v + d, w, h),
+    }
+    for face, (fx, fy, fw, fh) in faces.items():
+        for y in range(fh):
+            for x in range(fw):
+                c = fn(face, x, y, fw, fh)
+                if c:
+                    px(img, fx + x, fy + y, c)
+
+
+def armor_layers(aid, main, trim, style):
+    """Erzeugt (humanoid, humanoid_leggings) für ein Rüstungsset im eigenen Stil."""
+    rng = random.Random(aid)
+    dark = shade(main, 0.62)
+    light = shade(main, 1.25)
+
+    def tex(x, y, face):
+        """Grundmuster je Stil."""
+        if style == "chain":
+            return shade(main, 0.75) if (x + y) % 2 else main
+        if style == "plate":
+            c = light if y % 4 == 0 else main
+            return shade(c, 0.85) if face in ("left", "right", "back") else c
+        if style == "crystal":
+            return light if (x * 3 + y * 2) % 7 == 0 else (shade(main, 0.85) if (x + 2 * y) % 5 == 0 else main)
+        if style == "robe":
+            return shade(main, 0.9) if x % 3 == 0 else main
+        # leather
+        return shade(main, rng.choice((0.92, 1.0, 1.0, 1.06)))
+
+    hum = new(64, 32)
+    leg = new(64, 32)
+
+    # Helm (Kopf 8x8x8)
+    def helm(face, x, y, fw, fh):
+        if face == "bottom":
+            return None
+        if face == "front":
+            if style in ("leather", "robe"):
+                if 1 <= x <= 6 and 2 <= y <= 7:
+                    return None  # offenes Gesicht / Kapuze
+                return trim if (y == 1 or x in (0, 7)) and style == "robe" else tex(x, y, face)
+            if style == "chain":
+                if 1 <= x <= 6 and 3 <= y <= 7:
+                    return None
+                return trim if y == 2 else tex(x, y, face)
+            # plate / crystal: geschlossenes Visier mit Sehschlitz
+            if y in (3, 4) and 1 <= x <= 6:
+                return hexc("#15121a") if y == 3 else shade(hexc("#15121a"), 1.6)
+            if x in (3, 4) and y >= 5:
+                return trim
+            return tex(x, y, face)
+        if face == "top":
+            return trim if x in (3, 4) else tex(x, y, face)
+        if y == fh - 1:
+            return trim
+        if style == "robe" and face == "back" and y >= 5:
+            return dark
+        return tex(x, y, face)
+    cuboid(hum, 0, 0, 8, 8, 8, helm)
+
+    # Brust (Körper 8x12x4)
+    def chest(face, x, y, fw, fh):
+        if face in ("top", "bottom"):
+            return tex(x, y, face) if face == "top" else None
+        if y == 0:
+            return trim
+        if y == 10:
+            return dark
+        if face == "front":
+            if style == "plate" and x in (1, 6) and y in (2, 8):
+                return shade(trim, 1.2)  # Nieten
+            if style == "crystal" and abs(x - 3.5) + abs(y - 4) <= 2:
+                return trim if abs(x - 3.5) + abs(y - 4) <= 1 else light
+            if x in (3, 4) and style in ("leather", "robe", "chain"):
+                return trim if style != "leather" or y % 2 else dark
+            if style == "plate" and 2 <= x <= 5 and 3 <= y <= 6:
+                return shade(trim, 0.9) if (x in (2, 5) or y in (3, 6)) else tex(x, y, face)
+        if style == "robe" and y >= 11:
+            return trim
+        return tex(x, y, face)
+    cuboid(hum, 16, 16, 8, 12, 4, chest)
+
+    # Arme (4x12x4): Schulterstück, Ärmel, Handschuh
+    def arm(face, x, y, fw, fh):
+        if face == "bottom":
+            return None
+        if face == "top":
+            return trim if style in ("plate", "crystal") else tex(x, y, face)
+        if y <= 2 and style in ("plate", "crystal", "chain"):
+            return trim if y == 2 else light
+        if y == 3 and style in ("leather", "robe"):
+            return trim
+        if y == 8:
+            return trim
+        if y >= 9:
+            return dark
+        return tex(x, y, face)
+    cuboid(hum, 40, 16, 4, 12, 4, arm)
+
+    # Stiefel (unterer Teil der Beine, 4x12x4)
+    def boots(face, x, y, fw, fh):
+        if face == "top":
+            return None
+        if face == "bottom":
+            return dark
+        if y < 7:
+            return None
+        if y == 7:
+            return trim
+        if y == fh - 1:
+            return shade(dark, 0.8)
+        if style == "plate" and face == "front" and y == 9:
+            return light
+        return dark if style in ("leather", "robe") and y >= 10 else tex(x, y, face)
+    cuboid(hum, 0, 16, 4, 12, 4, boots)
+
+    # Hose: Gürtel am Körper, Beine bis zu den Stiefeln
+    def belt(face, x, y, fw, fh):
+        if face in ("top", "bottom"):
+            return None
+        if y < 8:
+            return None
+        if y == 8:
+            return dark
+        if y == 9 and face == "front" and x in (3, 4):
+            return shade(trim, 1.2)  # Schnalle
+        return tex(x, y, face)
+    cuboid(leg, 16, 16, 8, 12, 4, belt)
+
+    def legs(face, x, y, fw, fh):
+        if face in ("top", "bottom"):
+            return None
+        if y > 8:
+            return None
+        if face in ("right", "left") and x == fw // 2 and style != "chain":
+            return trim  # Seitenstreifen
+        if style == "plate" and face == "front" and y in (4, 5):
+            return light if y == 4 else trim  # Kniekachel
+        return tex(x, y, face)
+    cuboid(leg, 0, 16, 4, 12, 4, legs)
+    return hum, leg
+
+
+def build_equipment():
+    for aid, (main, trim, style) in ARMORS.items():
+        hum, leg = armor_layers(aid, main, trim, style)
+        save(hum, "assets", NS, "textures", "entity", "equipment", "humanoid", aid + ".png")
+        save(leg, "assets", NS, "textures", "entity", "equipment", "humanoid_leggings", aid + ".png")
+        write_json({"layers": {"humanoid": [{"texture": f"{NS}:{aid}"}],
+                               "humanoid_leggings": [{"texture": f"{NS}:{aid}"}]}},
+                   "assets", NS, "equipment", aid + ".json")
 
 
 def item_def(model_ref):
@@ -1270,6 +1437,7 @@ def main():
     build_meta()
     build_hud_hide()
     ids = build_items()
+    build_equipment()
     build_font()
     build_bar_font()
     print(f"Resource Pack erzeugt: {ROOT}  ({len(ids)} Items)")

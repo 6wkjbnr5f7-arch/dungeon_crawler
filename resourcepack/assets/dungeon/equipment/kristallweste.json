@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "dungeon:kristallweste"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "dungeon:kristallweste"
+      }
+    ]
+  }
+}
