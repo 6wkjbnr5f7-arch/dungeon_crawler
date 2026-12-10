@@ -28,6 +28,7 @@ import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.inventory.PrepareItemCraftEvent;
 import org.bukkit.event.player.PlayerPickupArrowEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -354,6 +355,7 @@ public final class CombatListener implements Listener {
         ItemStack it = new ItemStack(Gear.BASE, Math.max(1, Math.min(99, amount)));
         ItemMeta meta = it.getItemMeta();
         meta.setItemModel(new NamespacedKey(Gear.MODEL_NS, "kristall"));
+        meta.itemName(de.dungeoncrawler.util.Text.item("<#7ff0dc>Kristall"));
         meta.setMaxStackSize(99);
         meta.getPersistentDataContainer().set(Keys.CRYSTAL, PersistentDataType.INTEGER, 1);
         it.setItemMeta(meta);
@@ -367,6 +369,23 @@ public final class CombatListener implements Listener {
             Item item = l.getWorld().dropItemNaturally(l, crystalStack(n));
             item.setGlowing(true);
             item.setPickupDelay(10);
+        }
+    }
+
+    /**
+     * Plugin-Items (Kristalle, Artefakte, Tränke, Menü) sind nur Träger für ein Modell auf einem
+     * Vanilla-Grundmaterial und dürfen nie als Zutat in Vanilla-Rezepten landen.
+     */
+    @EventHandler
+    public void onPrepareCraft(PrepareItemCraftEvent e) {
+        for (ItemStack st : e.getInventory().getMatrix()) {
+            if (st == null || !st.hasItemMeta()) continue;
+            for (NamespacedKey k : st.getItemMeta().getPersistentDataContainer().getKeys()) {
+                if (Keys.NS.equals(k.getNamespace())) {
+                    e.getInventory().setResult(null);
+                    return;
+                }
+            }
         }
     }
 

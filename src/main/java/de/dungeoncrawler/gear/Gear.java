@@ -33,8 +33,13 @@ public final class Gear {
      * Artefakte, Menü, Kristalle). Bewusst kein Papier: Banknoten- und Scheck-Plugins (z. B. auf Vault-Basis)
      * reagieren auf Rechtsklicks mit Papier und melden dann "This note could not be validated".
      * Das Material hat keine eigene Rechtsklick-Wirkung und ist nur Träger für das Item-Modell.
+     * Bewusst auch kein Plattenbruchstück mehr (bis 1.3.0): das zeigt eine fest eingebaute Tooltip-Zeile
+     * ("Music Disc - 5"), die sich nicht per Item-Flag oder Tooltip-Komponente ausblenden lässt.
+     * Echo-Splitter haben keine Zusatzzeile, keine Rechtsklick-Wirkung und kein 2x2-Rezept.
      */
-    public static final Material BASE = Material.DISC_FRAGMENT_5;
+    public static final Material BASE = Material.ECHO_SHARD;
+    /** Frühere Grund-Materialien; Einträge in alten items.yml werden beim Laden auf {@link #BASE} umgestellt. */
+    public static final java.util.Set<Material> LEGACY_BASES = java.util.EnumSet.of(Material.PAPER, Material.DISC_FRAGMENT_5);
 
     public final ItemDef def;
     public final int power;
