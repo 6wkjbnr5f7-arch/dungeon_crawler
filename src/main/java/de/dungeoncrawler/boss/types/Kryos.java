@@ -107,7 +107,7 @@ public final class Kryos extends MobType {
                 am.data.remove("shell");
                 sound(l, Sound.BLOCK_GLASS_BREAK, 2f, 0.6f);
                 l.getWorld().spawnParticle(Particle.BLOCK, l.clone().add(0, 2, 0), 80, 1.2, 1.5, 1.2, 0, Material.ICE.createBlockData());
-                for (Player p : near(am, 30)) p.sendActionBar(Text.mm("<aqua>Der Eisschild ist zerbrochen!"));
+                for (Player p : near(am, 30)) de.dungeoncrawler.hud.HudTask.notice(p, ("<aqua>Der Eisschild ist zerbrochen!"));
             } else {
                 shell.teleport(l);
                 if (am.age % 4 == 0) {
@@ -121,7 +121,7 @@ public final class Kryos extends MobType {
         if (am.phase == 1 && am.healthFraction() < 0.5 && !am.busy) {
             am.phase = 2;
             for (Player p : near(am, 40)) {
-                p.showTitle(Title.title(Text.mm("<aqua>Kryos ruft den ewigen Winter!"), Text.mm("<gray>Die Wächter kehren zurück")));
+                de.dungeoncrawler.util.Titles.show(p, "<aqua>Kryos ruft den ewigen Winter!", "<gray>Die Wächter kehren zurück");
             }
             shield(am);
             return;
@@ -229,7 +229,7 @@ public final class Kryos extends MobType {
         freeze(am, true);
         Location c = am.entity.getLocation();
         sound(c, Sound.ITEM_ELYTRA_FLYING, 1.5f, 0.6f);
-        for (Player p : near(am, 30)) p.sendActionBar(Text.mm("<aqua>Ein Blizzard zieht dich zu Kryos!"));
+        for (Player p : near(am, 30)) de.dungeoncrawler.hud.HudTask.notice(p, ("<aqua>Ein Blizzard zieht dich zu Kryos!"));
         new BukkitRunnable() {
             int t;
 
@@ -294,7 +294,7 @@ public final class Kryos extends MobType {
             am.data.put("shieldMsg", am.age);
             Entity d = e.getDamager();
             if (d instanceof org.bukkit.entity.Projectile pr && pr.getShooter() instanceof Entity s) d = s;
-            if (d instanceof Player p) p.sendActionBar(Text.mm("<aqua>Unverwundbar! Besiege zuerst die Frostwächter."));
+            if (d instanceof Player p) de.dungeoncrawler.hud.HudTask.notice(p, ("<aqua>Unverwundbar! Besiege zuerst die Frostwächter."));
         }
     }
 
@@ -312,7 +312,7 @@ public final class Kryos extends MobType {
         sound(l, Sound.BLOCK_GLASS_BREAK, 2f, 0.4f);
         l.getWorld().spawnParticle(Particle.BLOCK, l.clone().add(0, 2, 0), 200, 1, 1.8, 1, 0, Material.PACKED_ICE.createBlockData());
         // Überraschung: Todesfrost – ein letzter Dornenring
-        for (Player p : Fx.players(l, 40)) p.sendActionBar(Text.mm("<aqua>Das Eis bricht auf ... weg da!"));
+        for (Player p : Fx.players(l, 40)) de.dungeoncrawler.hud.HudTask.notice(p, ("<aqua>Das Eis bricht auf ... weg da!"));
         Fx.telegraphCircle(plugin(), l, 5, 30, Fx.ICE, () -> true, () -> {
             for (int i = 0; i < 10; i++) {
                 double a = Math.PI * 2 * i / 10;

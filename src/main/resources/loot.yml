@@ -38,6 +38,7 @@ mobs:
   schlackenkoloss: {chance: 1.0, items: [glockenschlaeger, felsbrecher, funkenrapier, glutspeer], rarity: {common: 0, rare: 55, unique: 45}, power-bonus: 2}
   moorkoenigin: {chance: 1.0, items: [dornenlanze, nachtsense, mondsichel, sirenenbogen], rarity: {common: 0, rare: 55, unique: 45}, power-bonus: 2}
   kryos: {chance: 1.0, items: [frostklinge, raureifarmbrust, schwere_armbrust, sturmbogen], rarity: {common: 0, rare: 50, unique: 50}, power-bonus: 2}
+  rostherz: {chance: 1.0, items: [zahnradhammer, zahnradharnisch, funkenarmbrust, bebenstab, kristallweste], rarity: {common: 0, rare: 50, unique: 50}, power-bonus: 3}
   # --- Vanilla-Gegner
   VINDICATOR: {chance: 0.08, pool: [MELEE], rarity: {common: 60, rare: 32, unique: 8}}
   PILLAGER: {chance: 0.06, pool: [RANGED], rarity: {common: 65, rare: 28, unique: 7}}
@@ -55,3 +56,4 @@ mobs:
   sporling: {chance: 0}
   frostwaechter: {chance: 0}
   schlackenbrocken: {chance: 0.05}
+  zahnradling: {chance: 0}

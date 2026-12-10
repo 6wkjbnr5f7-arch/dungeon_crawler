@@ -44,6 +44,17 @@ public final class GiftManager {
                 Material.GREEN_CONCRETE, Material.WHITE_CONCRETE));
         PAPERS.put("nachtblau", new Paper("nachtblau", "<#a8b4ff>Nachtblau mit Sternen", "dungeon:geschenk_nachtblau",
                 Material.BLUE_CONCRETE, Material.PURPLE_CONCRETE));
+        // Neu in 1.3.0
+        PAPERS.put("sonnengelb", new Paper("sonnengelb", "<#ffd84a>Sonnengelb mit Orangeband", "dungeon:geschenk_sonnengelb",
+                Material.YELLOW_CONCRETE, Material.ORANGE_CONCRETE));
+        PAPERS.put("flieder", new Paper("flieder", "<#d0a8ff>Flieder mit Goldschleife", "dungeon:geschenk_flieder",
+                Material.MAGENTA_CONCRETE, Material.GOLD_BLOCK));
+        PAPERS.put("schneeweiss", new Paper("schneeweiss", "<#f2f6ff>Schneeweiß mit rotem Band", "dungeon:geschenk_schneeweiss",
+                Material.WHITE_CONCRETE, Material.RED_CONCRETE));
+        PAPERS.put("kupferfolie", new Paper("kupferfolie", "<#e08a5a>Kupferfolie mit Türkisband", "dungeon:geschenk_kupferfolie",
+                Material.CUT_COPPER, Material.CYAN_CONCRETE));
+        PAPERS.put("sternenstaub", new Paper("sternenstaub", "<#9fe8ff>Sternenstaub mit Silberband", "dungeon:geschenk_sternenstaub",
+                Material.BLACK_CONCRETE, Material.LIGHT_GRAY_CONCRETE));
     }
 
     private final DungeonCrawler plugin;
@@ -76,24 +87,53 @@ public final class GiftManager {
     // ------------------------------------------------------------ Verschicken
 
     /**
-     * Verschickt ein Geschenk. Bezahlt wird vorher im Menü; hier wird nur geprüft, ob das Postfach Platz hat.
+     * Verschickt ein Geschenk, auch an Spieler, die gerade offline sind. Bezahlt wird vorher im Menü; hier wird nur
+     * geprüft, ob das Postfach Platz hat. Offline-Empfänger bekommen beim nächsten Login einen Hinweis.
      * @return true, wenn es angekommen ist
      */
-    public boolean deliver(Player sender, Player to, Gift.Kind kind, ItemStack item, long crystals) {
-        Profile target = plugin.dungeon().profile(to);
-        if (target.gifts.size() >= maxInbox) return false;
+    public boolean deliver(Player sender, UUID toId, Gift.Kind kind, ItemStack item, long crystals) {
+        Player to = plugin.getServer().getPlayer(toId);
+        boolean online = to != null && to.isOnline();
+        boolean wasLoaded = plugin.profiles().isLoaded(toId);
+        Profile target = plugin.profiles().get(toId);
+        if (target.gifts.size() >= maxInbox) {
+            if (!online && !wasLoaded) plugin.profiles().evict(toId);
+            return false;
+        }
         Profile prof = plugin.dungeon().profile(sender);
         Gift g = new Gift(UUID.randomUUID(), sender.getUniqueId(), sender.getName(), paper(prof.giftPaper).id(), kind,
                 item, crystals, System.currentTimeMillis());
         target.gifts.add(g);
+        if (!online) target.unseenGifts++;
         target.dirty = true;
         plugin.profiles().save(target);
+        if (!online) {
+            if (!wasLoaded) plugin.profiles().evict(toId); // Profil nicht im Speicher halten
+            return true;
+        }
         to.playSound(to.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.6f);
         to.playSound(to.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.4f, 1.8f);
         to.sendMessage(Text.mm("<dark_gray>[<gold>Dungeon</gold>]</dark_gray> <#ff9ab8>" + sender.getName()
                 + " hat dir ein Geschenk geschickt!</#ff9ab8> <click:run_command:'/dc geschenke'><hover:show_text:'Postfach öffnen'>"
                 + "<green>[Auspacken]</green></hover></click> <dark_gray>(im Dungeon, auch im Geschenkladen)"));
         return true;
+    }
+
+    /** Beim Login: Hinweis auf Geschenke, die angekommen sind, während der Spieler offline war. */
+    public void notifyOnJoin(Player p) {
+        Profile prof = plugin.dungeon().profile(p);
+        if (prof.unseenGifts <= 0 || prof.gifts.isEmpty()) {
+            prof.unseenGifts = 0;
+            return;
+        }
+        int n = prof.unseenGifts;
+        prof.unseenGifts = 0;
+        prof.dirty = true;
+        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.6f);
+        p.sendMessage(Text.mm("<dark_gray>[<gold>Dungeon</gold>]</dark_gray> <#ff9ab8>Während du weg warst, "
+                + (n == 1 ? "ist 1 Geschenk" : "sind " + n + " Geschenke") + " für dich angekommen!</#ff9ab8> "
+                + "<click:run_command:'/dc geschenke'><hover:show_text:'Postfach öffnen'><green>[Auspacken]</green></hover></click>"
+                + " <dark_gray>(im Dungeon, auch im Geschenkladen)"));
     }
 
     // ------------------------------------------------------------ Auspacken

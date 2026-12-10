@@ -78,10 +78,12 @@ gift-settings:
 #  Ein Trank wird beim Trinken nicht verbraucht, sondern hat wie der Heiltrank eine Abklingzeit.
 #  effect:   DAMAGE (mehr Schaden) | SPEED (Tempo) | DEFENSE (weniger erlittener Schaden)
 #            REGEN (heilt strength % Leben über seconds) | COOLDOWN (Artefakte sofort bereit)
+#            ABSORB (Schild aus strength % Extra-Leben) | LIFESTEAL (Treffer heilen strength % des Schadens)
+#            STEALTH (Gegner verlieren dich aus den Augen, bis du angreifst) | THORNS (wirft strength % Schaden zurück)
 #  strength: Stärke in Prozent    seconds: Wirkdauer    cooldown: Abklingzeit in Sekunden
 #  price:    einmaliger Preis in Kristallen
 #  color:    Farbe (nur für selbst ergänzte Tränke ohne eigenes Modell im Resource Pack)
-#  model:    optional, Item-Modell aus dem Resource Pack (Standard: dungeon:trank_<id> für die 5 Tränke unten)
+#  model:    optional, Item-Modell aus dem Resource Pack (Standard: dungeon:trank_<id> für die Tränke unten)
 # ============================================================
 tonic-settings:
   # kurze gemeinsame Sperre: nach einem Trank sind alle anderen so viele Sekunden gesperrt
@@ -125,3 +127,35 @@ tonics:
     cooldown: 90
     price: 200
     color: '#f2c84b'
+  # Neu in 1.3.0
+  bernsteintonikum:
+    name: '<#ffb347>Bernstein-Tonikum'
+    effect: ABSORB
+    strength: 35
+    seconds: 15
+    cooldown: 55
+    price: 150
+    color: '#ffa630'
+  blutbeerensaft:
+    name: '<#e0315a>Blutbeerensaft'
+    effect: LIFESTEAL
+    strength: 20
+    seconds: 15
+    cooldown: 50
+    price: 160
+    color: '#c4183c'
+  nebeltrunk:
+    name: '<#b9b4d6>Nebeltrunk'
+    effect: STEALTH
+    seconds: 8
+    cooldown: 60
+    price: 130
+    color: '#a8a3c8'
+  dornensaft:
+    name: '<#9bd14a>Dornensaft'
+    effect: THORNS
+    strength: 60
+    seconds: 15
+    cooldown: 45
+    price: 120
+    color: '#7cb83a'

@@ -14,6 +14,7 @@ mobs:
   schlackenkoloss: {name: 'Schlackenkoloss', health: 320, damage: 7, speed: 0.75, scale: 1.0}
   moorkoenigin: {name: 'Moorkönigin', health: 240, damage: 4, speed: 1.0, scale: 1.5}
   kryos: {name: 'Kryos, der Eisritter', health: 360, damage: 8, speed: 0.85, scale: 2.0}
+  rostherz: {name: 'Rostherz, der Uhrwerkriese', health: 380, damage: 8, speed: 0.8, scale: 2.0}
   # --- Spezialgegner
   kriegstrommler: {health: 40, damage: 3, loot: 3}
   schattenpirscher: {health: 34, damage: 5, speed: 1.1, loot: 3}
@@ -21,6 +22,10 @@ mobs:
   schildwaechter: {health: 50, damage: 5, speed: 0.9, loot: 3}
   kristalldieb: {health: 16, damage: 1}
   funkenwerfer: {health: 30, damage: 3, loot: 3}
+  nebelweber: {health: 36, damage: 3, loot: 3}
+  kettenwaerter: {health: 48, damage: 5, speed: 0.95, loot: 3}
+  wurzelhirte: {health: 42, damage: 3, speed: 0.9, loot: 3}
+  grabschaufler: {health: 40, damage: 5, loot: 3}
   # --- Beschwörungen
   glutling: {health: 10, damage: 3}
   schlackenbrocken: {health: 70, damage: 6, loot: 3}
@@ -28,3 +33,4 @@ mobs:
   moorleiche: {health: 22, damage: 4}
   frostwaechter: {health: 30, damage: 3}
   sporling: {health: 8, damage: 2}
+  zahnradling: {health: 12, damage: 3}

@@ -76,7 +76,7 @@ public final class Moorkoenigin extends MobType {
             am.phase = 2;
             am.entity.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, 0, false, false));
             for (Player p : near(am, 40)) {
-                p.showTitle(Title.title(Text.mm("<dark_green>Die Königin zürnt!"), Text.mm("<gray>Welche ist die echte?")));
+                de.dungeoncrawler.util.Titles.show(p, "<dark_green>Die Königin zürnt!", "<gray>Welche ist die echte?");
             }
             if (!am.busy) {
                 mirror(am, 5);

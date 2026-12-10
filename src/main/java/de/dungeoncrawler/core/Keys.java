@@ -24,6 +24,10 @@ public final class Keys {
     public static final NamespacedKey DMG_MULT = k("dmg_mult");
     public static final NamespacedKey ARROW_MULT = k("arrow_mult");
     public static final NamespacedKey ARROW_FROST = k("arrow_frost");
+    /** Sprengpfeil: Schaden der Explosion beim Einschlag (nur gesetzt, wenn der Zufall getroffen hat). */
+    public static final NamespacedKey ARROW_BLAST = k("arrow_blast");
+    /** Abpraller: Anzahl weiterer Ziele. */
+    public static final NamespacedKey ARROW_BOUNCE = k("arrow_bounce");
     public static final NamespacedKey SUMMON = k("summon");
     public static final NamespacedKey BOSS = k("boss");
     public static final NamespacedKey CUSTOM = k("custom");

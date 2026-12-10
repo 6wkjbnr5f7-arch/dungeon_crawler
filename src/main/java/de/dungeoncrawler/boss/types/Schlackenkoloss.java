@@ -91,7 +91,7 @@ public final class Schlackenkoloss extends MobType {
             am.model.setBlock("schulter", Material.SHROOMLIGHT);
             sound(l, Sound.ENTITY_BLAZE_SHOOT, 2f, 0.4f);
             sound(l, Sound.ENTITY_RAVAGER_ROAR, 2f, 0.6f);
-            for (Player p : near(am, 30)) p.sendActionBar(de.dungeoncrawler.util.Text.mm("<gold>Der Kern des Kolosses beginnt zu glühen!"));
+            for (Player p : near(am, 30)) de.dungeoncrawler.hud.HudTask.notice(p, ("<gold>Der Kern des Kolosses beginnt zu glühen!"));
         }
         if (am.busy) return;
         if (!am.flag("melt") && hf < 0.25) {
@@ -218,8 +218,7 @@ public final class Schlackenkoloss extends MobType {
         am.model.rotate("armR", 90, 20);
         sound(c, Sound.ENTITY_WARDEN_SONIC_CHARGE, 2f, 0.5f);
         for (Player p : near(am, 40)) {
-            p.showTitle(net.kyori.adventure.title.Title.title(de.dungeoncrawler.util.Text.mm("<red>Kernschmelze!"),
-                    de.dungeoncrawler.util.Text.mm("<gray>Lauf aus dem roten Kreis!")));
+            de.dungeoncrawler.util.Titles.show(p, "<red>Kernschmelze!", "<gray>Lauf aus dem roten Kreis!");
         }
         new BukkitRunnable() {
             int t;
@@ -271,7 +270,7 @@ public final class Schlackenkoloss extends MobType {
             mobs.summon(am, "schlackenbrocken", s, null);
         }
         for (Player p : Fx.players(l, 40)) {
-            p.sendActionBar(de.dungeoncrawler.util.Text.mm("<gold>Der Koloss zerfällt – doch die Brocken leben noch!"));
+            de.dungeoncrawler.hud.HudTask.notice(p, ("<gold>Der Koloss zerfällt – doch die Brocken leben noch!"));
         }
     }
 

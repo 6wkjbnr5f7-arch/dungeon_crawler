@@ -37,7 +37,8 @@ public final class Catalog {
                     Ench sig = s.isString("signature") ? Ench.parse(s.getString("signature")) : null;
                     items.put(id, new ItemDef(id, type, mat, s.getString("name", id), rarity,
                             s.getDouble("damage", 1), s.getDouble("speed", 1.6), s.getDouble("armor", 0),
-                            sig, s.getString("description", "")));
+                            sig, s.getString("description", ""), Math.max(0.1, s.getDouble("price-multiplier", 1)),
+                            Math.max(0, s.getDouble("weight", 1))));
                 } catch (Exception e) {
                     log.warning("items.yml: Eintrag '" + id + "' fehlerhaft: " + e.getMessage());
                 }
@@ -79,13 +80,13 @@ public final class Catalog {
         for (ItemDef d : items.values()) {
             if (types.contains(d.type())) {
                 pool.add(d);
-                total += d.rarity().weight;
+                total += d.rarity().weight * d.weight();
             }
         }
         if (pool.isEmpty()) return null;
         double r = rnd.nextDouble() * total;
         for (ItemDef d : pool) {
-            r -= d.rarity().weight;
+            r -= d.rarity().weight * d.weight();
             if (r <= 0) return d;
         }
         return pool.getLast();

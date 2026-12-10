@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "dungeon:item/echobogen_pulling_0"
+  }
+}

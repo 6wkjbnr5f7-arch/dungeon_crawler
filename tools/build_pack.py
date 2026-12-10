@@ -478,6 +478,78 @@ def anchor(img):
         px(img, x, y, s)
 
 
+# ---------------------------------------------------------------- Artefakte (1.3.0)
+def hourglass(img):
+    g, s_, gl = hexc("#f2c84b"), hexc("#ffe08a"), hexc("#d6ecf2")
+    rows = ["GGGGGGG", ".LSSSL.", "..LSL..", "...S...", "..L.L..", ".LSSSL.", "GGGGGGG"]
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            c = {"G": g, "S": s_, "L": gl}.get(ch)
+            if c:
+                px(img, x + 4, y * 1 + 4, c)
+                if ch != "G" and y in (1, 5):
+                    px(img, x + 4, y + 4, c)
+    for y in range(4, 11):
+        px(img, 3, y, shade(g, 0.7))
+        px(img, 11, y, shade(g, 0.7))
+
+
+def meteor(img):
+    core, glow, tail = hexc("#ffd36a"), hexc("#ff7a2a"), hexc("#ffb36a")
+    for i in range(5):
+        px(img, 3 + i, 3 + i, tail if i % 2 else glow)
+        px(img, 4 + i, 3 + i, shade(tail, 0.8))
+    for (x, y, r) in [(9, 9, 3)]:
+        for yy in range(16):
+            for xx in range(16):
+                d = (xx - x) ** 2 + (yy - y) ** 2
+                if d <= r * r:
+                    px(img, xx, yy, core if d <= 2 else glow)
+    px(img, 8, 8, hexc("#ffffff"))
+
+
+def vines(img):
+    g, d, t = hexc("#7ad45a"), hexc("#3f8f2c"), hexc("#e8dcc0")
+    for y in range(3, 13):
+        x = 5 + int(round(math.sin(y / 1.6) * 1.5))
+        px(img, x, y, g)
+        px(img, x + 5, 15 - y, d)
+    for (x, y) in [(7, 4), (4, 7), (7, 10), (9, 5), (12, 8), (9, 11)]:
+        px(img, x, y, t)
+
+
+def shadow_step(img):
+    s_, a = hexc("#1a1424"), hexc("#b48cff")
+    rows = ["..S..", ".SSS.", "..S..", ".SSS.", "S.S.S", "..S..", ".S.S.", ".S.S."]
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch == "S":
+                px(img, x + 3, y + 4, s_)
+                px(img, x + 8, y + 4, a)
+
+
+def totem_face(img):
+    """Geschnitzte Steinsaeule mit Fluegeln und leuchtenden Augen (eigenes Design)."""
+    st, dk, ey, wg = hexc("#c9b48a"), hexc("#7a6440"), hexc("#7dfcff"), hexc("#ffe08a")
+    rows = [
+        "....SSSS....",
+        "...SSSSSS...",
+        "...SEDDES...",
+        "...SSSSSS...",
+        "W..SDSSDS..W",
+        "WW.SSDDSS.WW",
+        ".WWSSSSSSWW.",
+        "...SDSSDS...",
+        "...SSSSSS...",
+        "...DDDDDD...",
+    ]
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            c = {"S": st, "D": dk, "E": ey, "W": wg}.get(ch)
+            if c:
+                px(img, x + 2, y + 3, c)
+
+
 def gift(paper, ribbon, dots=None):
     """Geschenkpaket: Schachtel mit Band und Schleife, optional Muster auf dem Papier."""
     img = new()
@@ -648,12 +720,97 @@ def tonic_uhrwerkphiole():
         "Z": hexc("#8a5a1a"), "Q": hexc("#fff8e0"), "X": hexc("#3a2a10"), "D": shade(liquid, 0.65)}, dy=2)
 
 
+def tonic_bernsteintonikum():
+    """Breite Flasche mit Bernstein-Inhalt und eingeschlossenem Schild-Symbol."""
+    liquid = hexc("#ffa630")
+    return sprite([
+        "......NNNN......",
+        "......CCCC......",
+        ".......GG.......",
+        "....GGGGGGGG....",
+        "...GLLLLLLLLG...",
+        "...GLHLSSLLLG...",
+        "...GLLSWWSLLG...",
+        "...GLLSWWSLLG...",
+        "...GLLLSSLLLG...",
+        "...GDLLLLLLDG...",
+        "....GDDDDDDG....",
+        ".....GGGGGG.....",
+    ], {"N": hexc("#6a4020"), "C": CORK, "G": GLASS, "L": liquid, "H": hexc("#ffe0a8"),
+        "S": hexc("#8a4a10"), "W": hexc("#fff3c0"), "D": shade(liquid, 0.65)}, dy=2)
+
+
+def tonic_blutbeerensaft():
+    """Tropfenfoermige Flasche, dunkelrot, mit Beeren am Korken."""
+    liquid = hexc("#c4183c")
+    return sprite([
+        "........BB......",
+        ".......BBA......",
+        "......CC........",
+        "......WW........",
+        "......GG........",
+        ".....GLLG.......",
+        "....GLHLLG......",
+        "...GLLLLLLG.....",
+        "...GLHLLLLG.....",
+        "...GLLLLLLG.....",
+        "...GDLLLLDG.....",
+        "....GDDDDG......",
+        ".....GGGG.......",
+    ], {"B": hexc("#7a0a2a"), "A": hexc("#3f8f2c"), "C": CORK, "W": CORK_LIGHT, "G": GLASS, "L": liquid,
+        "H": hexc("#ff8aa0"), "D": shade(liquid, 0.6)}, dx=2, dy=1)
+
+
+def tonic_nebeltrunk():
+    """Hohe Flasche mit wirbelndem grauviolettem Nebel und Rauch ueber dem Korken."""
+    liquid = hexc("#a8a3c8")
+    return sprite([
+        ".....M..M.......",
+        "......MM........",
+        "......CC........",
+        "......GG........",
+        ".....GLLG.......",
+        "....GLSLLG......",
+        "....GLLSLG......",
+        "....GSLLLG......",
+        "....GLLSLG......",
+        "....GLSLLG......",
+        "....GDLLDG......",
+        ".....GDDG.......",
+        "......GG........",
+    ], {"M": hexc("#d8d4ee"), "C": hexc("#4a4060"), "G": GLASS, "L": liquid,
+        "S": hexc("#ffffff"), "D": shade(liquid, 0.6)}, dx=2, dy=1)
+
+
+def tonic_dornensaft():
+    """Kantige gruene Flasche, um die sich eine Dornenranke windet."""
+    liquid = hexc("#7cb83a")
+    return sprite([
+        "......CCCC......",
+        ".......GG.......",
+        ".....GGGGGG.....",
+        "....GLLLLLTG....",
+        "....GLHLLTLG....",
+        "....GLLLTLLG....",
+        "....GLLTLLLG....",
+        "....GLTLLLLG....",
+        "....GTLLLLLG....",
+        "....GDDDDDDG....",
+        ".....GGGGGG.....",
+    ], {"C": hexc("#3d5a26"), "G": GLASS, "L": liquid, "H": hexc("#d8f5b0"),
+        "T": hexc("#5a3a1a"), "D": shade(liquid, 0.65)}, dy=2)
+
+
 TONICS = {
     "trank_glutsud": tonic_glutsud,
     "trank_windtinktur": tonic_windtinktur,
     "trank_steinhaut": tonic_steinhaut,
     "trank_moostrunk": tonic_moostrunk,
     "trank_uhrwerkphiole": tonic_uhrwerkphiole,
+    "trank_bernsteintonikum": tonic_bernsteintonikum,
+    "trank_blutbeerensaft": tonic_blutbeerensaft,
+    "trank_nebeltrunk": tonic_nebeltrunk,
+    "trank_dornensaft": tonic_dornensaft,
 }
 
 
@@ -714,11 +871,22 @@ ITEMS = {
     "glockenschlaeger": ("handheld", hammer(hexc("#c98a3a"), hexc("#ffe08a"), DARKWOOD)),
     "mondsichel": ("handheld", scythe(hexc("#c8d0ff"), hexc("#ffffff"), hexc("#3a2a5a"))),
     "funkenrapier": ("handheld", rapier(hexc("#ffb36a"), hexc("#ffd36a"), hexc("#6a1a1a"))),
+    # Nahkampf (1.3.0)
+    "nebelklinge": ("handheld", sword(hexc("#cfd2e6"), hexc("#8a86b0"), hexc("#3a3550"), length=12)),
+    "zahnradhammer": ("handheld", hammer(hexc("#d8784a"), hexc("#6fd0c0"), DARKWOOD)),
+    "wurzelstab": ("handheld", club(hexc("#6b4a2e"), hexc("#4a3021"), hexc("#7ad45a"))),
+    "richtbeil": ("handheld", axe(hexc("#5a5f6a"), hexc("#ff5a5a"), hexc("#2a1a1a"), big=True)),
+    "bebenstab": ("handheld", club(hexc("#8d8f99"), DARKWOOD, hexc("#ffd36a"))),
     # Ruestung (Icons)
     "wanderjacke": ("generated", chestplate(hexc("#8a5a34"), hexc("#d4b483"))),
     "waechterhemd": ("generated", chestplate(hexc("#9aa3ad"), hexc("#d9a93a"))),
     "bastionspanzer": ("generated", chestplate(hexc("#cfd6de"), hexc("#3a6ad9"))),
     "schattenmantel": ("generated", chestplate(hexc("#3a2f4f"), hexc("#a98bff"))),
+    "pilgerkutte": ("generated", chestplate(hexc("#b8a27a"), hexc("#6a4a2a"))),
+    "moosmantel": ("generated", chestplate(hexc("#4f7a3a"), hexc("#a8d86a"))),
+    "zahnradharnisch": ("generated", chestplate(hexc("#d8784a"), hexc("#6fd0c0"))),
+    "sternenwacht": ("generated", chestplate(hexc("#f2c84b"), hexc("#3a3aa0"))),
+    "kristallweste": ("generated", chestplate(hexc("#6fe8e0"), hexc("#ffffff"))),
     # Artefakte
     "heilkreis": ("generated", disc_icon(hexc("#3fa34d"), heal_circle)),
     "flammenwelle": ("generated", disc_icon(hexc("#6b2a1a"), flame)),
@@ -734,6 +902,12 @@ ITEMS = {
     "bollwerkglocke": ("generated", disc_icon(hexc("#5a4420"), bell)),
     "klingenwirbel": ("generated", disc_icon(hexc("#3a3f4a"), whirl_blades)),
     "sternenanker": ("generated", disc_icon(hexc("#24204a"), anchor)),
+    # Artefakte (1.3.0)
+    "zeitsanduhr": ("generated", disc_icon(hexc("#4a3a6a"), hourglass)),
+    "glutmeteor": ("generated", disc_icon(hexc("#3a1a14"), meteor)),
+    "dornenranke": ("generated", disc_icon(hexc("#2a3a1a"), vines)),
+    "schattensprung": ("generated", disc_icon(hexc("#5a4a7a"), shadow_step)),
+    "totem_der_wiederkehr": ("generated", disc_icon(hexc("#8a5a1a"), totem_face)),
     # Sonstiges
     "heiltrank": ("generated", potion()),
     "kristall": ("generated", outline(crystal())),
@@ -742,6 +916,11 @@ ITEMS = {
     "geschenk_rosenrot": ("generated", gift(hexc("#c8324a"), hexc("#f2c84b"))),
     "geschenk_tannengruen": ("generated", gift(hexc("#2f7a44"), hexc("#e6edf5"), dots=hexc("#4fa864"))),
     "geschenk_nachtblau": ("generated", gift(hexc("#24306a"), hexc("#b48cff"), dots=hexc("#fff59a"))),
+    "geschenk_sonnengelb": ("generated", gift(hexc("#f2c84b"), hexc("#ff8a2a"), dots=hexc("#fff6c8"))),
+    "geschenk_flieder": ("generated", gift(hexc("#a87ad8"), hexc("#ffd36a"))),
+    "geschenk_schneeweiss": ("generated", gift(hexc("#eef2f8"), hexc("#d42a3a"), dots=hexc("#c8d4e6"))),
+    "geschenk_kupferfolie": ("generated", gift(hexc("#c8703a"), hexc("#4fd0c0"), dots=hexc("#e8a070"))),
+    "geschenk_sternenstaub": ("generated", gift(hexc("#1a1a2a"), hexc("#c8ccd8"), dots=hexc("#9fe8ff"))),
 }
 # Traenke des Trank-Haendlers (Modell dungeon:trank_<id>, IDs = tonics in shops.yml)
 ITEMS.update({iid: ("generated", fn()) for iid, fn in TONICS.items()})
@@ -750,10 +929,13 @@ BOWS = {
     "jaegerbogen": (WOOD, hexc("#e8e2d4"), GOLD),
     "sturmbogen": (hexc("#3a6a8a"), hexc("#bff0ff"), hexc("#ffffff")),
     "sirenenbogen": (hexc("#1f7a7a"), hexc("#e8c8ff"), hexc("#ff8fd0")),
+    "dornenbogen": (hexc("#4f6a2a"), hexc("#e8e2d4"), hexc("#c43a6a")),
+    "echobogen": (hexc("#5a4a8a"), hexc("#bff0ff"), hexc("#7dfcff")),
 }
 CROSSBOWS = {
     "schwere_armbrust": (DARKWOOD, hexc("#8d96a0"), hexc("#e8e2d4")),
     "raureifarmbrust": (hexc("#3a4a5a"), hexc("#bfefff"), hexc("#ffffff")),
+    "funkenarmbrust": (hexc("#5a2a1a"), hexc("#ffb36a"), hexc("#ffe08a")),
 }
 
 

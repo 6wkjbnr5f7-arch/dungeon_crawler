@@ -56,6 +56,29 @@ public final class ProfileStore {
         if (p != null) save(p);
     }
 
+    public boolean isLoaded(UUID uuid) {
+        return cache.containsKey(uuid);
+    }
+
+    /** Aus dem Speicher werfen, ohne zu speichern (z. B. nach einem Geschenk an einen Offline-Spieler, schon gespeichert). */
+    public void evict(UUID uuid) {
+        cache.remove(uuid);
+    }
+
+    /** Alle Spieler, für die ein Profil existiert (auch offline). */
+    public java.util.List<UUID> known() {
+        java.util.List<UUID> out = new java.util.ArrayList<>();
+        File[] files = dir.listFiles((d, n) -> n.endsWith(".yml"));
+        if (files == null) return out;
+        for (File f : files) {
+            try {
+                out.add(UUID.fromString(f.getName().substring(0, f.getName().length() - 4)));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        return out;
+    }
+
     private File file(UUID uuid) {
         return new File(dir, uuid + ".yml");
     }

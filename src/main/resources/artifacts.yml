@@ -68,3 +68,28 @@ artifacts:
     radius: 6
     pull: 0.9
     damage: 22
+  # Neu in 1.3.0
+  zeitsanduhr:
+    cooldown: 26
+    radius: 7
+    duration-seconds: 5
+    slow-percent: 70
+  glutmeteor:
+    cooldown: 20
+    radius: 3.5
+    damage: 18
+    fire-seconds: 4
+  dornenranke:
+    cooldown: 14
+    range: 9
+    damage: 6
+    root-seconds: 2.5
+  schattensprung:
+    cooldown: 18
+    distance: 7
+    decoy-seconds: 4
+  # Totem der Wiederkehr: löst bei tödlichem Schaden von selbst aus (muss in einem Artefakt-Platz stecken)
+  totem_der_wiederkehr:
+    cooldown: 240
+    heal-percent: 50
+    invulnerable-seconds: 10

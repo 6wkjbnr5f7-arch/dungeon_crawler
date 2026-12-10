@@ -117,7 +117,7 @@ public final class Gear {
     }
 
     public int basePrice(int shopBase) {
-        return (int) Math.round(shopBase * def.rarity().priceFactor * (1 + power * 0.02));
+        return (int) Math.round(shopBase * def.rarity().priceFactor * def.priceMult() * (1 + power * 0.02));
     }
 
     public int salvageValue() {

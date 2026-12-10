@@ -38,6 +38,8 @@ public final class Profile {
     public final List<de.dungeoncrawler.gift.Gift> gifts = new ArrayList<>();
     /** Gewähltes Geschenkpapier. */
     public String giftPaper = "rosenrot";
+    /** Geschenke, die ankamen, während der Spieler offline war (Hinweis beim nächsten Login). */
+    public int unseenGifts;
 
     // Vanilla-Zustand, der beim Betreten der Dungeon-Welt gesichert wird
     public boolean inDungeon;
@@ -70,6 +72,7 @@ public final class Profile {
         y.set("tonics", tonics.isEmpty() ? null : tonics);
         y.set("selected-tonic", selectedTonic);
         y.set("gift-paper", giftPaper);
+        y.set("gifts-unseen", unseenGifts > 0 ? unseenGifts : null);
         List<Map<String, Object>> giftList = new ArrayList<>();
         for (var g : gifts) giftList.add(g.toMap());
         y.set("gifts", giftList.isEmpty() ? null : giftList);
@@ -106,6 +109,7 @@ public final class Profile {
         if (t != null) for (String k : t.getKeys(false)) if (t.getInt(k) > 0) tonics.put(k, t.getInt(k));
         selectedTonic = y.getString("selected-tonic");
         giftPaper = y.getString("gift-paper", "rosenrot");
+        unseenGifts = y.getInt("gifts-unseen");
         for (Map<?, ?> m : y.getMapList("gifts")) {
             var g = de.dungeoncrawler.gift.Gift.fromMap(m);
             if (g != null) gifts.add(g);
