@@ -16,6 +16,7 @@
 # ============================================================
 items:
   # ---------------- Nahkampf ----------------
+  # --- Gewöhnlich
   wandererklinge:
     type: MELEE
     material: IRON_SWORD
@@ -40,6 +41,23 @@ items:
     damage: 9
     speed: 0.9
     description: 'Langsam, aber jeder Hieb sitzt.'
+  knochenkeule:
+    type: MELEE
+    material: IRON_AXE
+    name: 'Knochenkeule'
+    rarity: COMMON
+    damage: 7.5
+    speed: 1.1
+    description: 'Grob geschnitzt, mit Nieten beschlagen.'
+  nebelklinge:
+    type: MELEE
+    material: IRON_SWORD
+    name: 'Nebelklinge'
+    rarity: COMMON
+    damage: 5.5
+    speed: 1.9
+    description: 'Leicht wie ein Morgendunst über dem Moor.'
+  # --- Selten
   glutspeer:
     type: MELEE
     material: IRON_SWORD
@@ -64,6 +82,39 @@ items:
     damage: 8
     speed: 1.2
     description: 'Erntet, was die Dunkelheit sät.'
+  dornenlanze:
+    type: MELEE
+    material: IRON_SWORD
+    name: 'Dornenlanze'
+    rarity: RARE
+    damage: 7.5
+    speed: 1.3
+    description: 'Ihr Schaft treibt kleine Dornen aus.'
+  glockenschlaeger:
+    type: MELEE
+    material: IRON_AXE
+    name: 'Glockenschläger'
+    rarity: RARE
+    damage: 13
+    speed: 0.65
+    description: 'Jeder Treffer klingt wie ein Turmschlag.'
+  zahnradhammer:
+    type: MELEE
+    material: IRON_AXE
+    name: 'Zahnradhammer'
+    rarity: RARE
+    damage: 12.5
+    speed: 0.7
+    description: 'Im Kopf des Hammers dreht sich ein Uhrwerk.'
+  wurzelstab:
+    type: MELEE
+    material: IRON_HOE
+    name: 'Wurzelstab'
+    rarity: RARE
+    damage: 8
+    speed: 1.3
+    description: 'Aus einer lebenden Wurzel geschnitzt.'
+  # --- Einzigartig
   sturmaxt:
     type: MELEE
     material: DIAMOND_AXE
@@ -82,31 +133,6 @@ items:
     speed: 1.6
     signature: FROSTBISS
     description: 'Kalt wie ein Wintermorgen in den Bergen.'
-  # Neu in 1.2.0
-  knochenkeule:
-    type: MELEE
-    material: IRON_AXE
-    name: 'Knochenkeule'
-    rarity: COMMON
-    damage: 7.5
-    speed: 1.1
-    description: 'Grob geschnitzt, mit Nieten beschlagen.'
-  dornenlanze:
-    type: MELEE
-    material: IRON_SWORD
-    name: 'Dornenlanze'
-    rarity: RARE
-    damage: 7.5
-    speed: 1.3
-    description: 'Ihr Schaft treibt kleine Dornen aus.'
-  glockenschlaeger:
-    type: MELEE
-    material: IRON_AXE
-    name: 'Glockenschläger'
-    rarity: RARE
-    damage: 13
-    speed: 0.65
-    description: 'Jeder Treffer klingt wie ein Turmschlag.'
   mondsichel:
     type: MELEE
     material: DIAMOND_HOE
@@ -125,31 +151,6 @@ items:
     speed: 2.1
     signature: FEUERKLINGE
     description: 'Die Klinge sprüht bei jedem Stich Funken.'
-  # Neu in 1.3.0
-  nebelklinge:
-    type: MELEE
-    material: IRON_SWORD
-    name: 'Nebelklinge'
-    rarity: COMMON
-    damage: 5.5
-    speed: 1.9
-    description: 'Leicht wie ein Morgendunst über dem Moor.'
-  zahnradhammer:
-    type: MELEE
-    material: IRON_AXE
-    name: 'Zahnradhammer'
-    rarity: RARE
-    damage: 12.5
-    speed: 0.7
-    description: 'Im Kopf des Hammers dreht sich ein Uhrwerk.'
-  wurzelstab:
-    type: MELEE
-    material: IRON_HOE
-    name: 'Wurzelstab'
-    rarity: RARE
-    damage: 8
-    speed: 1.3
-    description: 'Aus einer lebenden Wurzel geschnitzt.'
   richtbeil:
     type: MELEE
     material: DIAMOND_AXE
@@ -168,18 +169,7 @@ items:
     speed: 1.0
     signature: ERSCHUETTERUNG
     description: 'Wo sie aufschlägt, zittert der Boden.'
-
-  # Neu in 1.5.0: Beute-Waffen (nur von Spezialgegnern und Bossen, siehe loot.yml)
-  ambosshammer:
-    type: MELEE
-    material: DIAMOND_AXE
-    name: 'Ambosshammer'
-    rarity: UNIQUE
-    damage: 13
-    speed: 0.7
-    signature: ERSCHUETTERUNG
-    drop-only: true
-    description: 'Der Ambossfürst schlug damit Funken aus Berggestein.'
+  # --- Beute-Waffen (drop-only: nur von Spezialgegnern und Bossen, siehe loot.yml)
   schlackenspalter:
     type: MELEE
     material: IRON_AXE
@@ -198,6 +188,16 @@ items:
     speed: 2.0
     drop-only: true
     description: 'Pfeift leise, wenn sie die Luft schneidet.'
+  ambosshammer:
+    type: MELEE
+    material: DIAMOND_AXE
+    name: 'Ambosshammer'
+    rarity: UNIQUE
+    damage: 13
+    speed: 0.7
+    signature: ERSCHUETTERUNG
+    drop-only: true
+    description: 'Der Ambossfürst schlug damit Funken aus Berggestein.'
   gezeitendreizack:
     type: MELEE
     material: DIAMOND_SWORD
@@ -240,6 +240,7 @@ items:
     description: 'Die Klinge leuchtet im Nebel türkis.'
 
   # ---------------- Fernkampf ----------------
+  # --- Gewöhnlich
   jaegerbogen:
     type: RANGED
     material: BOW
@@ -247,6 +248,14 @@ items:
     rarity: COMMON
     damage: 1.0
     description: 'Ein einfacher, treuer Bogen.'
+  dornenbogen:
+    type: RANGED
+    material: BOW
+    name: 'Dornenbogen'
+    rarity: COMMON
+    damage: 1.1
+    description: 'Ranken halten die Sehne straff.'
+  # --- Selten
   sturmbogen:
     type: RANGED
     material: BOW
@@ -261,7 +270,7 @@ items:
     rarity: RARE
     damage: 1.7
     description: 'Lädt langsam, trifft hart.'
-  # Neu in 1.2.0
+  # --- Einzigartig
   sirenenbogen:
     type: RANGED
     material: BOW
@@ -278,14 +287,6 @@ items:
     damage: 1.8
     signature: FROSTPFEIL
     description: 'Ihre Bolzen ziehen eine Spur aus Eiskristallen.'
-  # Neu in 1.3.0
-  dornenbogen:
-    type: RANGED
-    material: BOW
-    name: 'Dornenbogen'
-    rarity: COMMON
-    damage: 1.1
-    description: 'Ranken halten die Sehne straff.'
   echobogen:
     type: RANGED
     material: BOW
@@ -302,17 +303,7 @@ items:
     damage: 1.75
     signature: SPRENGPFEIL
     description: 'Die Bolzen sind mit Zündpulver gefüllt.'
-
-  # Neu in 1.5.0: Beute-Waffen
-  greifenschwinge:
-    type: RANGED
-    material: BOW
-    name: 'Greifenschwinge'
-    rarity: UNIQUE
-    damage: 1.35
-    signature: MEHRFACHSCHUSS
-    drop-only: true
-    description: 'Mit Federn von Kaskarr bespannt.'
+  # --- Beute-Waffen (drop-only: nur von Spezialgegnern und Bossen, siehe loot.yml)
   muschelarmbrust:
     type: RANGED
     material: CROSSBOW
@@ -329,6 +320,15 @@ items:
     damage: 1.3
     drop-only: true
     description: 'Goldene Käfer zieren die Wurfarme.'
+  greifenschwinge:
+    type: RANGED
+    material: BOW
+    name: 'Greifenschwinge'
+    rarity: UNIQUE
+    damage: 1.35
+    signature: MEHRFACHSCHUSS
+    drop-only: true
+    description: 'Mit Federn von Kaskarr bespannt.'
   prismabogen:
     type: RANGED
     material: BOW
@@ -349,6 +349,7 @@ items:
     description: 'Aus dem Wrack eines Geisterschiffs geborgen.'
 
   # ---------------- Rüstung ----------------
+  # --- Gewöhnlich
   wanderjacke:
     type: ARMOR
     material: LEATHER_CHESTPLATE
@@ -363,22 +364,6 @@ items:
     rarity: COMMON
     armor: 20
     description: 'Ringpanzer der Torwache.'
-  bastionspanzer:
-    type: ARMOR
-    material: IRON_CHESTPLATE
-    name: 'Bastionspanzer'
-    rarity: RARE
-    armor: 30
-    description: 'Schwere Platten für die vorderste Reihe.'
-  schattenmantel:
-    type: ARMOR
-    material: NETHERITE_CHESTPLATE
-    name: 'Schattenmantel'
-    rarity: UNIQUE
-    armor: 22
-    signature: SCHNELLIGKEIT
-    description: 'Wer ihn trägt, wird zum Schatten.'
-  # Neu in 1.3.0
   pilgerkutte:
     type: ARMOR
     material: LEATHER_CHESTPLATE
@@ -386,6 +371,14 @@ items:
     rarity: COMMON
     armor: 14
     description: 'Hat schon viele Wege gesehen.'
+  # --- Selten
+  bastionspanzer:
+    type: ARMOR
+    material: IRON_CHESTPLATE
+    name: 'Bastionspanzer'
+    rarity: RARE
+    armor: 30
+    description: 'Schwere Platten für die vorderste Reihe.'
   moosmantel:
     type: ARMOR
     material: CHAINMAIL_CHESTPLATE
@@ -400,6 +393,15 @@ items:
     rarity: RARE
     armor: 29
     description: 'Klickt bei jeder Bewegung leise.'
+  # --- Einzigartig
+  schattenmantel:
+    type: ARMOR
+    material: NETHERITE_CHESTPLATE
+    name: 'Schattenmantel'
+    rarity: UNIQUE
+    armor: 22
+    signature: SCHNELLIGKEIT
+    description: 'Wer ihn trägt, wird zum Schatten.'
   sternenwacht:
     type: ARMOR
     material: GOLDEN_CHESTPLATE
@@ -419,25 +421,26 @@ items:
 
   # ---------------- Artefakte ----------------
   # Werte (Abklingzeit, Schaden ...) stehen in artifacts.yml
-  heilkreis:   {type: ARTIFACT, material: ECHO_SHARD, name: 'Heilkreis',   rarity: COMMON, description: 'Heilt dich und Verbündete in der Nähe.'}
-  flammenwelle: {type: ARTIFACT, material: ECHO_SHARD, name: 'Flammenwelle', rarity: COMMON, description: 'Eine Feuerwelle in Blickrichtung.'}
-  erdstoss:    {type: ARTIFACT, material: ECHO_SHARD, name: 'Erdstoß',     rarity: COMMON, description: 'Schleudert Gegner um dich herum weg.'}
-  windschritt: {type: ARTIFACT, material: ECHO_SHARD, name: 'Windschritt', rarity: COMMON, description: 'Ein schneller Sprint nach vorne.'}
-  pfeilhagel:  {type: ARTIFACT, material: ECHO_SHARD, name: 'Pfeilhagel',  rarity: RARE,   description: 'Lässt Pfeile auf das Ziel regnen.'}
-  giftnebel:   {type: ARTIFACT, material: ECHO_SHARD, name: 'Giftnebel',   rarity: RARE,   description: 'Eine giftige Wolke am Zielort.'}
-  donnerruf:   {type: ARTIFACT, material: ECHO_SHARD, name: 'Donnerruf',   rarity: RARE,   description: 'Blitze treffen die nächsten Gegner.'}
-  wolfsruf:    {type: ARTIFACT, material: ECHO_SHARD, name: 'Wolfsruf',    rarity: UNIQUE, description: 'Ruft ein Rudel Wölfe zur Hilfe.'}
-  # Neu in 1.2.0
-  raureifring:     {type: ARTIFACT, material: ECHO_SHARD, name: 'Raureifring',     rarity: COMMON, description: 'Ein Eisring friert Gegner um dich herum ein.'}
-  klingenwirbel:   {type: ARTIFACT, material: ECHO_SHARD, name: 'Klingenwirbel',   rarity: COMMON, description: 'Klingen kreisen um dich und schneiden alles in der Nähe.'}
-  irrlichtlaterne: {type: ARTIFACT, material: ECHO_SHARD, name: 'Irrlichtlaterne', rarity: RARE,   description: 'Eine schwebende Laterne beschießt Gegner mit Irrlichtern.'}
-  bollwerkglocke:  {type: ARTIFACT, material: ECHO_SHARD, name: 'Bollwerkglocke',  rarity: RARE,   description: 'Eine Glocke aus Licht schützt die Gruppe vor Schaden.'}
-  sternenanker:    {type: ARTIFACT, material: ECHO_SHARD, name: 'Sternenanker',    rarity: UNIQUE, description: 'Ein Anker fällt vom Himmel und zieht Gegner zusammen.'}
-  # Neu in 1.3.0
-  zeitsanduhr:     {type: ARTIFACT, material: ECHO_SHARD, name: 'Zeitsanduhr',     rarity: RARE,   description: 'Eine Sanduhr verlangsamt alle Gegner um dich herum.'}
-  glutmeteor:      {type: ARTIFACT, material: ECHO_SHARD, name: 'Glutmeteor',      rarity: RARE,   description: 'Ein glühender Brocken stürzt auf dein Ziel.'}
-  dornenranke:     {type: ARTIFACT, material: ECHO_SHARD, name: 'Dornenranke',     rarity: COMMON, description: 'Ranken schießen aus dem Boden und halten Gegner fest.'}
-  schattensprung:  {type: ARTIFACT, material: ECHO_SHARD, name: 'Schattensprung',  rarity: UNIQUE, description: 'Springt nach vorne und lässt einen Schatten als Köder zurück.'}
+  # --- Gewöhnlich
+  heilkreis:        {type: ARTIFACT, material: ECHO_SHARD, name: 'Heilkreis',       rarity: COMMON, description: 'Heilt dich und Verbündete in der Nähe.'}
+  flammenwelle:     {type: ARTIFACT, material: ECHO_SHARD, name: 'Flammenwelle',    rarity: COMMON, description: 'Eine Feuerwelle in Blickrichtung.'}
+  erdstoss:         {type: ARTIFACT, material: ECHO_SHARD, name: 'Erdstoß',         rarity: COMMON, description: 'Schleudert Gegner um dich herum weg.'}
+  windschritt:      {type: ARTIFACT, material: ECHO_SHARD, name: 'Windschritt',     rarity: COMMON, description: 'Ein schneller Sprint nach vorne.'}
+  raureifring:      {type: ARTIFACT, material: ECHO_SHARD, name: 'Raureifring',     rarity: COMMON, description: 'Ein Eisring friert Gegner um dich herum ein.'}
+  klingenwirbel:    {type: ARTIFACT, material: ECHO_SHARD, name: 'Klingenwirbel',   rarity: COMMON, description: 'Klingen kreisen um dich und schneiden alles in der Nähe.'}
+  dornenranke:      {type: ARTIFACT, material: ECHO_SHARD, name: 'Dornenranke',     rarity: COMMON, description: 'Ranken schießen aus dem Boden und halten Gegner fest.'}
+  # --- Selten
+  pfeilhagel:       {type: ARTIFACT, material: ECHO_SHARD, name: 'Pfeilhagel',      rarity: RARE,   description: 'Lässt Pfeile auf das Ziel regnen.'}
+  giftnebel:        {type: ARTIFACT, material: ECHO_SHARD, name: 'Giftnebel',       rarity: RARE,   description: 'Eine giftige Wolke am Zielort.'}
+  donnerruf:        {type: ARTIFACT, material: ECHO_SHARD, name: 'Donnerruf',       rarity: RARE,   description: 'Blitze treffen die nächsten Gegner.'}
+  irrlichtlaterne:  {type: ARTIFACT, material: ECHO_SHARD, name: 'Irrlichtlaterne', rarity: RARE,   description: 'Eine schwebende Laterne beschießt Gegner mit Irrlichtern.'}
+  bollwerkglocke:   {type: ARTIFACT, material: ECHO_SHARD, name: 'Bollwerkglocke',  rarity: RARE,   description: 'Eine Glocke aus Licht schützt die Gruppe vor Schaden.'}
+  zeitsanduhr:      {type: ARTIFACT, material: ECHO_SHARD, name: 'Zeitsanduhr',     rarity: RARE,   description: 'Eine Sanduhr verlangsamt alle Gegner um dich herum.'}
+  glutmeteor:       {type: ARTIFACT, material: ECHO_SHARD, name: 'Glutmeteor',      rarity: RARE,   description: 'Ein glühender Brocken stürzt auf dein Ziel.'}
+  # --- Einzigartig
+  wolfsruf:         {type: ARTIFACT, material: ECHO_SHARD, name: 'Wolfsruf',        rarity: UNIQUE, description: 'Ruft ein Rudel Wölfe zur Hilfe.'}
+  sternenanker:     {type: ARTIFACT, material: ECHO_SHARD, name: 'Sternenanker',    rarity: UNIQUE, description: 'Ein Anker fällt vom Himmel und zieht Gegner zusammen.'}
+  schattensprung:   {type: ARTIFACT, material: ECHO_SHARD, name: 'Schattensprung',  rarity: UNIQUE, description: 'Springt nach vorne und lässt einen Schatten als Köder zurück.'}
   # Totem: wirkt von selbst bei tödlichem Schaden (heilt auf 50 %, 10 s unverwundbar), danach lange Abklingzeit
   totem_der_wiederkehr: {type: ARTIFACT, material: ECHO_SHARD, name: 'Totem der Wiederkehr', rarity: UNIQUE, price-multiplier: 2.5, weight: 0.4, description: 'Bewahrt dich einmal vor dem Fall. Wirkt von selbst.'}
 

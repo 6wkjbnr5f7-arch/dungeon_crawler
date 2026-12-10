@@ -10,14 +10,13 @@
 #  Alle IDs: /dc gegner liste    Testen: /dc gegner spawnen <id>
 # ============================================================
 mobs:
-  # --- Bosse
+  # --- Bosse (in der Reihenfolge ihrer Missionen)
   schlackenkoloss: {name: 'Schlackenkoloss', health: 320, damage: 7, speed: 0.75, scale: 1.0}
   moorkoenigin: {name: 'Moorkönigin', health: 240, damage: 4, speed: 1.0, scale: 1.5}
-  kryos: {name: 'Kryos, der Eisritter', health: 360, damage: 8, speed: 0.85, scale: 2.0}
-  rostherz: {name: 'Rostherz, der Uhrwerkriese', health: 380, damage: 8, speed: 0.8, scale: 2.0}
-  # Neu in 1.5.0
   ambossfuerst: {name: 'Der Ambossfürst', health: 400, damage: 9, speed: 0.75, scale: 2.0}
+  kryos: {name: 'Kryos, der Eisritter', health: 360, damage: 8, speed: 0.85, scale: 2.0}
   sturmgreif: {name: 'Kaskarr, der Sturmgreif', health: 340, damage: 8, speed: 1.0, scale: 1.8}
+  rostherz: {name: 'Rostherz, der Uhrwerkriese', health: 380, damage: 8, speed: 0.8, scale: 2.0}
   gezeitenhueterin: {name: 'Nerith, die Gezeitenhüterin', health: 360, damage: 8, speed: 0.85, scale: 1.8}
   sonnenwaechter: {name: 'Aurex, der Sonnenwächter', health: 380, damage: 8, speed: 0.7, scale: 2.0}
   splitterkoenigin: {name: 'Vitrea, die Splitterkönigin', health: 360, damage: 8, speed: 0.8, scale: 1.8}
@@ -33,7 +32,6 @@ mobs:
   kettenwaerter: {health: 48, damage: 5, speed: 0.95, loot: 3}
   wurzelhirte: {health: 42, damage: 3, speed: 0.9, loot: 3}
   grabschaufler: {health: 40, damage: 5, loot: 3}
-  # Neu in 1.5.0
   aschenrufer: {health: 34, damage: 3, speed: 0.95, loot: 3}
   glutpanzer: {health: 55, damage: 5, speed: 0.85, scale: 1.1, loot: 3}
   boeenwirker: {health: 36, damage: 3, loot: 3}
@@ -46,7 +44,7 @@ mobs:
   klangkristall: {health: 60, damage: 4, speed: 0.6, scale: 1.2, loot: 3}
   ankerwerfer: {health: 55, damage: 5, speed: 0.85, scale: 1.15, loot: 3}
   irrgeist: {health: 26, damage: 2, loot: 3}
-  # --- Beschwörungen
+  # --- Beschwörungen (rufen Bosse und Spezialgegner herbei)
   glutling: {health: 10, damage: 3}
   schlackenbrocken: {health: 70, damage: 6, loot: 3}
   spiegelbild: {health: 1}

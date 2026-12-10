@@ -3,6 +3,7 @@
 #  Schaden wächst mit der Stärke (Power) des Artefakts.
 # ============================================================
 artifacts:
+  # --- Gewöhnlich
   heilkreis:
     cooldown: 30
     radius: 5
@@ -22,6 +23,22 @@ artifacts:
     cooldown: 12
     dash: 1.6
     speed-seconds: 5
+  raureifring:
+    cooldown: 15
+    radius: 5
+    damage: 5
+    freeze-seconds: 3
+  klingenwirbel:
+    cooldown: 16
+    radius: 2.8
+    duration-seconds: 4
+    damage-per-hit: 3
+  dornenranke:
+    cooldown: 14
+    range: 9
+    damage: 6
+    root-seconds: 2.5
+  # --- Selten
   pfeilhagel:
     cooldown: 18
     arrows: 28
@@ -37,21 +54,6 @@ artifacts:
     targets: 3
     range: 14
     damage: 16
-  wolfsruf:
-    cooldown: 45
-    wolves: 2
-    duration-seconds: 25
-  # Neu in 1.2.0 (Effekte aus Block-Displays)
-  raureifring:
-    cooldown: 15
-    radius: 5
-    damage: 5
-    freeze-seconds: 3
-  klingenwirbel:
-    cooldown: 16
-    radius: 2.8
-    duration-seconds: 4
-    damage-per-hit: 3
   irrlichtlaterne:
     cooldown: 24
     duration-seconds: 10
@@ -63,12 +65,6 @@ artifacts:
     radius: 6
     duration-seconds: 6
     damage-reduction-percent: 40
-  sternenanker:
-    cooldown: 35
-    radius: 6
-    pull: 0.9
-    damage: 22
-  # Neu in 1.3.0
   zeitsanduhr:
     cooldown: 26
     radius: 7
@@ -79,11 +75,16 @@ artifacts:
     radius: 3.5
     damage: 18
     fire-seconds: 4
-  dornenranke:
-    cooldown: 14
-    range: 9
-    damage: 6
-    root-seconds: 2.5
+  # --- Einzigartig
+  wolfsruf:
+    cooldown: 45
+    wolves: 2
+    duration-seconds: 25
+  sternenanker:
+    cooldown: 35
+    radius: 6
+    pull: 0.9
+    damage: 22
   schattensprung:
     cooldown: 18
     distance: 7

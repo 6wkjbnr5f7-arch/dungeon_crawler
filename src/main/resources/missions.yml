@@ -5,23 +5,25 @@
 #  Neue Mission:        /dc mission neu <id>
 #
 #  waves: Liste von Wellen. mobs: MONSTERTYP: Anzahl
-#  Statt eines Vanilla-Typs (ZOMBIE, SKELETON ...) geht auch eine Spezialgegner-ID
-#  (kriegstrommler, schattenpirscher, sporenbalg, schildwaechter, kristalldieb, funkenwerfer,
-#   nebelweber, kettenwaerter, wurzelhirte, grabschaufler, neu in 1.5.0: aschenrufer, glutpanzer,
-#   boeenwirker, blitzruferin, muschelwaechter, tiefenrufer, sandwirbler, fluchbinder,
-#   splitterschuetze, klangkristall, ankerwerfer, irrgeist).
-#  boss: eigener Boss (schlackenkoloss, moorkoenigin, kryos, rostherz, neu: ambossfuerst, sturmgreif,
-#   gezeitenhueterin, sonnenwaechter, splitterkoenigin, grauflut) oder ein Vanilla-Typ (6-fache Leben)
+#  Statt eines Vanilla-Typs (ZOMBIE, SKELETON ...) geht auch eine Spezialgegner-ID:
+#    kriegstrommler, schattenpirscher, sporenbalg, schildwaechter, kristalldieb, funkenwerfer,
+#    nebelweber, kettenwaerter, wurzelhirte, grabschaufler, aschenrufer, glutpanzer, boeenwirker,
+#    blitzruferin, muschelwaechter, tiefenrufer, sandwirbler, fluchbinder, splitterschuetze,
+#    klangkristall, ankerwerfer, irrgeist
+#  boss: eigener Boss oder ein Vanilla-Typ (6-fache Leben). Eigene Bosse:
+#    schlackenkoloss, moorkoenigin, ambossfuerst, kryos, sturmgreif, rostherz,
+#    gezeitenhueterin, sonnenwaechter, splitterkoenigin, grauflut
 #  Alle IDs mit Beschreibung: /dc gegner liste
 #
 #  structure: Bauplan der Missions-Struktur (entsteht beim ersten Start, Startpunkt liegt darin).
 #  Ohne Angabe bekommt jede Standard-Mission ihre eigene, eigene Missionen den Steinring.
 #  Baupläne: stollenhalle, pfahlwacht, eishof, netzhain, gruftsaal, zahnwerkhalle, aschekessel,
 #  windkanzel, flutsaal, sonnenhof, splitterkrater, wrackhafen, steinring
-#  structure: none = keine Struktur, dann gilt start/spawns von oben (wie vor 1.4.0).
+#  structure: none = keine Struktur, dann gilt start/spawns von oben.
 # ============================================================
 format: 2
 missions:
+  # Sortiert nach Missionsstärke (power), in dieser Reihenfolge erscheinen sie auch am Kartentisch.
   verfallene-mine:
     name: 'Verfallene Mine'
     icon: IRON_PICKAXE
@@ -40,44 +42,6 @@ missions:
       - mobs: {HUSK: 4, SKELETON: 3, sporenbalg: 2, kriegstrommler: 1}
       - mobs: {ZOMBIE: 3, SKELETON: 2}
         boss: schlackenkoloss
-  sumpfwacht:
-    name: 'Sumpfwacht'
-    icon: LILY_PAD
-    description:
-      - 'Im Nebel des Sumpfes braut sich etwas zusammen.'
-      - 'Halte die Wacht bis zum Morgengrauen.'
-    start: ''
-    spawns: []
-    lives: 3
-    power: 8
-    reward-crystals: 200
-    reward-items: 1
-    waves:
-      - mobs: {DROWNED: 5, SLIME: 3, sporenbalg: 1}
-      - mobs: {ZOMBIE_VILLAGER: 5, BOGGED: 3, schattenpirscher: 2}
-      - mobs: {DROWNED: 5, SPIDER: 3, sporenbalg: 2, kristalldieb: 1, kriegstrommler: 1}
-      - mobs: {BOGGED: 3, CAVE_SPIDER: 3}
-        boss: moorkoenigin
-  frostzitadelle:
-    name: 'Frostzitadelle'
-    icon: BLUE_ICE
-    description:
-      - 'Eine Festung aus ewigem Eis.'
-      - 'Nur die Mutigsten kehren zurück.'
-    start: ''
-    spawns: []
-    lives: 3
-    power: 15
-    reward-crystals: 320
-    reward-items: 2
-    waves:
-      - mobs: {STRAY: 6, SKELETON: 3}
-      - mobs: {PILLAGER: 4, VINDICATOR: 2, schildwaechter: 2}
-      - mobs: {STRAY: 4, schildwaechter: 2, funkenwerfer: 2, kriegstrommler: 1}
-      - mobs: {PILLAGER: 3, VINDICATOR: 3, schattenpirscher: 2, kristalldieb: 1, EVOKER: 1}
-      - mobs: {STRAY: 3, PILLAGER: 2}
-        boss: kryos
-  # Neu in 1.3.0
   nebelforst:
     name: 'Nebelforst'
     icon: SPIDER_EYE
@@ -96,6 +60,24 @@ missions:
       - mobs: {ZOMBIE: 5, SPIDER: 3, nebelweber: 2, sporenbalg: 1, kristalldieb: 1}
       - mobs: {SKELETON: 4, wurzelhirte: 2, nebelweber: 2, schattenpirscher: 1}
       - mobs: {SPIDER: 3, CAVE_SPIDER: 3, nebelweber: 3, wurzelhirte: 1, kriegstrommler: 1}
+  sumpfwacht:
+    name: 'Sumpfwacht'
+    icon: LILY_PAD
+    description:
+      - 'Im Nebel des Sumpfes braut sich etwas zusammen.'
+      - 'Halte die Wacht bis zum Morgengrauen.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 8
+    reward-crystals: 200
+    reward-items: 1
+    waves:
+      - mobs: {DROWNED: 5, SLIME: 3, sporenbalg: 1}
+      - mobs: {ZOMBIE_VILLAGER: 5, BOGGED: 3, schattenpirscher: 2}
+      - mobs: {DROWNED: 5, SPIDER: 3, sporenbalg: 2, kristalldieb: 1, kriegstrommler: 1}
+      - mobs: {BOGGED: 3, CAVE_SPIDER: 3}
+        boss: moorkoenigin
   vergessene-gruft:
     name: 'Vergessene Gruft'
     icon: SKELETON_SKULL
@@ -115,26 +97,6 @@ missions:
       - mobs: {SKELETON: 4, grabschaufler: 2, wurzelhirte: 1, schildwaechter: 1}
       - mobs: {ZOMBIE: 3, kettenwaerter: 1}
         boss: VINDICATOR
-  uhrwerkhallen:
-    name: 'Uhrwerkhallen'
-    icon: COPPER_BLOCK
-    description:
-      - 'Tief im Berg tickt ein riesiges Uhrwerk.'
-      - 'Sein Herz ist aus Kupfer – und es ist wütend.'
-    start: ''
-    spawns: []
-    lives: 3
-    power: 20
-    reward-crystals: 400
-    reward-items: 2
-    waves:
-      - mobs: {PILLAGER: 4, VINDICATOR: 2, kettenwaerter: 1, funkenwerfer: 1}
-      - mobs: {SKELETON: 4, grabschaufler: 2, schildwaechter: 1, kriegstrommler: 1}
-      - mobs: {VINDICATOR: 3, kettenwaerter: 2, funkenwerfer: 2, wurzelhirte: 1, kristalldieb: 1}
-      - mobs: {PILLAGER: 3, nebelweber: 2, schattenpirscher: 2, grabschaufler: 1, EVOKER: 1}
-      - mobs: {VINDICATOR: 2, PILLAGER: 2}
-        boss: rostherz
-  # Neu in 1.5.0
   glutschlund:
     name: 'Glutschlund'
     icon: MAGMA_BLOCK
@@ -154,6 +116,25 @@ missions:
       - mobs: {WITHER_SKELETON: 3, aschenrufer: 2, glutpanzer: 2, schildwaechter: 1}
       - mobs: {HUSK: 2, MAGMA_CUBE: 2}
         boss: ambossfuerst
+  frostzitadelle:
+    name: 'Frostzitadelle'
+    icon: BLUE_ICE
+    description:
+      - 'Eine Festung aus ewigem Eis.'
+      - 'Nur die Mutigsten kehren zurück.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 15
+    reward-crystals: 320
+    reward-items: 2
+    waves:
+      - mobs: {STRAY: 6, SKELETON: 3}
+      - mobs: {PILLAGER: 4, VINDICATOR: 2, schildwaechter: 2}
+      - mobs: {STRAY: 4, schildwaechter: 2, funkenwerfer: 2, kriegstrommler: 1}
+      - mobs: {PILLAGER: 3, VINDICATOR: 3, schattenpirscher: 2, kristalldieb: 1, EVOKER: 1}
+      - mobs: {STRAY: 3, PILLAGER: 2}
+        boss: kryos
   sturmspitze:
     name: 'Sturmspitze'
     icon: FEATHER
@@ -173,6 +154,25 @@ missions:
       - mobs: {PILLAGER: 3, VINDICATOR: 2, boeenwirker: 2, blitzruferin: 2, kriegstrommler: 1}
       - mobs: {STRAY: 2, PHANTOM: 2}
         boss: sturmgreif
+  uhrwerkhallen:
+    name: 'Uhrwerkhallen'
+    icon: COPPER_BLOCK
+    description:
+      - 'Tief im Berg tickt ein riesiges Uhrwerk.'
+      - 'Sein Herz ist aus Kupfer – und es ist wütend.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 20
+    reward-crystals: 400
+    reward-items: 2
+    waves:
+      - mobs: {PILLAGER: 4, VINDICATOR: 2, kettenwaerter: 1, funkenwerfer: 1}
+      - mobs: {SKELETON: 4, grabschaufler: 2, schildwaechter: 1, kriegstrommler: 1}
+      - mobs: {VINDICATOR: 3, kettenwaerter: 2, funkenwerfer: 2, wurzelhirte: 1, kristalldieb: 1}
+      - mobs: {PILLAGER: 3, nebelweber: 2, schattenpirscher: 2, grabschaufler: 1, EVOKER: 1}
+      - mobs: {VINDICATOR: 2, PILLAGER: 2}
+        boss: rostherz
   gezeitentempel:
     name: 'Gezeitentempel'
     icon: PRISMARINE_SHARD
