@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "dungeon:zahnradharnisch"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "dungeon:zahnradharnisch"
+      }
+    ]
+  }
+}

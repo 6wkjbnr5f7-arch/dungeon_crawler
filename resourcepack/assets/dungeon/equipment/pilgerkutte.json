@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "dungeon:pilgerkutte"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "dungeon:pilgerkutte"
+      }
+    ]
+  }
+}

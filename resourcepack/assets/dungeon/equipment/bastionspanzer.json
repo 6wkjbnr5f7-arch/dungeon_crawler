@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "dungeon:bastionspanzer"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "dungeon:bastionspanzer"
+      }
+    ]
+  }
+}

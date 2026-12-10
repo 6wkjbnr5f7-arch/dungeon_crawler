@@ -1,6 +1,12 @@
 package de.dungeoncrawler.structure;
 
+import de.dungeoncrawler.structure.designs.Aschekessel;
 import de.dungeoncrawler.structure.designs.Eishof;
+import de.dungeoncrawler.structure.designs.Flutsaal;
+import de.dungeoncrawler.structure.designs.Sonnenhof;
+import de.dungeoncrawler.structure.designs.Splitterkrater;
+import de.dungeoncrawler.structure.designs.Windkanzel;
+import de.dungeoncrawler.structure.designs.Wrackhafen;
 import de.dungeoncrawler.structure.designs.Gruftsaal;
 import de.dungeoncrawler.structure.designs.Netzhain;
 import de.dungeoncrawler.structure.designs.Pfahlwacht;
@@ -14,17 +20,25 @@ import java.util.Map;
 /** Alle Baupläne und welche Mission standardmäßig welchen bekommt. */
 public final class Designs {
     private static final Map<String, Design> ALL = new LinkedHashMap<>();
-    private static final Map<String, String> DEFAULTS = Map.of(
-            "verfallene-mine", "stollenhalle",
-            "sumpfwacht", "pfahlwacht",
-            "frostzitadelle", "eishof",
-            "nebelforst", "netzhain",
-            "vergessene-gruft", "gruftsaal",
-            "uhrwerkhallen", "zahnwerkhalle");
+    private static final Map<String, String> DEFAULTS = Map.ofEntries(
+            Map.entry("verfallene-mine", "stollenhalle"),
+            Map.entry("sumpfwacht", "pfahlwacht"),
+            Map.entry("frostzitadelle", "eishof"),
+            Map.entry("nebelforst", "netzhain"),
+            Map.entry("vergessene-gruft", "gruftsaal"),
+            Map.entry("uhrwerkhallen", "zahnwerkhalle"),
+            // Neu in 1.5.0
+            Map.entry("glutschlund", "aschekessel"),
+            Map.entry("sturmspitze", "windkanzel"),
+            Map.entry("gezeitentempel", "flutsaal"),
+            Map.entry("sonnengrab", "sonnenhof"),
+            Map.entry("kristallkluft", "splitterkrater"),
+            Map.entry("nebelhafen", "wrackhafen"));
 
     static {
         for (Design d : new Design[]{new Stollenhalle(), new Pfahlwacht(), new Eishof(), new Netzhain(),
-                new Gruftsaal(), new Zahnwerkhalle(), new Steinring()}) {
+                new Gruftsaal(), new Zahnwerkhalle(), new Aschekessel(), new Windkanzel(), new Flutsaal(),
+                new Sonnenhof(), new Splitterkrater(), new Wrackhafen(), new Steinring()}) {
             ALL.put(d.id(), d);
         }
     }

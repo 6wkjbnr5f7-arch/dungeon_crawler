@@ -9,6 +9,7 @@
 #    pool:     Item-Typen, die fallen können (MELEE, RANGED, ARMOR, ARTIFACT)
 #    rarity:   Gewichte der Seltenheiten (gewöhnlich / selten / einzigartig)
 #    items:    optional: nur diese Item-IDs aus items.yml (Seltenheit wird trotzdem gewichtet)
+#              Beute-Waffen (drop-only in items.yml) fallen nur bei Spezialgegnern und Bossen.
 #    power-bonus: zusätzliche Stärke der Waffe
 #
 #  Reihenfolge: Eintrag unter "mobs" (ID aus mobs.yml oder Vanilla-Typ wie ZOMBIE),
@@ -39,6 +40,26 @@ mobs:
   moorkoenigin: {chance: 1.0, items: [dornenlanze, nachtsense, mondsichel, sirenenbogen], rarity: {common: 0, rare: 55, unique: 45}, power-bonus: 2}
   kryos: {chance: 1.0, items: [frostklinge, raureifarmbrust, schwere_armbrust, sturmbogen], rarity: {common: 0, rare: 50, unique: 50}, power-bonus: 2}
   rostherz: {chance: 1.0, items: [zahnradhammer, zahnradharnisch, funkenarmbrust, bebenstab, kristallweste], rarity: {common: 0, rare: 50, unique: 50}, power-bonus: 3}
+  # Neu in 1.5.0: Bosse lassen ihre Beute-Waffen fallen (drop-only, gibt es sonst nirgends)
+  ambossfuerst: {chance: 1.0, items: [ambosshammer, schlackenspalter], rarity: {common: 0, rare: 45, unique: 55}, power-bonus: 3}
+  sturmgreif: {chance: 1.0, items: [greifenschwinge, boeenklinge], rarity: {common: 0, rare: 45, unique: 55}, power-bonus: 3}
+  gezeitenhueterin: {chance: 1.0, items: [gezeitendreizack, muschelarmbrust], rarity: {common: 0, rare: 45, unique: 55}, power-bonus: 3}
+  sonnenwaechter: {chance: 1.0, items: [sonnenzepter, skarabaeusbogen], rarity: {common: 0, rare: 45, unique: 55}, power-bonus: 4}
+  splitterkoenigin: {chance: 1.0, items: [splitterdolche, prismabogen], rarity: {common: 0, rare: 0, unique: 100}, power-bonus: 4}
+  grauflut: {chance: 1.0, items: [geistersaebel, kanonenarmbrust], rarity: {common: 0, rare: 0, unique: 100}, power-bonus: 5}
+  # --- Neue Spezialgegner: seltene Chance auf die Beute-Waffen ihrer Mission
+  aschenrufer: {chance: 0.10, items: [schlackenspalter, ambosshammer], rarity: {common: 0, rare: 85, unique: 15}, power-bonus: 1}
+  glutpanzer: {chance: 0.12, items: [schlackenspalter, ambosshammer], rarity: {common: 0, rare: 85, unique: 15}, power-bonus: 1}
+  boeenwirker: {chance: 0.10, items: [boeenklinge, greifenschwinge], rarity: {common: 0, rare: 85, unique: 15}, power-bonus: 1}
+  blitzruferin: {chance: 0.10, items: [boeenklinge, greifenschwinge], rarity: {common: 0, rare: 85, unique: 15}, power-bonus: 1}
+  muschelwaechter: {chance: 0.12, items: [muschelarmbrust, gezeitendreizack], rarity: {common: 0, rare: 85, unique: 15}, power-bonus: 1}
+  tiefenrufer: {chance: 0.10, items: [muschelarmbrust, gezeitendreizack], rarity: {common: 0, rare: 85, unique: 15}, power-bonus: 1}
+  sandwirbler: {chance: 0.10, items: [skarabaeusbogen, sonnenzepter], rarity: {common: 0, rare: 85, unique: 15}, power-bonus: 1}
+  fluchbinder: {chance: 0.12, items: [skarabaeusbogen, sonnenzepter], rarity: {common: 0, rare: 85, unique: 15}, power-bonus: 1}
+  splitterschuetze: {chance: 0.10, items: [prismabogen, splitterdolche], rarity: {common: 0, rare: 0, unique: 100}, power-bonus: 1}
+  klangkristall: {chance: 0.10, items: [splitterdolche, prismabogen], rarity: {common: 0, rare: 0, unique: 100}, power-bonus: 1}
+  ankerwerfer: {chance: 0.10, items: [kanonenarmbrust, geistersaebel], rarity: {common: 0, rare: 0, unique: 100}, power-bonus: 1}
+  irrgeist: {chance: 0.10, items: [geistersaebel, kanonenarmbrust], rarity: {common: 0, rare: 0, unique: 100}, power-bonus: 1}
   # --- Vanilla-Gegner
   VINDICATOR: {chance: 0.08, pool: [MELEE], rarity: {common: 60, rare: 32, unique: 8}}
   PILLAGER: {chance: 0.06, pool: [RANGED], rarity: {common: 65, rare: 28, unique: 7}}
@@ -57,3 +78,9 @@ mobs:
   frostwaechter: {chance: 0}
   schlackenbrocken: {chance: 0.05}
   zahnradling: {chance: 0}
+  schmiedefunke: {chance: 0}
+  federling: {chance: 0}
+  scherenkrabbe: {chance: 0}
+  sandling: {chance: 0}
+  resonanzsaeule: {chance: 0}
+  deckmatrose: {chance: 0}

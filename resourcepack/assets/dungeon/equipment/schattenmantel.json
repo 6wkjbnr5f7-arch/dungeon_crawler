@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "dungeon:schattenmantel"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "dungeon:schattenmantel"
+      }
+    ]
+  }
+}

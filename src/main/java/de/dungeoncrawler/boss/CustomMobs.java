@@ -61,6 +61,13 @@ public final class CustomMobs implements Listener {
         register(new de.dungeoncrawler.boss.types.Rostherz(this));
         register(new de.dungeoncrawler.boss.types.Rostherz.Zahnradling(this));
         for (MobType t : de.dungeoncrawler.boss.types.Elites2.all(this)) register(t);
+        // Neu in 1.5.0: sechs Missionen mit je einem Boss, zwei Spezialgegnern und einer Beschwörung
+        for (MobType t : de.dungeoncrawler.boss.types.Glutschlund.all(this)) register(t);
+        for (MobType t : de.dungeoncrawler.boss.types.Sturmspitze.all(this)) register(t);
+        for (MobType t : de.dungeoncrawler.boss.types.Gezeitentempel.all(this)) register(t);
+        for (MobType t : de.dungeoncrawler.boss.types.Sonnengrab.all(this)) register(t);
+        for (MobType t : de.dungeoncrawler.boss.types.Kristallkluft.all(this)) register(t);
+        for (MobType t : de.dungeoncrawler.boss.types.Nebelhafen.all(this)) register(t);
     }
 
     private void register(MobType t) {
