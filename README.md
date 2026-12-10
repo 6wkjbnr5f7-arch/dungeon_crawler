@@ -22,12 +22,13 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 | **Händler** | Schmiedin (Waffen, Bögen, Rüstung), Runenhändler (Artefakte), Verzauberin, Kartentisch (Missionen). Jeder Händler hat 3 Angebote, eine Glückskiste und „Angebote erneuern“. Mit jedem Kauf steigen die Preise. |
 | **Trank-Händler** | Kräuterbrauer Fennick verkauft 9 wiederverwendbare Tränke, jeder mit eigenem Flaschen-Design: Glutsud (+30 % Schaden, 20 s, Abklingzeit 60 s), Windtinktur (+35 % Tempo, 20 s, 45 s), Steinhaut-Elixier (30 % weniger Schaden, 15 s, 50 s), Moostrunk (heilt 40 % über 10 s, 40 s) und Uhrwerk-Phiole (alle Artefakte sofort bereit, 90 s), neu in 1.3.0: Bernstein-Tonikum (Schild aus 35 % Extra-Leben), Blutbeerensaft (Treffer heilen 20 % des Schadens), Nebeltrunk (8 s getarnt, normale Gegner verlieren dich aus den Augen, bis du angreifst) und Dornensaft (60 % des Schadens gehen zurück). Einmal gekauft, bleibt ein Trank dauerhaft und wird wie der Heiltrank nicht verbraucht, sondern lädt sich wieder auf. Bis zu **3 Tränke** stecken gleichzeitig im Trankgürtel: Slot 7 und Slot 8 (Rechtsklick trinkt) und die Nebenhand (Taste F trinkt). Welche drei es sind, wählt man beim Händler durch Anklicken oder mit Schleichen + Rechtsklick auf Slot 7/8. Nach jedem Trank sind die anderen 3 s gesperrt, der Heiltrank bleibt davon unberührt. Alles in `shops.yml` einstellbar. |
 | **Missionen** | 6 Missionen (neu: Nebelforst, Vergessene Gruft, Uhrwerkhallen). Wellen mit Monstern, eine Bosswelle, 3 gemeinsame Leben für die Gruppe (statt zu sterben, wird man zurückgesetzt). Drei Schwierigkeitsgrade, Belohnung in Kristallen, Erfahrung und Items. Spieler im Umkreis von 10 Blöcken bekommen eine Einladung im Chat (Annehmen/Ablehnen, 20 Sekunden) und werden nicht mehr automatisch mitgezogen. |
+| **Missions-Strukturen** | Neu in 1.4.0: Jede Mission hat eine eigene Struktur aus normalen Blöcken. Sie entsteht beim **ersten Start** der Mission in der Dungeon-Welt (rund 200 Blöcke vom Lager entfernt, möglichst trockenes und flaches Gelände) und wird danach immer wiederverwendet. Der Startpunkt liegt in der Struktur, die Gegner erscheinen an festen Punkten darin. *Stollenhalle* (Verfallene Mine: Abbauhalle mit Stützbalken, Erzadern, Gleis, Geröll und Förderkorb), *Pfahlwacht* (Sumpfwacht: Moorlager hinter einer Mangroven-Palisade mit Tümpeln, Wachturm auf Stelzen und Bohlensteg), *Eishof* (Frostzitadelle: Burghof aus Packeis mit Ecktürmen, Zinnen, gefrorenem Brunnen und Torhaus), *Netzhain* (Nebelforst: Lichtung zwischen Riesenbäumen mit Netzdach, Steinkreis, Eikokons und Jägerunterstand), *Gruftsaal* (Vergessene Gruft: Gewölbe mit Pfeilern, Grabnischen, Sarkophagen, Altar und vergitterter Treppe), *Zahnwerkhalle* (Uhrwerkhallen: Kupferhalle mit Zifferblatt im Boden, Zahnrädern an den Wänden, Rohren und Wartungsbühne). Eigene Missionen bekommen einen schlichten *Steinring*. Unsichtbare Lichtblöcke verhindern, dass darin von selbst Monster entstehen. Einstellungen in `config.yml → structures`, Bauplan pro Mission mit `structure:` in `missions.yml` (`none` = alter Startpunkt). |
 | **Bosse & Spezialgegner** | 4 eigene Bosse mit mehreren Phasen und 10 Elite-Gegner, gebaut aus Block-Displays (keine eigenen Texturen nötig). Gefährliche Angriffe werden vorher am Boden angezeigt. Details siehe unten. |
 | **Datensicherheit** | Das normale Inventar wird beim Betreten gesichert und beim Verlassen wiederhergestellt, auch nach einem Absturz oder Logout. |
 
 ## Installation
 
-1. `DungeonCrawler-1.3.1.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.4.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -47,11 +48,13 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 /dc shop setzen kartentisch
 /dc shop setzen trankhaendler
 /dc shop setzen geschenkladen
-   … zum Missionsgebiet gehen …
-/dc mission start-setzen verfallene-mine
-/dc mission spawn-hinzu verfallene-mine     (optional, mehrmals; sonst Kreis um den Start)
 /dc bauen                Baumodus wieder aus
 ```
+
+Missionen brauchen seit 1.4.0 keine Einrichtung mehr: Beim ersten Start entsteht ihre Struktur von selbst.
+Wer eine Struktur an einer bestimmten Stelle haben will, stellt sich dort hin und nutzt `/dc mission struktur-hier <id>`
+(der Block unter den Füßen wird zur Bodenhöhe). Mit `structures.enabled: false` oder `structure: none` gilt wieder der alte Weg
+mit `/dc mission start-setzen <id>` und `/dc mission spawn-hinzu <id>`.
 
 Spieler öffnen die Missionen am Kartentisch oder mit `/dc missionen`.
 
@@ -68,6 +71,7 @@ Spieler öffnen die Missionen am Kartentisch oder mit `/dc missionen`.
 | `/dc setcamp` · `/dc bauen` · `/dc reload` · `/dc pack` | Admin |
 | `/dc shop setzen <typ>` · `/dc shop entfernen` | Händler aufstellen/entfernen |
 | `/dc mission liste\|neu\|start-setzen\|spawn-hinzu\|spawns-leeren\|starten <id>` | Missionen verwalten |
+| `/dc mission struktur-hier\|struktur-neu\|struktur-tp\|struktur-vergessen <id>` | Missions-Struktur an der eigenen Position bauen, an derselben Stelle neu bauen, hinteleportieren, vergessen (beim nächsten Start entsteht eine neue; die alten Blöcke bleiben) |
 | `/dc gegner liste` · `/dc gegner spawnen <id> [anzahl]` · `/dc gegner entfernen [radius]` | Bosse/Spezialgegner testen |
 | `/dc kristalle-geben <spieler> <menge>` · `/dc item <spieler> <id> [stärke]` · `/dc punkte <spieler> <n>` | Zum Testen |
 
@@ -154,10 +158,12 @@ mvn package
 - **1.2.1:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich, das Banknoten-Plugin des Servers war dort nicht vorhanden.
 - **1.3.0:** kompiliert gegen dieselbe Paper-API (Java 25, GitHub-Build). Kein Server-Test in der Build-Umgebung möglich. Neue Gegner, Boss, Artefakte, Totem, Tränke und Offline-Geschenke bitte zuerst auf einem Testserver ausprobieren. Vorhandene `shops.yml`, `mobs.yml`, `loot.yml` und `missions.yml` bekommen die neuen Einträge beim Start automatisch ergänzt; die neuen Missionen brauchen noch einen Startpunkt (`/dc mission start-setzen <id>`).
 - **1.3.1:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich.
+- **1.4.0:** kompiliert gegen dieselbe Paper-API (Java 25, GitHub-Build). Kein Server-Test in der Build-Umgebung möglich. Die Strukturen bitte zuerst auf einem Testserver ansehen; unbekannte Blocknamen werden im Log gemeldet und durch Luft ersetzt.
 - **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.
 
 ## Änderungen
 
+- **1.4.0:** Jede Mission bekommt eine eigene, passende Struktur, die beim ersten Start entsteht und danach wiederverwendet wird; der Startpunkt liegt darin (siehe *Missions-Strukturen* oben). Gespeichert in `structures.yml`. Missionen sind damit ohne `/dc mission start-setzen` startbar. Wer früher einen Startpunkt gesetzt hat, bekommt trotzdem die Struktur; den alten Startpunkt nutzt man weiter mit `structure: none` in `missions.yml`.
 - **1.3.1:** Im Tooltip von Artefakten, Heiltrank, Tränken, Menü-Item und Kristallen stand eine Zeile „Music Disc - 5“. Ursache: Diese Items nutzten seit 1.2.1 das Plattenbruchstück als Grund-Material, und dessen Beschreibungszeile ist im Spiel fest eingebaut und lässt sich nicht ausblenden. Sie nutzen jetzt Echo-Splitter (keine Zusatzzeile, keine Rechtsklick-Wirkung, Aussehen unverändert aus dem Resource Pack). `material: DISC_FRAGMENT_5` in einer vorhandenen `items.yml` wird automatisch umgestellt, Ausrüstung in der Hotbar wird beim Betreten des Dungeons neu erzeugt. Außerdem lassen sich Plugin-Items nicht mehr in Vanilla-Rezepten verwenden (vorher wurden z. B. 9 Kristalle zu einer Schallplatte), und lose Kristalle heißen jetzt „Kristall“.
 - **1.2.1:** Behebt die Meldung „This note could not be validated. It may be forged or expired.“ beim Trinken des Heiltranks. Ursache: Heiltrank, Tränke, Artefakte, Menü-Item und Kristalle waren intern Papier-Items, und Banknoten-/Scheck-Plugins (z. B. auf Vault-Basis) halten einen Rechtsklick mit Papier für eine Banknote. Diese Items nutzen jetzt ein neutrales Grund-Material ohne eigene Rechtsklick-Wirkung (Aussehen unverändert, kommt weiter aus dem Resource Pack). `material: PAPER` in einer vorhandenen `items.yml` wird automatisch umgestellt. Zusätzlich bricht das Plugin den Rechtsklick mit eigenen Items jetzt als Erstes ab, damit andere Plugins ihn nicht mehr verarbeiten.
 - **1.2.0:** Geschenkladen mit Postfach und 3 Geschenkpapieren. 7 neue Waffen und 5 neue Artefakte mit eigenen Texturen, die Artefakt-Effekte bestehen aus Block-Displays. Gegner lassen Waffen fallen (Drop-Tabellen in `loot.yml`, Bosse mit eigener Beute). Der Trankgürtel hat 3 Plätze: Slot 7, Slot 8 und die Nebenhand (Taste F). Lebensleisten über Monstern und Mitspielern. Beim Start ergänzt das Plugin in vorhandenen `items.yml`, `artifacts.yml` und `shops.yml` nur die fehlenden Einträge, eigene Werte und Kommentare bleiben. Wer bisher einen Trank ausgewählt hatte, bekommt ihn und bis zu zwei weitere gekaufte Tränke automatisch in den Gürtel.

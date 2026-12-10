@@ -148,3 +148,18 @@ healthbars:
   scale: 0.9
   # Gegner ohne Leiste (IDs aus mobs.yml oder Vanilla-Typen)
   exclude: [spiegelbild]
+
+# ------------------------------------------------------------
+# Missions-Strukturen (neu in 1.4.0)
+# Jede Mission bekommt eine eigene, passende Struktur. Sie entsteht beim ersten Start
+# der Mission in der Dungeon-Welt und wird danach immer wiederverwendet; der Startpunkt
+# liegt in der Struktur. Gespeichert in structures.yml.
+# Admin: /dc mission struktur-hier|struktur-neu|struktur-tp|struktur-vergessen <id>
+# ------------------------------------------------------------
+structures:
+  # false = altes Verhalten: Startpunkt per /dc mission start-setzen
+  enabled: true
+  # Abstand der Strukturen vom Lager (Blöcke)
+  distance: 200
+  # Mindestabstand zwischen zwei Strukturen (Blöcke)
+  spacing: 120

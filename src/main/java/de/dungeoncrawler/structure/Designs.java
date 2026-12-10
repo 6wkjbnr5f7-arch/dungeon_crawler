@@ -1,0 +1,50 @@
+package de.dungeoncrawler.structure;
+
+import de.dungeoncrawler.structure.designs.Eishof;
+import de.dungeoncrawler.structure.designs.Gruftsaal;
+import de.dungeoncrawler.structure.designs.Netzhain;
+import de.dungeoncrawler.structure.designs.Pfahlwacht;
+import de.dungeoncrawler.structure.designs.Steinring;
+import de.dungeoncrawler.structure.designs.Stollenhalle;
+import de.dungeoncrawler.structure.designs.Zahnwerkhalle;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Alle Baupläne und welche Mission standardmäßig welchen bekommt. */
+public final class Designs {
+    private static final Map<String, Design> ALL = new LinkedHashMap<>();
+    private static final Map<String, String> DEFAULTS = Map.of(
+            "verfallene-mine", "stollenhalle",
+            "sumpfwacht", "pfahlwacht",
+            "frostzitadelle", "eishof",
+            "nebelforst", "netzhain",
+            "vergessene-gruft", "gruftsaal",
+            "uhrwerkhallen", "zahnwerkhalle");
+
+    static {
+        for (Design d : new Design[]{new Stollenhalle(), new Pfahlwacht(), new Eishof(), new Netzhain(),
+                new Gruftsaal(), new Zahnwerkhalle(), new Steinring()}) {
+            ALL.put(d.id(), d);
+        }
+    }
+
+    private Designs() {}
+
+    public static Design get(String id) {
+        return id == null ? null : ALL.get(id.toLowerCase());
+    }
+
+    public static Iterable<Design> all() {
+        return ALL.values();
+    }
+
+    /** Bauplan für eine Mission: aus missions.yml (structure:) oder Standard; eigene Missionen bekommen den Steinring. */
+    public static Design forMission(String missionId, String configured) {
+        if (configured != null && !configured.isBlank()) {
+            Design d = get(configured);
+            if (d != null) return d;
+        }
+        return ALL.get(DEFAULTS.getOrDefault(missionId, "steinring"));
+    }
+}

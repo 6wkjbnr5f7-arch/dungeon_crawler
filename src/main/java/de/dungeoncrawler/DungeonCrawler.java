@@ -31,6 +31,7 @@ public final class DungeonCrawler extends JavaPlugin {
     private PackService pack;
     private ShopManager shops;
     private MissionManager missions;
+    private de.dungeoncrawler.structure.StructureManager structures;
     private Abilities abilities;
     private CustomMobs mobs;
     private TonicManager tonics;
@@ -54,6 +55,7 @@ public final class DungeonCrawler extends JavaPlugin {
         shops = new ShopManager(this);
         tonics = new TonicManager(this);
         missions = new MissionManager(this);
+        structures = new de.dungeoncrawler.structure.StructureManager(this);
         mobs = new CustomMobs(this);
         drops = new de.dungeoncrawler.loot.WeaponDrops(this);
         healthBars = new de.dungeoncrawler.hud.HealthBars(this);
@@ -71,6 +73,7 @@ public final class DungeonCrawler extends JavaPlugin {
         appendMissingEntries("missions.yml", "missions");
         loadConfigs();
         loadWorlds();
+        structures.load(); // nach den Welten, damit gespeicherte Positionen ihre Welt finden
 
         var pm = getServer().getPluginManager();
         pm.registerEvents(dungeon, this);
@@ -372,6 +375,7 @@ public final class DungeonCrawler extends JavaPlugin {
     public PackService pack() { return pack; }
     public ShopManager shops() { return shops; }
     public MissionManager missions() { return missions; }
+    public de.dungeoncrawler.structure.StructureManager structures() { return structures; }
     public Abilities abilities() { return abilities; }
     public CustomMobs mobs() { return mobs; }
     public TonicManager tonics() { return tonics; }

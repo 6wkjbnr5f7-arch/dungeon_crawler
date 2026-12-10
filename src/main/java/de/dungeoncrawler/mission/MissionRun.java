@@ -2,6 +2,7 @@ package de.dungeoncrawler.mission;
 
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -16,6 +17,9 @@ public final class MissionRun {
     public final UUID id = UUID.randomUUID();
     public final MissionDef def;
     public final Difficulty difficulty;
+    /** Startpunkt und Gegner-Spawnpunkte dieses Durchgangs (aus der Missions-Struktur oder missions.yml). */
+    public final Location start;
+    public final List<Location> spawns;
     public final List<UUID> players = new ArrayList<>();
     public final Set<UUID> mobs = new HashSet<>();
     public final BossBar bar = BossBar.bossBar(Component.empty(), 1f, BossBar.Color.YELLOW, BossBar.Overlay.NOTCHED_10);
@@ -27,9 +31,11 @@ public final class MissionRun {
     public int lives;
     public boolean victory;
 
-    public MissionRun(MissionDef def, Difficulty difficulty) {
+    public MissionRun(MissionDef def, Difficulty difficulty, Location start, List<Location> spawns) {
         this.def = def;
         this.difficulty = difficulty;
+        this.start = start;
+        this.spawns = spawns;
         this.lives = def.lives();
     }
 
