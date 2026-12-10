@@ -31,8 +31,9 @@ public final class Catalog {
                     GearType type = GearType.valueOf(s.getString("type", "MELEE").toUpperCase());
                     Material mat = Material.matchMaterial(s.getString("material", "PAPER"));
                     if (mat == null) throw new IllegalArgumentException("Unbekanntes Material " + s.getString("material"));
-                    // Papier (Standard älterer items.yml) kollidiert mit Banknoten-Plugins, siehe Gear.BASE
-                    if (mat == Material.PAPER) mat = Gear.BASE;
+                    // Papier (kollidiert mit Banknoten-Plugins) und Plattenbruchstück ("Music Disc"-Zeile
+                    // im Tooltip) aus älteren items.yml auf das aktuelle Grund-Material umstellen, siehe Gear.BASE
+                    if (Gear.LEGACY_BASES.contains(mat)) mat = Gear.BASE;
                     Rarity rarity = Rarity.valueOf(s.getString("rarity", "COMMON").toUpperCase());
                     Ench sig = s.isString("signature") ? Ench.parse(s.getString("signature")) : null;
                     items.put(id, new ItemDef(id, type, mat, s.getString("name", id), rarity,
