@@ -145,6 +145,10 @@ public final class Build {
         fill(x1, y1, z1, x2, y2, z2, of(m));
     }
 
+    public void fill(int x1, int y1, int z1, int x2, int y2, int z2, BlockData d) {
+        fill(x1, y1, z1, x2, y2, z2, (x, y, z) -> d);
+    }
+
     public void fill(int x1, int y1, int z1, int x2, int y2, int z2, String d) {
         fill(x1, y1, z1, x2, y2, z2, of(d));
     }
