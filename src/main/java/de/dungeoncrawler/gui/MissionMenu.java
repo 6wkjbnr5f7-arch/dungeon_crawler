@@ -39,8 +39,11 @@ public final class MissionMenu extends Menu {
             lore.add("<gray>Belohnung: <#7ff0dc>" + Math.round(m.rewardCrystals() * diff.rewards()) + " Kristalle"
                     + " <gray>+ " + m.rewardItems() + " Item" + (m.rewardItems() == 1 ? "" : "s"));
             lore.add("");
-            if (m.ready()) {
+            if (plugin.missions().ready(m)) {
                 lore.add("<yellow>Klicken zum Starten");
+                if (plugin.structures().uses(m) && plugin.structures().placed(m.id()) == null) {
+                    lore.add("<dark_gray>Beim ersten Start entsteht die " + plugin.structures().design(m).name() + ".");
+                }
                 lore.add("<dark_gray>Spieler im Umkreis von 10 Blöcken kommen mit.");
             } else {
                 lore.add("<red>Noch nicht eingerichtet");

@@ -10,6 +10,11 @@
 #   nebelweber, kettenwaerter, wurzelhirte, grabschaufler).
 #  boss: eigener Boss (schlackenkoloss, moorkoenigin, kryos, rostherz) oder ein Vanilla-Typ (6-fache Leben)
 #  Alle IDs mit Beschreibung: /dc gegner liste
+#
+#  structure: Bauplan der Missions-Struktur (entsteht beim ersten Start, Startpunkt liegt darin).
+#  Ohne Angabe bekommt jede Standard-Mission ihre eigene, eigene Missionen den Steinring.
+#  Baupläne: stollenhalle, pfahlwacht, eishof, netzhain, gruftsaal, zahnwerkhalle, steinring
+#  structure: none = keine Struktur, dann gilt start/spawns von oben (wie vor 1.4.0).
 # ============================================================
 format: 2
 missions:

@@ -94,6 +94,7 @@ public final class DcCommand implements BasicCommand {
             s.sendMessage(Text.mm("<yellow>/dc shop setzen <typ></yellow> <gray>– Händler hier aufstellen"));
             s.sendMessage(Text.mm("<yellow>/dc shop entfernen</yellow> <gray>– nächsten Händler entfernen"));
             s.sendMessage(Text.mm("<yellow>/dc mission neu|start-setzen|spawn-hinzu|spawns-leeren|starten|liste <id></yellow>"));
+            s.sendMessage(Text.mm("<yellow>/dc mission struktur-neu|struktur-hier|struktur-tp|struktur-vergessen <id></yellow> <gray>– Missions-Strukturen"));
             s.sendMessage(Text.mm("<yellow>/dc gegner liste|spawnen <id> [anzahl]|entfernen [radius]</yellow> <gray>– Bosse & Spezialgegner testen"));
             s.sendMessage(Text.mm("<yellow>/dc kristalle-geben <spieler> <menge></yellow>"));
             s.sendMessage(Text.mm("<yellow>/dc item <spieler> <id> [stärke]</yellow>"));
@@ -173,9 +174,17 @@ public final class DcCommand implements BasicCommand {
             case "liste" -> {
                 Text.send(s, "<gold>Missionen:");
                 for (MissionDef m : mm.all()) {
-                    s.sendMessage(Text.mm(" <yellow>" + m.id() + "</yellow> <gray>– " + m.name() + " · "
-                            + (m.ready() ? "<green>bereit" : "<red>Start fehlt") + " <gray>· Spawnpunkte: "
-                            + (m.spawns().isEmpty() ? "automatisch" : m.spawns().size())));
+                    var st = plugin.structures();
+                    String info;
+                    if (st.uses(m)) {
+                        var pl = st.placed(m.id());
+                        info = "<aqua>" + st.design(m).name() + "</aqua> <gray>· " + (pl == null ? "<yellow>entsteht beim ersten Start"
+                                : "<green>steht bei " + pl.origin().getBlockX() + " " + pl.origin().getBlockY() + " " + pl.origin().getBlockZ());
+                    } else {
+                        info = (m.ready() ? "<green>bereit" : "<red>Start fehlt") + " <gray>· Spawnpunkte: "
+                                + (m.spawns().isEmpty() ? "automatisch" : m.spawns().size());
+                    }
+                    s.sendMessage(Text.mm(" <yellow>" + m.id() + "</yellow> <gray>– " + m.name() + " · " + info));
                 }
             }
             case "neu" -> {
@@ -200,7 +209,36 @@ public final class DcCommand implements BasicCommand {
                 if (m == null) Text.send(p, "<red>Unbekannte Mission.");
                 else mm.start(p, m, mm.difficulty(plugin.dungeon().profile(p).difficulty));
             });
-            default -> Text.send(s, "<red>/dc mission neu|start-setzen|spawn-hinzu|spawns-leeren|starten|liste <id>");
+            case "struktur-neu", "struktur-hier" -> {
+                MissionDef m = id == null ? null : mm.get(id);
+                if (m == null) {
+                    Text.send(s, "<red>/dc mission " + action + " <id>");
+                    return;
+                }
+                org.bukkit.Location here = null;
+                if (action.equals("struktur-hier")) {
+                    if (!(s instanceof org.bukkit.entity.Player p) || !plugin.dungeon().isDungeonWorld(p.getWorld())) {
+                        Text.send(s, "<red>Nur als Spieler in einer Dungeon-Welt.");
+                        return;
+                    }
+                    here = p.getLocation();
+                }
+                Text.send(s, "Struktur „" + plugin.structures().design(m).name() + "“ wird errichtet ...");
+                plugin.structures().rebuild(m, here, () -> {
+                    var pl = plugin.structures().placed(m.id());
+                    Text.send(s, "<green>Fertig.</green> Start: " + pl.start().getBlockX() + " " + pl.start().getBlockY() + " " + pl.start().getBlockZ()
+                            + " <gray>(/dc mission struktur-tp " + m.id() + ")");
+                }, err -> Text.send(s, "<red>" + err));
+            }
+            case "struktur-tp" -> withPlayer(s, p -> {
+                var pl = id == null ? null : plugin.structures().placed(id);
+                if (pl == null) Text.send(p, "<red>Für diese Mission steht noch keine Struktur.");
+                else p.teleport(pl.start());
+            });
+            case "struktur-vergessen" -> Text.send(s, id != null && plugin.structures().forget(id)
+                    ? "Struktur vergessen. Beim nächsten Start entsteht eine neue (die alten Blöcke bleiben stehen)."
+                    : "<red>Für diese Mission ist keine Struktur gespeichert.");
+            default -> Text.send(s, "<red>/dc mission neu|start-setzen|spawn-hinzu|spawns-leeren|starten|liste|struktur-neu|struktur-hier|struktur-tp|struktur-vergessen <id>");
         }
     }
 
@@ -309,7 +347,8 @@ public final class DcCommand implements BasicCommand {
                     else if (args.length == 3 && args[1].equalsIgnoreCase("spawnen")) plugin.mobs().types().forEach(t -> out.add(t.id));
                 }
                 case "mission" -> {
-                    if (args.length == 2) out.addAll(List.of("liste", "neu", "start-setzen", "spawn-hinzu", "spawns-leeren", "starten"));
+                    if (args.length == 2) out.addAll(List.of("liste", "neu", "start-setzen", "spawn-hinzu", "spawns-leeren", "starten",
+                            "struktur-neu", "struktur-hier", "struktur-tp", "struktur-vergessen"));
                     else if (args.length == 3) plugin.missions().all().forEach(m -> out.add(m.id()));
                 }
                 default -> {}

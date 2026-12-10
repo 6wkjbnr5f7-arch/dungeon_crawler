@@ -65,6 +65,8 @@ public final class MissionManager implements Listener {
     private final Map<UUID, MissionRun> byPlayer = new HashMap<>();
     /** Offene Einladungen: eingeladener Spieler -> Durchgang, zu dem er eingeladen wurde. */
     private final Map<UUID, MissionRun> invites = new HashMap<>();
+    /** Spieler, deren Mission gerade auf den Bau ihrer Struktur wartet. */
+    private final java.util.Set<UUID> waitingForBuild = new java.util.HashSet<>();
     private YamlConfiguration yml;
 
     public MissionManager(DungeonCrawler plugin) {
@@ -120,7 +122,7 @@ public final class MissionManager implements Listener {
         return new MissionDef(id, s.getString("name", id), icon == null ? Material.MAP : icon,
                 s.getStringList("description"), Serial.location(s.getString("start", "")), spawns,
                 s.getInt("lives", 3), s.getInt("power", 1), s.getInt("reward-crystals", 100),
-                s.getInt("reward-items", 1), waves);
+                s.getInt("reward-items", 1), waves, s.getString("structure", ""));
     }
 
     /** Spezialgegner-ID (klein) oder Vanilla-Typ (groß); null wenn unbekannt. */
@@ -219,10 +221,16 @@ public final class MissionManager implements Listener {
         return byPlayer.containsKey(p.getUniqueId());
     }
 
+    /** Startbar? Mit Missions-Struktur reichen Wellen, sonst braucht es einen gesetzten Startpunkt. */
+    public boolean ready(MissionDef def) {
+        if (def.waves().isEmpty()) return false;
+        return plugin.structures().uses(def) || def.start() != null;
+    }
+
     // ------------------------------------------------------------ Start
 
     public void start(Player leader, MissionDef def, Difficulty diff) {
-        if (!def.ready()) {
+        if (!ready(def)) {
             Text.send(leader, "<red>Diese Mission ist noch nicht eingerichtet. Admin: /dc mission start-setzen " + def.id());
             return;
         }
@@ -230,7 +238,35 @@ public final class MissionManager implements Listener {
             Text.send(leader, "<red>Du bist bereits in einer Mission. Verlassen mit /dc verlassen");
             return;
         }
-        MissionRun run = new MissionRun(def, diff);
+        Location start;
+        List<Location> spawns;
+        var structures = plugin.structures();
+        if (structures.uses(def)) {
+            var placed = structures.placed(def.id());
+            if (placed == null) {
+                // Erster Start: Struktur errichten, danach geht es von selbst los
+                if (!waitingForBuild.add(leader.getUniqueId())) {
+                    Text.send(leader, "<gray>Die Struktur wird gerade errichtet, einen Moment ...");
+                    return;
+                }
+                Text.send(leader, "<gold>Zum ersten Mal hier!</gold> <gray>Die " + structures.design(def).name()
+                        + " für <gold>" + def.name() + "</gold> wird errichtet ...");
+                structures.ensure(def, () -> {
+                    waitingForBuild.remove(leader.getUniqueId());
+                    if (leader.isOnline() && plugin.dungeon().isActive(leader) && !inRun(leader)) start(leader, def, diff);
+                }, err -> {
+                    waitingForBuild.remove(leader.getUniqueId());
+                    if (leader.isOnline()) Text.send(leader, "<red>" + err);
+                });
+                return;
+            }
+            start = placed.start();
+            spawns = placed.spawns();
+        } else {
+            start = def.start();
+            spawns = def.spawns();
+        }
+        MissionRun run = new MissionRun(def, diff, start, spawns);
         // Spieler in der Nähe werden nicht mehr mitgezogen, sondern bekommen eine Einladung.
         List<Player> nearby = new ArrayList<>();
         for (Player p : leader.getWorld().getPlayers()) {
@@ -255,7 +291,7 @@ public final class MissionManager implements Listener {
         run.players.add(p.getUniqueId());
         byPlayer.put(p.getUniqueId(), run);
         p.closeInventory();
-        p.teleport(run.def.start());
+        p.teleport(run.start);
         p.setHealth(plugin.dungeon().maxHealthOf(p));
         p.showBossBar(run.bar);
         de.dungeoncrawler.util.Titles.show(p, "<gold>" + run.def.name(), run.difficulty.name() + " <gray>· " + run.players.size() + " Spieler", 300, 2500, 500);
@@ -530,10 +566,10 @@ public final class MissionManager implements Listener {
     /** Spawnpunkt: aus der Liste oder zufällig im Ring um den Start (sicherer Boden gesucht). */
     private Location spawnPoint(MissionRun run) {
         ThreadLocalRandom r = ThreadLocalRandom.current();
-        if (!run.def.spawns().isEmpty()) {
-            return run.def.spawns().get(r.nextInt(run.def.spawns().size())).clone().add(r.nextDouble(-1, 1), 0, r.nextDouble(-1, 1));
+        if (!run.spawns.isEmpty()) {
+            return run.spawns.get(r.nextInt(run.spawns.size())).clone().add(r.nextDouble(-0.4, 0.4), 0, r.nextDouble(-0.4, 0.4));
         }
-        Location start = run.def.start();
+        Location start = run.start;
         for (int attempt = 0; attempt < 12; attempt++) {
             double a = r.nextDouble(Math.PI * 2), d = r.nextDouble(8, 14);
             Location c = start.clone().add(Math.cos(a) * d, 0, Math.sin(a) * d);
@@ -687,7 +723,7 @@ public final class MissionManager implements Listener {
         p.setHealth(plugin.dungeon().maxHealthOf(p));
         p.setFireTicks(0);
         p.setFallDistance(0);
-        p.teleport(run.def.start());
+        p.teleport(run.start);
         p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 60, 4, false, false, true));
         for (Player other : players(run)) {
             de.dungeoncrawler.util.Titles.show(other, "<red>" + p.getName() + " ist gefallen!", run.lives > 0 ? "<gray>Verbleibende Leben: <red>" + run.lives
