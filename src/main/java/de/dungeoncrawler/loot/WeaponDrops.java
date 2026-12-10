@@ -103,12 +103,17 @@ public final class WeaponDrops {
         return classes.get("default");
     }
 
-    /** Zieht ein Item aus der Tabelle (erst die Seltenheit nach Gewicht, dann ein passendes Item). */
-    public ItemDef roll(Table t) {
+    /**
+     * Zieht ein Item aus der Tabelle (erst die Seltenheit nach Gewicht, dann ein passendes Item).
+     * Beute-Waffen (drop-only) gibt es nur von Spezialgegnern und Bossen: über eine feste Item-Liste
+     * oder, bei Typ-Tabellen, nur wenn der Gegner ein eigener ist ({@code custom}).
+     */
+    public ItemDef roll(Table t, boolean custom) {
         Map<Rarity, List<ItemDef>> byRarity = new EnumMap<>(Rarity.class);
         for (ItemDef d : plugin.catalog().all()) {
             if (!t.pool().contains(d.type()) && t.items().isEmpty()) continue;
             if (!t.items().isEmpty() && !t.items().contains(d.id())) continue;
+            if (d.dropOnly() && !custom) continue;
             byRarity.computeIfAbsent(d.rarity(), k -> new ArrayList<>()).add(d);
         }
         double total = 0;
@@ -135,7 +140,7 @@ public final class WeaponDrops {
         if (!enabled || killer == null) return;
         Table t = tableFor(dead);
         if (t.chance() <= 0 || ThreadLocalRandom.current().nextDouble() >= t.chance()) return;
-        ItemDef def = roll(t);
+        ItemDef def = roll(t, Keys.str(dead, Keys.CUSTOM) != null);
         if (def == null) return;
         Profile prof = plugin.dungeon().profile(killer);
         int bonus = t.powerBonus() + plugin.missions().lootPowerBonus(Keys.str(dead, Keys.RUN), prof.level);

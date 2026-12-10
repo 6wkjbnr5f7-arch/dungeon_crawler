@@ -7,13 +7,17 @@
 #  waves: Liste von Wellen. mobs: MONSTERTYP: Anzahl
 #  Statt eines Vanilla-Typs (ZOMBIE, SKELETON ...) geht auch eine Spezialgegner-ID
 #  (kriegstrommler, schattenpirscher, sporenbalg, schildwaechter, kristalldieb, funkenwerfer,
-#   nebelweber, kettenwaerter, wurzelhirte, grabschaufler).
-#  boss: eigener Boss (schlackenkoloss, moorkoenigin, kryos, rostherz) oder ein Vanilla-Typ (6-fache Leben)
+#   nebelweber, kettenwaerter, wurzelhirte, grabschaufler, neu in 1.5.0: aschenrufer, glutpanzer,
+#   boeenwirker, blitzruferin, muschelwaechter, tiefenrufer, sandwirbler, fluchbinder,
+#   splitterschuetze, klangkristall, ankerwerfer, irrgeist).
+#  boss: eigener Boss (schlackenkoloss, moorkoenigin, kryos, rostherz, neu: ambossfuerst, sturmgreif,
+#   gezeitenhueterin, sonnenwaechter, splitterkoenigin, grauflut) oder ein Vanilla-Typ (6-fache Leben)
 #  Alle IDs mit Beschreibung: /dc gegner liste
 #
 #  structure: Bauplan der Missions-Struktur (entsteht beim ersten Start, Startpunkt liegt darin).
 #  Ohne Angabe bekommt jede Standard-Mission ihre eigene, eigene Missionen den Steinring.
-#  Baupläne: stollenhalle, pfahlwacht, eishof, netzhain, gruftsaal, zahnwerkhalle, steinring
+#  Baupläne: stollenhalle, pfahlwacht, eishof, netzhain, gruftsaal, zahnwerkhalle, aschekessel,
+#  windkanzel, flutsaal, sonnenhof, splitterkrater, wrackhafen, steinring
 #  structure: none = keine Struktur, dann gilt start/spawns von oben (wie vor 1.4.0).
 # ============================================================
 format: 2
@@ -130,3 +134,118 @@ missions:
       - mobs: {PILLAGER: 3, nebelweber: 2, schattenpirscher: 2, grabschaufler: 1, EVOKER: 1}
       - mobs: {VINDICATOR: 2, PILLAGER: 2}
         boss: rostherz
+  # Neu in 1.5.0
+  glutschlund:
+    name: 'Glutschlund'
+    icon: MAGMA_BLOCK
+    description:
+      - 'Im Krater glüht eine Schmiede, die nie erkaltet.'
+      - 'Ihr Herr duldet kein fremdes Feuer.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 13
+    reward-crystals: 280
+    reward-items: 1
+    waves:
+      - mobs: {HUSK: 5, MAGMA_CUBE: 3, aschenrufer: 1}
+      - mobs: {ZOMBIE: 4, glutpanzer: 2, funkenwerfer: 1, kristalldieb: 1}
+      - mobs: {HUSK: 4, aschenrufer: 2, glutpanzer: 1, kriegstrommler: 1}
+      - mobs: {WITHER_SKELETON: 3, aschenrufer: 2, glutpanzer: 2, schildwaechter: 1}
+      - mobs: {HUSK: 2, MAGMA_CUBE: 2}
+        boss: ambossfuerst
+  sturmspitze:
+    name: 'Sturmspitze'
+    icon: FEATHER
+    description:
+      - 'Auf dem höchsten Gipfel heult der Wind.'
+      - 'Wer oben steht, sollte nicht ans Fallen denken.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 17
+    reward-crystals: 330
+    reward-items: 2
+    waves:
+      - mobs: {STRAY: 5, PHANTOM: 2, boeenwirker: 1}
+      - mobs: {SKELETON: 4, blitzruferin: 2, schattenpirscher: 1}
+      - mobs: {STRAY: 4, boeenwirker: 2, blitzruferin: 1, kristalldieb: 1}
+      - mobs: {PILLAGER: 3, VINDICATOR: 2, boeenwirker: 2, blitzruferin: 2, kriegstrommler: 1}
+      - mobs: {STRAY: 2, PHANTOM: 2}
+        boss: sturmgreif
+  gezeitentempel:
+    name: 'Gezeitentempel'
+    icon: PRISMARINE_SHARD
+    description:
+      - 'Ein Tempel, den das Meer zurückgegeben hat.'
+      - 'Seine Hüterin will ihn wieder versenken.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 22
+    reward-crystals: 420
+    reward-items: 2
+    waves:
+      - mobs: {DROWNED: 6, tiefenrufer: 1}
+      - mobs: {DROWNED: 4, GUARDIAN: 2, muschelwaechter: 2}
+      - mobs: {DROWNED: 5, tiefenrufer: 2, muschelwaechter: 1, sporenbalg: 1}
+      - mobs: {DROWNED: 4, muschelwaechter: 2, tiefenrufer: 2, kettenwaerter: 1, kristalldieb: 1}
+      - mobs: {DROWNED: 3}
+        boss: gezeitenhueterin
+  sonnengrab:
+    name: 'Sonnengrab'
+    icon: GOLD_BLOCK
+    description:
+      - 'Unter dem Sand schläft ein Wächter aus Gold.'
+      - 'Weck ihn nicht zur Mittagszeit.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 25
+    reward-crystals: 460
+    reward-items: 2
+    waves:
+      - mobs: {HUSK: 6, sandwirbler: 1}
+      - mobs: {HUSK: 4, SKELETON: 3, fluchbinder: 1, grabschaufler: 1}
+      - mobs: {HUSK: 4, sandwirbler: 2, fluchbinder: 1, kristalldieb: 1}
+      - mobs: {SKELETON: 3, HUSK: 3, fluchbinder: 2, sandwirbler: 1, kriegstrommler: 1}
+      - mobs: {HUSK: 3, SKELETON: 2}
+        boss: sonnenwaechter
+  kristallkluft:
+    name: 'Kristallkluft'
+    icon: AMETHYST_SHARD
+    description:
+      - 'Ein Riesengeode, aufgebrochen wie ein Ei.'
+      - 'Die Kristalle singen – und ihre Königin hört zu.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 28
+    reward-crystals: 520
+    reward-items: 2
+    waves:
+      - mobs: {ZOMBIE: 5, SKELETON: 3, splitterschuetze: 1}
+      - mobs: {SPIDER: 4, klangkristall: 1, splitterschuetze: 2}
+      - mobs: {SKELETON: 4, klangkristall: 2, nebelweber: 1, kristalldieb: 2}
+      - mobs: {ZOMBIE: 4, splitterschuetze: 2, klangkristall: 1, schattenpirscher: 2}
+      - mobs: {SKELETON: 3, splitterschuetze: 1}
+        boss: splitterkoenigin
+  nebelhafen:
+    name: 'Nebelhafen'
+    icon: BELL
+    description:
+      - 'Im Hafen liegt ein Schiff, das niemand gesteuert hat.'
+      - 'Wenn die Glocke läutet, kommt der Kapitän an Land.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 32
+    reward-crystals: 600
+    reward-items: 3
+    waves:
+      - mobs: {DROWNED: 4, ZOMBIE: 3, irrgeist: 1}
+      - mobs: {SKELETON: 4, ankerwerfer: 2, irrgeist: 1}
+      - mobs: {DROWNED: 4, PILLAGER: 2, irrgeist: 2, kettenwaerter: 1, kristalldieb: 1}
+      - mobs: {VINDICATOR: 3, ankerwerfer: 2, irrgeist: 2, funkenwerfer: 1, kriegstrommler: 1}
+      - mobs: {DROWNED: 3, SKELETON: 2}
+        boss: grauflut

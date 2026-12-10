@@ -254,6 +254,7 @@ public final class Gear {
             l.add("");
             l.add("<dark_gray><i>" + def.description());
         }
+        if (def.dropOnly()) l.add("<#c58cff>Beute – nur von Spezialgegnern und Bossen");
         return l;
     }
 

@@ -892,6 +892,14 @@ ITEMS = {
     "wurzelstab": ("handheld", club(hexc("#6b4a2e"), hexc("#4a3021"), hexc("#7ad45a"))),
     "richtbeil": ("handheld", axe(hexc("#5a5f6a"), hexc("#ff5a5a"), hexc("#2a1a1a"), big=True)),
     "bebenstab": ("handheld", club(hexc("#8d8f99"), DARKWOOD, hexc("#ffd36a"))),
+    # Neu in 1.5.0: Beute-Waffen
+    "ambosshammer": ("handheld", hammer(hexc("#3a3a42"), hexc("#ff8a2a"), DARKWOOD)),
+    "schlackenspalter": ("handheld", axe(hexc("#4a3f3a"), hexc("#ff6a2a"), hexc("#2a1a14"))),
+    "boeenklinge": ("handheld", sword(hexc("#dff4ff"), hexc("#7fc8ff"), hexc("#e8e8f0"), length=12, glow=hexc("#ffffff"))),
+    "gezeitendreizack": ("handheld", spear(hexc("#5fe0d0"), hexc("#2a6a7a"), hexc("#f2e6c8"))),
+    "sonnenzepter": ("handheld", club(hexc("#f2c84b"), hexc("#a8742a"), hexc("#ff7a2a"))),
+    "splitterdolche": ("handheld", sword(hexc("#c58cff"), hexc("#f0d8ff"), hexc("#3a2a5a"), length=9, width=2)),
+    "geistersaebel": ("handheld", rapier(hexc("#7ff0e0"), hexc("#d9a93a"), hexc("#1a2a2a"))),
     # Ruestung (Icons)
     # Artefakte
     "heilkreis": ("generated", disc_icon(hexc("#3fa34d"), heal_circle)),
@@ -938,11 +946,16 @@ BOWS = {
     "sirenenbogen": (hexc("#1f7a7a"), hexc("#e8c8ff"), hexc("#ff8fd0")),
     "dornenbogen": (hexc("#4f6a2a"), hexc("#e8e2d4"), hexc("#c43a6a")),
     "echobogen": (hexc("#5a4a8a"), hexc("#bff0ff"), hexc("#7dfcff")),
+    "greifenschwinge": (hexc("#e8e8f0"), hexc("#d9a93a"), hexc("#7fc8ff")),
+    "skarabaeusbogen": (hexc("#a8742a"), hexc("#e8e2d4"), hexc("#2fa87a")),
+    "prismabogen": (hexc("#8a5ad8"), hexc("#ffd8ff"), hexc("#7dfcff")),
 }
 CROSSBOWS = {
     "schwere_armbrust": (DARKWOOD, hexc("#8d96a0"), hexc("#e8e2d4")),
     "raureifarmbrust": (hexc("#3a4a5a"), hexc("#bfefff"), hexc("#ffffff")),
     "funkenarmbrust": (hexc("#5a2a1a"), hexc("#ffb36a"), hexc("#ffe08a")),
+    "muschelarmbrust": (hexc("#2a6a7a"), hexc("#f2b8c8"), hexc("#e8e2d4")),
+    "kanonenarmbrust": (hexc("#2a2a30"), hexc("#7ff0e0"), hexc("#d9a93a")),
 }
 
 

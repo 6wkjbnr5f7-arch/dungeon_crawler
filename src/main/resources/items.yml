@@ -11,6 +11,8 @@
 #  signature: feste Verzauberung bei UNIQUE-Items
 #  price-multiplier: optionaler Preisfaktor (Standard 1), z. B. für besonders starke Artefakte
 #  weight:    optional, wie oft das Item in Shops/Belohnungen gezogen wird (Standard 1, kleiner = seltener)
+#  drop-only: true = Beute-Waffe: nur als Drop von Spezialgegnern und Bossen (loot.yml),
+#             nie in Shops, Glückskisten, Überraschungspaketen oder Missionsbelohnungen
 # ============================================================
 items:
   # ---------------- Nahkampf ----------------
@@ -167,6 +169,76 @@ items:
     signature: ERSCHUETTERUNG
     description: 'Wo sie aufschlägt, zittert der Boden.'
 
+  # Neu in 1.5.0: Beute-Waffen (nur von Spezialgegnern und Bossen, siehe loot.yml)
+  ambosshammer:
+    type: MELEE
+    material: DIAMOND_AXE
+    name: 'Ambosshammer'
+    rarity: UNIQUE
+    damage: 13
+    speed: 0.7
+    signature: ERSCHUETTERUNG
+    drop-only: true
+    description: 'Der Ambossfürst schlug damit Funken aus Berggestein.'
+  schlackenspalter:
+    type: MELEE
+    material: IRON_AXE
+    name: 'Schlackenspalter'
+    rarity: RARE
+    damage: 10.5
+    speed: 0.9
+    drop-only: true
+    description: 'Noch warm vom Panzer eines Glutkäfers.'
+  boeenklinge:
+    type: MELEE
+    material: IRON_SWORD
+    name: 'Böenklinge'
+    rarity: RARE
+    damage: 6
+    speed: 2.0
+    drop-only: true
+    description: 'Pfeift leise, wenn sie die Luft schneidet.'
+  gezeitendreizack:
+    type: MELEE
+    material: DIAMOND_SWORD
+    name: 'Gezeitendreizack'
+    rarity: UNIQUE
+    damage: 9
+    speed: 1.2
+    signature: FROSTBISS
+    drop-only: true
+    description: 'Seine Zinken sind kalt wie die Tiefsee.'
+  sonnenzepter:
+    type: MELEE
+    material: DIAMOND_AXE
+    name: 'Sonnenzepter'
+    rarity: UNIQUE
+    damage: 10
+    speed: 1.0
+    signature: FEUERKLINGE
+    drop-only: true
+    description: 'In seiner Kugel brennt ein Stück Mittagssonne.'
+  splitterdolche:
+    type: MELEE
+    material: DIAMOND_SWORD
+    name: 'Splitterdolche'
+    rarity: UNIQUE
+    damage: 4.5
+    speed: 3.2
+    signature: HINRICHTUNG
+    drop-only: true
+    description: 'Zwei Kristallsplitter aus Vitreas Krone.'
+  geistersaebel:
+    type: MELEE
+    material: DIAMOND_SWORD
+    name: 'Geistersäbel'
+    rarity: UNIQUE
+    damage: 8.5
+    speed: 1.6
+    signature: LEBENSRAUB
+    drop-only: true
+    description: 'Die Klinge leuchtet im Nebel türkis.'
+
   # ---------------- Fernkampf ----------------
   jaegerbogen:
     type: RANGED
@@ -230,6 +302,51 @@ items:
     damage: 1.75
     signature: SPRENGPFEIL
     description: 'Die Bolzen sind mit Zündpulver gefüllt.'
+
+  # Neu in 1.5.0: Beute-Waffen
+  greifenschwinge:
+    type: RANGED
+    material: BOW
+    name: 'Greifenschwinge'
+    rarity: UNIQUE
+    damage: 1.35
+    signature: MEHRFACHSCHUSS
+    drop-only: true
+    description: 'Mit Federn von Kaskarr bespannt.'
+  muschelarmbrust:
+    type: RANGED
+    material: CROSSBOW
+    name: 'Muschelarmbrust'
+    rarity: RARE
+    damage: 1.7
+    drop-only: true
+    description: 'Der Bügel ist eine einzige, riesige Muschelschale.'
+  skarabaeusbogen:
+    type: RANGED
+    material: BOW
+    name: 'Skarabäusbogen'
+    rarity: RARE
+    damage: 1.3
+    drop-only: true
+    description: 'Goldene Käfer zieren die Wurfarme.'
+  prismabogen:
+    type: RANGED
+    material: BOW
+    name: 'Prismabogen'
+    rarity: UNIQUE
+    damage: 1.25
+    signature: ABPRALLER
+    drop-only: true
+    description: 'Jeder Pfeil bricht sich wie Licht im Kristall.'
+  kanonenarmbrust:
+    type: RANGED
+    material: CROSSBOW
+    name: 'Kanonenarmbrust'
+    rarity: UNIQUE
+    damage: 1.9
+    signature: SPRENGPFEIL
+    drop-only: true
+    description: 'Aus dem Wrack eines Geisterschiffs geborgen.'
 
   # ---------------- Rüstung ----------------
   wanderjacke:

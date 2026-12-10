@@ -39,7 +39,7 @@ public final class Catalog {
                     items.put(id, new ItemDef(id, type, mat, s.getString("name", id), rarity,
                             s.getDouble("damage", 1), s.getDouble("speed", 1.6), s.getDouble("armor", 0),
                             sig, s.getString("description", ""), Math.max(0.1, s.getDouble("price-multiplier", 1)),
-                            Math.max(0, s.getDouble("weight", 1))));
+                            Math.max(0, s.getDouble("weight", 1)), s.getBoolean("drop-only", false)));
                 } catch (Exception e) {
                     log.warning("items.yml: Eintrag '" + id + "' fehlerhaft: " + e.getMessage());
                 }
@@ -74,12 +74,15 @@ public final class Catalog {
         return artifact(id).getDouble("cooldown", 15);
     }
 
-    /** Zufälliges Item aus den angegebenen Typen, gewichtet nach Seltenheit. */
+    /**
+     * Zufälliges Item aus den angegebenen Typen, gewichtet nach Seltenheit (Shops, Glückskiste, Geschenke,
+     * Missionsbelohnungen). Beute-Waffen (drop-only) sind hier nie dabei.
+     */
     public ItemDef random(Collection<GearType> types, Random rnd) {
         List<ItemDef> pool = new ArrayList<>();
         double total = 0;
         for (ItemDef d : items.values()) {
-            if (types.contains(d.type())) {
+            if (types.contains(d.type()) && !d.dropOnly()) {
                 pool.add(d);
                 total += d.rarity().weight * d.weight();
             }
