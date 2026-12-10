@@ -121,7 +121,7 @@ public final class Stollenhalle extends Base {
             b.set(-3, y, 15, y < 3 ? "spruce_fence" : "scaffolding[distance=0,bottom=false]");
             b.set(3, y, 15, y < 3 ? "spruce_fence" : "scaffolding[distance=0,bottom=false]");
         }
-        for (int y = 5; y <= TOP; y++) b.set(0, y, 14, "chain[axis=y]");
+        for (int y = 5; y <= TOP; y++) b.set(0, y, 14, CHAIN);
         b.set(0, 4, 14, "lantern[hanging=true]");
         b.set(2, 2, 13, "barrel[facing=up]");
 

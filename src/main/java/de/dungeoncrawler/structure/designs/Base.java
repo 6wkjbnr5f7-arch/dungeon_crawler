@@ -9,6 +9,8 @@ import java.util.List;
 
 /** Gemeinsame Hilfen der Baupläne. */
 abstract class Base implements Design {
+    /** Kette (seit 1.21.9 heißt sie iron_chain). */
+    static final org.bukkit.block.data.BlockData CHAIN = Build.first("iron_chain[axis=y]", "chain[axis=y]");
 
     /** Spawnpunkte (x, z Paare) auf Standhöhe y = 1, nur wo Platz ist. */
     static List<Location> spawns(Build b, int... xz) {
@@ -26,7 +28,7 @@ abstract class Base implements Design {
 
     /** Hängende Laterne an einer Kette von der Decke (y = Deckenhöhe - 1 abwärts). */
     static void hangLantern(Build b, int x, int topY, int z, int chain, String lantern) {
-        for (int i = 0; i < chain; i++) b.set(x, topY - i, z, "chain[axis=y]");
+        for (int i = 0; i < chain; i++) b.set(x, topY - i, z, CHAIN);
         b.set(x, topY - chain, z, lantern + "[hanging=true]");
     }
 

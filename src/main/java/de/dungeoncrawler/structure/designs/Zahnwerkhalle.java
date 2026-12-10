@@ -80,8 +80,8 @@ public final class Zahnwerkhalle extends Base {
                 b.set(sx, 1, sz, "chiseled_tuff");
                 b.set(sx, 4, sz, bulb);
                 b.set(sx, TOP - 1, sz, Build.first("waxed_chiseled_copper", cut));
-                b.set(sx + (sx < 0 ? 1 : -1), TOP, sz, "chain[axis=y]");
-                b.set(sx + (sx < 0 ? 1 : -1), TOP - 1, sz, "chain[axis=y]");
+                b.set(sx + (sx < 0 ? 1 : -1), TOP, sz, CHAIN);
+                b.set(sx + (sx < 0 ? 1 : -1), TOP - 1, sz, CHAIN);
                 b.set(sx + (sx < 0 ? 1 : -1), TOP - 2, sz, "lantern[hanging=true]");
             }
         }

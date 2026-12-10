@@ -95,7 +95,7 @@ public final class Gruftsaal extends Base {
             b.fill(sx, 1, -H + 2, sx + 2, 4, -H + 4, "air");
             b.fill(sx, 1, -H + 5, sx + 2, 4, -H + 5, "iron_bars");
             b.set(sx + 1, 1, -H + 2, "bone_block[axis=y]");
-            b.set(sx + 1, 4, -H + 3, "chain[axis=y]");
+            b.set(sx + 1, 4, -H + 3, CHAIN);
         }
 
         // Spinnweben in den oberen Ecken
