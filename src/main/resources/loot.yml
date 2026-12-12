@@ -35,19 +35,19 @@ classes:
     rarity: {common: 0, rare: 55, unique: 45}
     power-bonus: 2
 mobs:
-  # --- Bosse: eigene Beute passend zum Thema
+  # --- Bosse: eigene Beute passend zum Thema, die neueren mit ihren Beute-Waffen (drop-only)
   schlackenkoloss: {chance: 1.0, items: [glockenschlaeger, felsbrecher, funkenrapier, glutspeer], rarity: {common: 0, rare: 55, unique: 45}, power-bonus: 2}
   moorkoenigin: {chance: 1.0, items: [dornenlanze, nachtsense, mondsichel, sirenenbogen], rarity: {common: 0, rare: 55, unique: 45}, power-bonus: 2}
-  kryos: {chance: 1.0, items: [frostklinge, raureifarmbrust, schwere_armbrust, sturmbogen], rarity: {common: 0, rare: 50, unique: 50}, power-bonus: 2}
-  rostherz: {chance: 1.0, items: [zahnradhammer, zahnradharnisch, funkenarmbrust, bebenstab, kristallweste], rarity: {common: 0, rare: 50, unique: 50}, power-bonus: 3}
-  # Neu in 1.5.0: Bosse lassen ihre Beute-Waffen fallen (drop-only, gibt es sonst nirgends)
   ambossfuerst: {chance: 1.0, items: [ambosshammer, schlackenspalter], rarity: {common: 0, rare: 45, unique: 55}, power-bonus: 3}
+  kryos: {chance: 1.0, items: [frostklinge, raureifarmbrust, schwere_armbrust, sturmbogen], rarity: {common: 0, rare: 50, unique: 50}, power-bonus: 2}
   sturmgreif: {chance: 1.0, items: [greifenschwinge, boeenklinge], rarity: {common: 0, rare: 45, unique: 55}, power-bonus: 3}
+  rostherz: {chance: 1.0, items: [zahnradhammer, zahnradharnisch, funkenarmbrust, bebenstab, kristallweste], rarity: {common: 0, rare: 50, unique: 50}, power-bonus: 3}
   gezeitenhueterin: {chance: 1.0, items: [gezeitendreizack, muschelarmbrust], rarity: {common: 0, rare: 45, unique: 55}, power-bonus: 3}
   sonnenwaechter: {chance: 1.0, items: [sonnenzepter, skarabaeusbogen], rarity: {common: 0, rare: 45, unique: 55}, power-bonus: 4}
   splitterkoenigin: {chance: 1.0, items: [splitterdolche, prismabogen], rarity: {common: 0, rare: 0, unique: 100}, power-bonus: 4}
   grauflut: {chance: 1.0, items: [geistersaebel, kanonenarmbrust], rarity: {common: 0, rare: 0, unique: 100}, power-bonus: 5}
-  # --- Neue Spezialgegner: seltene Chance auf die Beute-Waffen ihrer Mission
+  # --- Spezialgegner: seltene Chance auf die Beute-Waffen ihrer Mission
+  #     (Spezialgegner ohne eigenen Eintrag nutzen die Klasse elite)
   aschenrufer: {chance: 0.10, items: [schlackenspalter, ambosshammer], rarity: {common: 0, rare: 85, unique: 15}, power-bonus: 1}
   glutpanzer: {chance: 0.12, items: [schlackenspalter, ambosshammer], rarity: {common: 0, rare: 85, unique: 15}, power-bonus: 1}
   boeenwirker: {chance: 0.10, items: [boeenklinge, greifenschwinge], rarity: {common: 0, rare: 85, unique: 15}, power-bonus: 1}
@@ -61,22 +61,22 @@ mobs:
   ankerwerfer: {chance: 0.10, items: [kanonenarmbrust, geistersaebel], rarity: {common: 0, rare: 0, unique: 100}, power-bonus: 1}
   irrgeist: {chance: 0.10, items: [geistersaebel, kanonenarmbrust], rarity: {common: 0, rare: 0, unique: 100}, power-bonus: 1}
   # --- Vanilla-Gegner
-  VINDICATOR: {chance: 0.08, pool: [MELEE], rarity: {common: 60, rare: 32, unique: 8}}
-  PILLAGER: {chance: 0.06, pool: [RANGED], rarity: {common: 65, rare: 28, unique: 7}}
-  SKELETON: {chance: 0.04, pool: [RANGED]}
-  STRAY: {chance: 0.05, pool: [RANGED], rarity: {common: 60, rare: 32, unique: 8}}
-  WITHER_SKELETON: {chance: 0.08, pool: [MELEE], rarity: {common: 50, rare: 38, unique: 12}}
   ZOMBIE: {chance: 0.03, pool: [MELEE]}
   HUSK: {chance: 0.03, pool: [MELEE]}
+  SKELETON: {chance: 0.04, pool: [RANGED]}
+  STRAY: {chance: 0.05, pool: [RANGED], rarity: {common: 60, rare: 32, unique: 8}}
+  PILLAGER: {chance: 0.06, pool: [RANGED], rarity: {common: 65, rare: 28, unique: 7}}
+  VINDICATOR: {chance: 0.08, pool: [MELEE], rarity: {common: 60, rare: 32, unique: 8}}
+  WITHER_SKELETON: {chance: 0.08, pool: [MELEE], rarity: {common: 50, rare: 38, unique: 12}}
   EVOKER: {chance: 0.15, pool: [MELEE, RANGED], rarity: {common: 40, rare: 42, unique: 18}}
   RAVAGER: {chance: 0.25, pool: [MELEE, RANGED], rarity: {common: 30, rare: 45, unique: 25}}
-  # --- Beschwörungen lassen nichts fallen
+  # --- Beschwörungen lassen (fast) nichts fallen
   glutling: {chance: 0}
+  schlackenbrocken: {chance: 0.05}
   spiegelbild: {chance: 0}
   moorleiche: {chance: 0}
-  sporling: {chance: 0}
   frostwaechter: {chance: 0}
-  schlackenbrocken: {chance: 0.05}
+  sporling: {chance: 0}
   zahnradling: {chance: 0}
   schmiedefunke: {chance: 0}
   federling: {chance: 0}

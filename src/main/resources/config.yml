@@ -106,7 +106,9 @@ leveling:
   # Verzauberungspunkte pro Stufenaufstieg
   points-per-level: 1
 
+# ------------------------------------------------------------
 # Schwierigkeitsgrade für Missionen
+# ------------------------------------------------------------
 difficulties:
   normal:
     name: '<green>Normal'
@@ -152,14 +154,14 @@ healthbars:
   exclude: [spiegelbild]
 
 # ------------------------------------------------------------
-# Missions-Strukturen (neu in 1.4.0)
+# Missions-Strukturen
 # Jede Mission bekommt eine eigene, passende Struktur. Sie entsteht beim ersten Start
 # der Mission in der Dungeon-Welt und wird danach immer wiederverwendet; der Startpunkt
 # liegt in der Struktur. Gespeichert in structures.yml.
 # Admin: /dc mission struktur-hier|struktur-neu|struktur-tp|struktur-vergessen <id>
 # ------------------------------------------------------------
 structures:
-  # false = altes Verhalten: Startpunkt per /dc mission start-setzen
+  # false = Startpunkt wie früher per /dc mission start-setzen
   enabled: true
   # Abstand der Strukturen vom Lager (Blöcke)
   distance: 200
