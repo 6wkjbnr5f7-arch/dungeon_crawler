@@ -3,6 +3,9 @@ package de.dungeoncrawler.structure;
 import de.dungeoncrawler.structure.designs.Aschekessel;
 import de.dungeoncrawler.structure.designs.Eishof;
 import de.dungeoncrawler.structure.designs.Flutsaal;
+import de.dungeoncrawler.structure.designs.Gehoeft;
+import de.dungeoncrawler.structure.designs.Pilzhoehle;
+import de.dungeoncrawler.structure.designs.Zeltlager;
 import de.dungeoncrawler.structure.designs.Sonnenhof;
 import de.dungeoncrawler.structure.designs.Splitterkrater;
 import de.dungeoncrawler.structure.designs.Windkanzel;
@@ -27,18 +30,21 @@ public final class Designs {
             Map.entry("nebelforst", "netzhain"),
             Map.entry("vergessene-gruft", "gruftsaal"),
             Map.entry("uhrwerkhallen", "zahnwerkhalle"),
-            // Neu in 1.5.0
             Map.entry("glutschlund", "aschekessel"),
             Map.entry("sturmspitze", "windkanzel"),
             Map.entry("gezeitentempel", "flutsaal"),
             Map.entry("sonnengrab", "sonnenhof"),
             Map.entry("kristallkluft", "splitterkrater"),
-            Map.entry("nebelhafen", "wrackhafen"));
+            Map.entry("nebelhafen", "wrackhafen"),
+            Map.entry("verlassener-hof", "gehoeft"),
+            Map.entry("pilzgrotte", "pilzhoehle"),
+            Map.entry("raeuberlager", "zeltlager"));
 
     static {
         for (Design d : new Design[]{new Stollenhalle(), new Pfahlwacht(), new Eishof(), new Netzhain(),
                 new Gruftsaal(), new Zahnwerkhalle(), new Aschekessel(), new Windkanzel(), new Flutsaal(),
-                new Sonnenhof(), new Splitterkrater(), new Wrackhafen(), new Steinring()}) {
+                new Sonnenhof(), new Splitterkrater(), new Wrackhafen(), new Gehoeft(), new Pilzhoehle(), new Zeltlager(),
+                new Steinring()}) {
             ALL.put(d.id(), d);
         }
     }

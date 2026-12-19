@@ -31,7 +31,7 @@ public final class Pfahlwacht extends Base {
             b.disc(p[0], p[1], 0, p[2], Build.of("water"));
             for (int i = 0; i < p[2] + 1; i++) {
                 int x = p[0] + b.rnd.nextInt(-p[2] + 1, p[2]), z = p[1] + b.rnd.nextInt(-p[2] + 1, p[2]);
-                if (b.block(x, 0, z).getType() == Material.WATER) b.setIfAir(x, 1, z, "lily_pad");
+                if (b.type(x, 0, z) == Material.WATER) b.setIfAir(x, 1, z, "lily_pad");
             }
             b.set(p[0], 0, p[1], "water");
             b.set(p[0] + 1, 1, p[1], "big_dripleaf[facing=north,tilt=none,waterlogged=false]");
@@ -104,7 +104,7 @@ public final class Pfahlwacht extends Base {
         // Streuung: Farne, Pilze, tote Büsche
         for (int i = 0; i < 60; i++) {
             int x = b.rnd.nextInt(-H + 2, H - 1), z = b.rnd.nextInt(-H + 2, H - 1);
-            Material top = b.block(x, 0, z).getType();
+            Material top = b.type(x, 0, z);
             if (top == Material.WATER || !b.isAir(x, 1, z)) continue;
             String[] deco = {"short_grass", "fern", "brown_mushroom", "dead_bush", "moss_carpet", "short_grass"};
             String d = deco[b.rnd.nextInt(deco.length)];

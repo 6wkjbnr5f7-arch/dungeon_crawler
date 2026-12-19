@@ -151,6 +151,12 @@ public final class ConfigLayout {
                 if (userComments.contains(l.trim())) known = true;
             }
             List<String> lead = hasComment && !known ? new ArrayList<>(de.lead()) : new ArrayList<>();
+            // Wird der neue Eintrag der erste seiner Gruppe, wandert die Überschrift vom bisherigen ersten zu ihm
+            if (hasComment && known && at < list.size() && sameComments(list.get(at).lead(), de.lead())) {
+                Entry first = list.get(at);
+                lead = new ArrayList<>(first.lead());
+                list.set(at, new Entry(first.key(), new ArrayList<>(), first.body()));
+            }
             list.add(at, new Entry(de.key(), lead, new ArrayList<>(de.body())));
             have.add(de.key());
             added.add(de.key());
@@ -220,6 +226,19 @@ public final class ConfigLayout {
             keep.add(l);
         }
         return keep;
+    }
+
+    /** Enthält {@code lead} alle Kommentarzeilen aus {@code header} (Leerzeichen am Rand egal)? */
+    private static boolean sameComments(List<String> lead, List<String> header) {
+        Set<String> have = new HashSet<>();
+        for (String l : lead) if (l.trim().startsWith("#")) have.add(l.trim());
+        boolean any = false;
+        for (String l : header) {
+            if (!l.trim().startsWith("#")) continue;
+            any = true;
+            if (!have.contains(l.trim())) return false;
+        }
+        return any;
     }
 
     private static boolean isTopLevel(String line) {
