@@ -167,3 +167,8 @@ structures:
   distance: 200
   # Mindestabstand zwischen zwei Strukturen (Blöcke)
   spacing: 120
+  # Waagerechte Vergrößerung der Baupläne (1.0 = Größe bis 1.5.x, höchstens 2.5). Die Höhe bleibt gleich.
+  scale: 1.5
+  # Strukturen, die noch in einer anderen Größe stehen, beim nächsten Start der Mission an ihrer Stelle
+  # neu bauen (nicht, wenn das Lager oder eine andere Struktur zu nah liegt).
+  resize-existing: true

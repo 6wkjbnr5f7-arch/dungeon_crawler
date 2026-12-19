@@ -4,7 +4,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 
 import java.util.HashMap;
@@ -14,6 +13,11 @@ import java.util.Random;
 /**
  * Setzt Blöcke relativ zum Mittelpunkt einer Struktur. x/z laufen von -half bis +half,
  * y = 0 ist die Bodenschicht (man steht auf y = 1). Physik ist beim Bauen aus.
+ *
+ * <p>Die Baupläne zeichnen in ihrem eigenen Raster. Gebaut wird zuerst in einen Puffer, {@link #flush()} überträgt
+ * ihn dann waagerecht um {@link #scale} vergrößert in die Welt (die Höhe bleibt). Flächen und Mauern wachsen mit,
+ * kleine Teile (Laternen, Zäune, Schienen, Fackeln ...) bleiben einzeln: Ein Rasterfeld, das zwei Spalten in der
+ * Welt abdeckt, bekommt sie nur doppelt, wenn sie dort als Linie weiterlaufen.
  */
 public final class Build {
     /** Liefert für eine Position den Block (Paletten, Muster). */
@@ -22,20 +26,56 @@ public final class Build {
         BlockData at(int x, int y, int z);
     }
 
+    /** Block-Eigenschaften (austauschbar, damit sich Baupläne auch ohne Server prüfen lassen). */
+    public interface Props {
+        boolean air(Material m);
+
+        boolean solid(Material m);
+
+        boolean occluding(Material m);
+    }
+
+    public static Props props = new Props() {
+        @Override public boolean air(Material m) { return m.isAir(); }
+        @Override public boolean solid(Material m) { return m.isSolid(); }
+        @Override public boolean occluding(Material m) { return m.isOccluding(); }
+    };
+
     private static final Map<String, BlockData> CACHE = new HashMap<>();
+    private static final Map<Material, Boolean> DETAIL = new HashMap<>();
+
+    /** Ein gesetztes Rasterfeld; {@code pal} ist die Palette, aus der es stammt (für frische Zufallsblöcke beim Vergrößern). */
+    private record Cell(BlockData data, Pal pal) {}
 
     public final World world;
     public final int ox, oy, oz;
+    /** Halbe Kantenlänge im Raster des Bauplans. */
     public final int half;
+    /** Waagerechte Vergrößerung beim Übertragen in die Welt (1 = unverändert). */
+    public final double scale;
     public final Random rnd;
+    private final BlockData ground;
+    private final Map<Long, Cell> cells = new HashMap<>();
+    private int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE,
+            minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
 
-    public Build(World world, int ox, int oy, int oz, int half, long seed) {
+    /**
+     * @param ground Block, der unter der Bodenschicht liegt (Fundament); darüber ist vor dem Bau alles Luft
+     */
+    public Build(World world, int ox, int oy, int oz, int half, double scale, BlockData ground, long seed) {
         this.world = world;
         this.ox = ox;
         this.oy = oy;
         this.oz = oz;
         this.half = half;
+        this.scale = Math.max(1.0, scale);
+        this.ground = ground;
         this.rnd = new Random(seed);
+    }
+
+    /** Halbe Kantenlänge in der Welt für einen Bauplan mit halber Kantenlänge {@code half}. */
+    public static int scaledHalf(int half, double scale) {
+        return (int) Math.ceil(half * Math.max(1.0, scale));
     }
 
     // ------------------------------------------------------------ Blockdaten
@@ -47,7 +87,7 @@ public final class Build {
                 return Bukkit.createBlockData(k.contains(":") ? k : "minecraft:" + k);
             } catch (IllegalArgumentException e) {
                 Bukkit.getLogger().warning("[DungeonCrawler] Unbekannter Block in Struktur: " + k);
-                return Material.AIR.createBlockData();
+                return Bukkit.createBlockData(Material.AIR);
             }
         });
     }
@@ -62,11 +102,11 @@ public final class Build {
     }
 
     public static BlockData data(Material m) {
-        return m.createBlockData();
+        return Bukkit.createBlockData(m);
     }
 
     public static Pal of(Material m) {
-        BlockData d = m.createBlockData();
+        BlockData d = Bukkit.createBlockData(m);
         return (x, y, z) -> d;
     }
 
@@ -84,7 +124,7 @@ public final class Build {
         for (int i = 0; i < n; i++) {
             w[i] = (Integer) weightsAndBlocks[i * 2];
             Object b = weightsAndBlocks[i * 2 + 1];
-            d[i] = b instanceof Material m ? m.createBlockData() : b instanceof BlockData bd ? bd : data(String.valueOf(b));
+            d[i] = b instanceof Material m ? Bukkit.createBlockData(m) : b instanceof BlockData bd ? bd : data(String.valueOf(b));
             total += w[i];
         }
         final int sum = total;
@@ -100,17 +140,51 @@ public final class Build {
 
     // ------------------------------------------------------------ Setzen
 
-    public Block block(int x, int y, int z) {
-        return world.getBlockAt(ox + x, oy + y, oz + z);
+    private static long key(int x, int y, int z) {
+        return ((long) (x + 2048) << 24) | ((long) (y + 2048) << 12) | (z + 2048);
+    }
+
+    private Cell cell(int x, int y, int z) {
+        return cells.get(key(x, y, z));
+    }
+
+    private void put(int x, int y, int z, BlockData d, Pal p) {
+        cells.put(key(x, y, z), new Cell(d, p));
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+    }
+
+    /** Blockdaten an einer Stelle des Rasters (noch nicht Gesetztes: Luft über dem Boden, sonst Fundament). */
+    public BlockData get(int x, int y, int z) {
+        Cell c = cell(x, y, z);
+        if (c != null) return c.data();
+        return y >= 1 ? data("air") : ground;
+    }
+
+    public Material type(int x, int y, int z) {
+        return get(x, y, z).getMaterial();
+    }
+
+    /** Kann man dort durchlaufen (Luft, Pflanzen, Fackeln ...)? */
+    public boolean passable(int x, int y, int z) {
+        Material m = type(x, y, z);
+        return props.air(m) || !props.solid(m);
+    }
+
+    public boolean solid(int x, int y, int z) {
+        return props.solid(type(x, y, z));
     }
 
     public void set(int x, int y, int z, BlockData d) {
-        Block b = block(x, y, z);
-        b.setBlockData(d, false);
+        put(x, y, z, d, null);
     }
 
     public void set(int x, int y, int z, Material m) {
-        set(x, y, z, m.createBlockData());
+        set(x, y, z, Bukkit.createBlockData(m));
     }
 
     public void set(int x, int y, int z, String d) {
@@ -119,11 +193,11 @@ public final class Build {
 
     public void set(int x, int y, int z, Pal p) {
         BlockData d = p.at(x, y, z);
-        if (d != null) set(x, y, z, d);
+        if (d != null) put(x, y, z, d, p);
     }
 
     public boolean isAir(int x, int y, int z) {
-        return block(x, y, z).getType().isAir();
+        return props.air(type(x, y, z));
     }
 
     /** Nur setzen, wenn dort Luft ist (Dekoration, die nichts überschreiben soll). */
@@ -196,8 +270,73 @@ public final class Build {
                 if (isAir(x, y, z)) set(x, y, z, light);
     }
 
-    /** Position in der Welt (Blockmitte), relativ zur Struktur. */
+    /** Position in der Welt (Blockmitte), relativ zur Struktur, im Raster des Bauplans angegeben. */
     public Location loc(double x, double y, double z, float yaw) {
-        return new Location(world, ox + x + 0.5, oy + y, oz + z + 0.5, yaw, 0f);
+        return new Location(world, ox + Math.round(x * scale) + 0.5, oy + y, oz + Math.round(z * scale) + 0.5, yaw, 0f);
+    }
+
+    // ------------------------------------------------------------ Übertragen
+
+    /** Überträgt den Puffer vergrößert in die Welt. Liefert die Zahl der gesetzten Blöcke. */
+    public int flush() {
+        if (cells.isEmpty()) return 0;
+        int count = 0;
+        int x1 = (int) Math.floor((minX - 0.5) * scale) - 1, x2 = (int) Math.ceil((maxX + 0.5) * scale) + 1;
+        int z1 = (int) Math.floor((minZ - 0.5) * scale) - 1, z2 = (int) Math.ceil((maxZ + 0.5) * scale) + 1;
+        for (int wx = x1; wx <= x2; wx++) {
+            int px = source(wx), dx = twin(wx, px);
+            if (px < minX || px > maxX) continue;
+            for (int wz = z1; wz <= z2; wz++) {
+                int pz = source(wz), dz = twin(wz, pz);
+                if (pz < minZ || pz > maxZ) continue;
+                for (int y = minY; y <= maxY; y++) {
+                    int sx = px, sz = pz;
+                    if (dx != 0 && keepsSingle(px, y, pz, dx, 0)) sx += dx;
+                    if (dz != 0 && keepsSingle(sx, y, pz, 0, dz)) sz += dz;
+                    Cell c = cell(sx, y, sz);
+                    if (c == null) continue;
+                    BlockData d = c.data();
+                    // Doppelte Spalte aus einer Zufallspalette: frisch würfeln, damit keine Streifen entstehen
+                    if ((dx != 0 || dz != 0) && sx == px && sz == pz && c.pal() != null && !detail(d)) {
+                        BlockData r = c.pal().at(sx, y, sz);
+                        if (r != null && !detail(r)) d = r;
+                    }
+                    world.getBlockAt(ox + wx, oy + y, oz + wz).setBlockData(d, false);
+                    count++;
+                }
+            }
+        }
+        cells.clear();
+        return count;
+    }
+
+    /** Rasterfeld, aus dem eine Weltspalte stammt. */
+    private int source(int w) {
+        return (int) Math.round(w / scale);
+    }
+
+    /**
+     * 0, wenn die Weltspalte die Hauptspalte ihres Rasterfelds ist, sonst die Richtung (±1) zum Nachbarfeld,
+     * auf dessen Seite sie liegt.
+     */
+    private int twin(int w, int src) {
+        if (scale == 1.0 || Math.round(src * scale) == w) return 0;
+        return w > src * scale ? 1 : -1;
+    }
+
+    /** Kleinteil, das in Richtung (dx, dz) nicht weiterläuft: die Zusatzspalte bekommt dann das Nachbarfeld. */
+    private boolean keepsSingle(int x, int y, int z, int dx, int dz) {
+        Cell c = cell(x, y, z);
+        if (c == null || !detail(c.data())) return false;
+        return get(x + dx, y, z + dz).getMaterial() != c.data().getMaterial();
+    }
+
+    /** Kleinteil statt voller Block? (Zäune, Laternen, Stufen, Schienen ...; Luft und Flüssigkeiten zählen als voll) */
+    static boolean detail(BlockData d) {
+        Material m = d.getMaterial();
+        return DETAIL.computeIfAbsent(m, k -> {
+            if (props.air(k) || k == Material.WATER || k == Material.LAVA || k == Material.BUBBLE_COLUMN) return false;
+            return !props.occluding(k);
+        });
     }
 }

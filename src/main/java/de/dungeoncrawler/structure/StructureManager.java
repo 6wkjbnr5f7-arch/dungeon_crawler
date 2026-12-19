@@ -38,8 +38,8 @@ import java.util.function.Consumer;
  * structures.yml gespeichert. Danach wird sie bei jedem Start wiederverwendet.
  */
 public final class StructureManager {
-    /** Eine errichtete Struktur. */
-    public record Placed(String design, Location origin, Location start, List<Location> spawns) {}
+    /** Eine errichtete Struktur; {@code scale} ist die Vergrößerung, mit der sie gebaut wurde. */
+    public record Placed(String design, Location origin, Location start, List<Location> spawns, double scale) {}
 
     private record Job(MissionDef def, Location center, boolean exactFloor, List<Runnable> done, List<Consumer<String>> failed) {}
 
@@ -62,6 +62,52 @@ public final class StructureManager {
 
     public boolean enabled() {
         return plugin.getConfig().getBoolean("structures.enabled", true);
+    }
+
+    /** Waagerechte Vergrößerung der Baupläne (config.yml → structures.scale). */
+    public double scale() {
+        return Math.max(1.0, Math.min(2.5, plugin.getConfig().getDouble("structures.scale", 1.5)));
+    }
+
+    /** Halbe Kantenlänge der Struktur in der Welt. */
+    private int half(Design d) {
+        return Build.scaledHalf(d.half(), scale());
+    }
+
+    /**
+     * Steht die Struktur noch in einer anderen Größe als eingestellt (z. B. aus einer älteren Version) und darf sie
+     * an ihrer Stelle neu gebaut werden? Dann wächst sie beim nächsten Start der Mission.
+     */
+    public boolean outdated(String missionId) {
+        Placed p = placed(missionId);
+        if (p == null || Math.abs(p.scale() - scale()) < 1e-6) return false;
+        if (!plugin.getConfig().getBoolean("structures.resize-existing", true)) return false;
+        if (plugin.missions().running(missionId)) return false; // nicht unter laufenden Gruppen umbauen
+        return resizeBlocker(missionId, p) == null;
+    }
+
+    /** Grund, warum eine Struktur nicht an ihrer Stelle vergrößert werden kann (Lager oder andere Struktur zu nah), sonst null. */
+    private String resizeBlocker(String missionId, Placed p) {
+        Location o = p.origin();
+        if (o == null || o.getWorld() == null) return "Welt nicht geladen";
+        Design d = Designs.get(p.design());
+        if (d == null) d = Designs.forMission(missionId, null);
+        int r = half(d) + MARGIN;
+        Location camp = plugin.dungeon().camp();
+        if (camp != null && camp.getWorld() == o.getWorld() && near(o, camp, r + 12)) return "das Lager liegt zu nah";
+        for (Map.Entry<String, Placed> e : placed.entrySet()) {
+            if (e.getKey().equals(missionId)) continue;
+            Placed other = e.getValue();
+            if (other.origin() == null || other.origin().getWorld() != o.getWorld()) continue;
+            Design od = Designs.get(other.design());
+            int or = od == null ? r : Build.scaledHalf(od.half(), other.scale()) + MARGIN;
+            if (near(o, other.origin(), r + or)) return "die Struktur von '" + e.getKey() + "' liegt zu nah";
+        }
+        return null;
+    }
+
+    private static boolean near(Location a, Location b, int dist) {
+        return Math.abs(a.getBlockX() - b.getBlockX()) <= dist && Math.abs(a.getBlockZ() - b.getBlockZ()) <= dist;
     }
 
     /** Bekommt diese Mission eine eigene Struktur? (structure: none in missions.yml schaltet sie ab) */
@@ -105,7 +151,9 @@ public final class StructureManager {
             if (start == null) {
                 plugin.getLogger().warning("structures.yml: Struktur von '" + id + "' liegt in einer nicht geladenen Welt.");
             }
-            placed.put(id, new Placed(s.getString("design", ""), Serial.location(s.getString("origin", "")), start, spawns));
+            // Ohne Angabe: gebaut vor 1.6.0, also unvergrößert
+            placed.put(id, new Placed(s.getString("design", ""), Serial.location(s.getString("origin", "")), start, spawns,
+                    s.getDouble("scale", 1.0)));
         }
     }
 
@@ -119,6 +167,7 @@ public final class StructureManager {
             Placed p = e.getValue();
             y.set(base + ".design", p.design());
             y.set(base + ".origin", Serial.location(p.origin()));
+            y.set(base + ".scale", p.scale());
             y.set(base + ".start", Serial.location(p.start()));
             List<String> sp = new ArrayList<>();
             for (Location l : p.spawns()) sp.add(Serial.location(l));
@@ -144,6 +193,10 @@ public final class StructureManager {
      * sonst nach dem Bau (ein paar Ticks später).
      */
     public void ensure(MissionDef def, Runnable done, Consumer<String> failed) {
+        if (outdated(def.id())) { // vergrößern: an derselben Stelle neu bauen
+            enqueue(def, placed.get(def.id()).origin().clone(), true, done, failed);
+            return;
+        }
         if (placed(def.id()) != null) {
             done.run();
             return;
@@ -180,7 +233,7 @@ public final class StructureManager {
         Job job = queue.poll();
         Design design = Designs.forMission(job.def().id(), job.def().structure());
         if (job.center() != null) {
-            loadArea(job.center().getWorld(), job.center().getBlockX(), job.center().getBlockZ(), design.half() + MARGIN)
+            loadArea(job.center().getWorld(), job.center().getBlockX(), job.center().getBlockZ(), half(design) + MARGIN)
                     .thenRun(() -> runSync(() -> {
                         int y0 = job.exactFloor() ? job.center().getBlockY() : groundY(job.center().getWorld(),
                                 job.center().getBlockX(), job.center().getBlockZ(), design);
@@ -205,13 +258,13 @@ public final class StructureManager {
                 fail(job, "Kein Bauplatz gefunden.");
                 return;
             }
-            loadArea(world, best[0], best[1], design.half() + MARGIN)
+            loadArea(world, best[0], best[1], half(design) + MARGIN)
                     .thenRun(() -> runSync(() -> finish(job, design, world, best[0], best[2], best[1])))
                     .exceptionally(ex -> fail(job, "Gelände konnte nicht geladen werden: " + ex.getMessage()));
             return;
         }
         int[] c = cands.get(i);
-        loadArea(world, c[0], c[1], design.half() + MARGIN).thenRun(() -> runSync(() -> {
+        loadArea(world, c[0], c[1], half(design) + MARGIN).thenRun(() -> runSync(() -> {
             int[] score = score(world, c[0], c[1], design); // {Punkte, Bodenhöhe}
             int[] cand = {c[0], c[1], score[1], score[0]};
             int[] newBest = best == null || cand[3] < best[3] ? cand : best;
@@ -235,9 +288,10 @@ public final class StructureManager {
         try {
             long t = System.nanoTime();
             prepare(world, cx, y0, cz, design);
-            Build b = new Build(world, cx, y0, cz, design.half(), job.def().id().hashCode() * 31L + 7);
+            Build b = new Build(world, cx, y0, cz, design.half(), scale(), design.foundation(), job.def().id().hashCode() * 31L + 7);
             Design.Layout layout = design.build(b);
-            placed.put(job.def().id(), new Placed(design.id(), new Location(world, cx, y0, cz), layout.start(), layout.spawns()));
+            b.flush();
+            placed.put(job.def().id(), new Placed(design.id(), new Location(world, cx, y0, cz), layout.start(), layout.spawns(), b.scale));
             save();
             plugin.getLogger().info("Struktur '" + design.name() + "' für Mission '" + job.def().id() + "' errichtet bei "
                     + world.getName() + " " + cx + " " + y0 + " " + cz + " (" + (System.nanoTime() - t) / 1_000_000 + " ms).");
@@ -273,7 +327,7 @@ public final class StructureManager {
         if (camp == null || camp.getWorld() != world) camp = world.getSpawnLocation();
         int bx = camp.getBlockX(), bz = camp.getBlockZ();
         int dist = Math.max(64, plugin.getConfig().getInt("structures.distance", 200));
-        int spacing = Math.max(design.half() * 2 + 2 * MARGIN + 16, plugin.getConfig().getInt("structures.spacing", 120));
+        int spacing = Math.max(half(design) * 2 + 2 * MARGIN + 16, plugin.getConfig().getInt("structures.spacing", 120));
         List<int[]> out = new ArrayList<>();
         for (int ring = 0; ring < 20 && out.size() < MAX_CANDIDATES; ring++) {
             double r = dist + ring * spacing * 0.75;
@@ -306,7 +360,7 @@ public final class StructureManager {
 
     /** Bewertung eines Bauplatzes: Wasser und Höhenunterschiede kosten Punkte. Liefert {Punkte, Bodenhöhe}. */
     private int[] score(World w, int cx, int cz, Design d) {
-        int h = d.half();
+        int h = half(d);
         int[] heights = new int[25];
         int water = 0, k = 0;
         for (int i = -2; i <= 2; i++) {
@@ -347,7 +401,7 @@ public final class StructureManager {
 
     /** Räumt die Fläche frei, legt Fundament und Randstreifen an. */
     private void prepare(World w, int cx, int y0, int cz, Design d) {
-        int h = d.half(), r = h + MARGIN;
+        int h = half(d), r = h + MARGIN;
         int top = Math.min(w.getMaxHeight() - 1, y0 + d.height() + 10);
         BlockData air = Material.AIR.createBlockData();
         BlockData found = d.foundation(), skirt = d.skirt();

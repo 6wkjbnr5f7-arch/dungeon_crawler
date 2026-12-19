@@ -108,7 +108,7 @@ public final class Eishof extends Base {
         // Schneeschichten verstreut
         for (int i = 0; i < 70; i++) {
             int x = b.rnd.nextInt(-H + 2, H - 1), z = b.rnd.nextInt(-H + 2, H - 1);
-            if (b.isAir(x, 1, z) && b.block(x, 0, z).getType().isSolid()) b.set(x, 1, z, "snow[layers=1]");
+            if (b.isAir(x, 1, z) && b.solid(x, 0, z)) b.set(x, 1, z, "snow[layers=1]");
         }
 
         b.lightGrid(4, 4, 12, H - 2);

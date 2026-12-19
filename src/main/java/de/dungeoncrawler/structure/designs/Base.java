@@ -19,7 +19,7 @@ abstract class Base implements Design {
             int x = xz[i], z = xz[i + 1];
             // Platz für zwei Blöcke hohe Gegner sicherstellen
             for (int y = 1; y <= 3; y++) {
-                if (!b.block(x, y, z).isPassable()) b.set(x, y, z, "air");
+                if (!b.passable(x, y, z)) b.set(x, y, z, "air");
             }
             out.add(b.loc(x, 1, z, 0f));
         }
