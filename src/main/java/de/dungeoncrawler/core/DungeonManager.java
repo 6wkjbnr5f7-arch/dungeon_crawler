@@ -33,12 +33,14 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.time.Duration;
 import java.util.HashSet;
@@ -57,7 +59,6 @@ public final class DungeonManager implements Listener {
 
     private final DungeonCrawler plugin;
     private final Set<UUID> active = new HashSet<>();
-    private final Set<UUID> building = new HashSet<>();
     private final Set<String> worlds = new LinkedHashSet<>();
     private final Random random = new Random();
 
@@ -96,7 +97,7 @@ public final class DungeonManager implements Listener {
     }
 
     public boolean isBuilding(Player p) {
-        return building.contains(p.getUniqueId());
+        return profile(p).building;
     }
 
     public Profile profile(Player p) {
@@ -126,13 +127,14 @@ public final class DungeonManager implements Listener {
         boolean should = isDungeonWorld(p.getWorld()) && !isBuilding(p);
         if (should && !isActive(p)) enter(p);
         else if (!should && (isActive(p) || profile(p).inDungeon)) leave(p, !isDungeonWorld(p.getWorld()));
+        else if (!should) cleanInventory(p);
     }
 
     public void enter(Player p) {
         Profile prof = profile(p);
         if (!prof.inDungeon) {
             // normalen Zustand sichern
-            prof.backupInventory = p.getInventory().getContents();
+            prof.backupInventory = withoutDungeonItems(p.getInventory().getContents());
             prof.backupHealth = p.getHealth();
             prof.backupFood = p.getFoodLevel();
             prof.backupSaturation = p.getSaturation();
@@ -171,7 +173,7 @@ public final class DungeonManager implements Listener {
         removeModifier(p, Attribute.MOVEMENT_SPEED, Keys.MOD_SPEED);
         p.getInventory().clear();
         if (prof.inDungeon) {
-            if (prof.backupInventory != null) p.getInventory().setContents(prof.backupInventory);
+            if (prof.backupInventory != null) p.getInventory().setContents(withoutDungeonItems(prof.backupInventory));
             p.setHealthScaled(prof.backupHealthScaled);
             p.setHealthScale(Math.max(1, prof.backupHealthScale));
             AttributeInstance mh = p.getAttribute(Attribute.MAX_HEALTH);
@@ -182,15 +184,65 @@ public final class DungeonManager implements Listener {
             p.setLevel(prof.backupLevel);
             p.setExp(prof.backupExp);
         }
+        // Spielerdatei sofort schreiben, bevor die Sicherung verfällt. Sonst stünde nach einem Absturz noch die
+        // Dungeon-Ausrüstung in der Spielerdatei und würde beim nächsten Betreten als normales Inventar gesichert.
+        p.saveData();
+        ItemStack[] restored = prof.backupInventory;
         prof.inDungeon = false;
         prof.backupInventory = null;
         plugin.profiles().save(prof);
         if (removePack) plugin.pack().remove(p);
+        recheckInventory(p, restored);
+    }
+
+    /**
+     * Inventar-Plugins mit eigenem Inventar pro Welt oder Spielmodus (z. B. Multiverse-Inventories) laden ihren Stand
+     * erst nach uns. Steckt darin noch Dungeon-Ausrüstung, kommt sie wieder heraus; bleibt dann nichts übrig,
+     * gilt das gesicherte normale Inventar ({@code fallback}, darf null sein).
+     */
+    private void recheckInventory(Player p, ItemStack[] fallback) {
+        if (!plugin.isEnabled()) return; // beim Herunterfahren lassen sich keine Aufgaben mehr planen
+        for (long delay : new long[]{1L, 20L}) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!p.isOnline() || isActive(p) || !cleanInventory(p) || fallback == null) return;
+                for (ItemStack it : p.getInventory().getContents()) if (it != null && !it.getType().isAir()) return;
+                p.getInventory().setContents(withoutDungeonItems(fallback));
+            }, delay);
+        }
+    }
+
+    /** Entfernt Dungeon-Items, die außerhalb des Dungeon-Modus im Inventar liegen (Reste früherer Versionen). @return true, wenn etwas dabei war */
+    private boolean cleanInventory(Player p) {
+        ItemStack[] contents = p.getInventory().getContents();
+        ItemStack[] clean = withoutDungeonItems(contents);
+        if (clean == contents) return false;
+        p.getInventory().setContents(clean);
+        return true;
+    }
+
+    /**
+     * Normales Inventar ohne Dungeon-Items. Diese sind immer nur Anzeige-Kopien, die echte Ausrüstung liegt im Profil,
+     * es geht also nichts verloren. Ohne Fund kommt dasselbe Array zurück.
+     */
+    static ItemStack[] withoutDungeonItems(ItemStack[] contents) {
+        ItemStack[] out = null;
+        for (int i = 0; i < contents.length; i++) {
+            if (!Gear.isDungeonItem(contents[i])) continue;
+            if (out == null) out = contents.clone();
+            out[i] = null;
+        }
+        if (out == null) return contents;
+        // Bis 1.6.0 waren die Dungeon-Pfeile nicht markiert: neben dem Menü-Item gehören sie zur Dungeon-Hotbar
+        if (contents.length > SLOT_ARROWS && Gear.isSpecial(contents[SLOT_MENU], "menu")
+                && contents[SLOT_ARROWS] != null && contents[SLOT_ARROWS].getType() == Material.ARROW) out[SLOT_ARROWS] = null;
+        return out;
     }
 
     public void toggleBuild(Player p) {
-        if (!building.remove(p.getUniqueId())) building.add(p.getUniqueId());
+        Profile prof = profile(p);
+        prof.building = !prof.building;
         refresh(p);
+        plugin.profiles().save(prof);
         Text.send(p, isBuilding(p) ? "<yellow>Baumodus an.</yellow> Normales Inventar, Dungeon-Regeln aus."
                 : "<green>Baumodus aus.</green> Dungeon-Modus wieder aktiv (falls in Dungeon-Welt).");
     }
@@ -227,7 +279,7 @@ public final class DungeonManager implements Listener {
         inv.setItem(SLOT_POTION, potionItem());
         plugin.tonics().refreshSlot(p);
         inv.setItem(SLOT_MENU, menuItem());
-        inv.setItem(SLOT_ARROWS, new ItemStack(Material.ARROW, 64));
+        inv.setItem(SLOT_ARROWS, arrowItem());
         inv.setChestplate(rebuild(prof.armor));
         // Ganzes Set anzeigen: Helm, Hose und Stiefel im Look der Rüstung (config: player.full-armor-set)
         Gear armor = Gear.read(prof.armor, plugin.catalog());
@@ -317,6 +369,15 @@ public final class DungeonManager implements Listener {
                 List.of("<gray>Rechtsklick: Ausrüstung & Lager öffnen"));
     }
 
+    /** Pfeilvorrat für Bogen und Armbrust, markiert wie alle Dungeon-Items. */
+    public ItemStack arrowItem() {
+        ItemStack it = new ItemStack(Material.ARROW, 64);
+        var meta = it.getItemMeta();
+        meta.getPersistentDataContainer().set(Keys.SPECIAL, PersistentDataType.STRING, "arrows");
+        it.setItemMeta(meta);
+        return it;
+    }
+
     // ------------------------------------------------------------ Fortschritt
 
     public void addCrystals(Player p, long amount) {
@@ -352,7 +413,17 @@ public final class DungeonManager implements Listener {
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (e.getPlayer().isOnline()) refresh(e.getPlayer());
+            Player p = e.getPlayer();
+            if (!p.isOnline()) return;
+            // Ohne Admin-Recht ließe sich ein gespeicherter Baumodus nicht mehr ausschalten
+            if (isBuilding(p) && !p.hasPermission("dungeoncrawler.admin")) {
+                profile(p).building = false;
+                profile(p).dirty = true;
+            }
+            refresh(p);
+            if (isBuilding(p) && isDungeonWorld(p.getWorld())) {
+                Text.send(p, "<yellow>Baumodus ist noch an.</yellow> <gray>Ausschalten mit /dc bauen");
+            }
         }, 5L);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (e.getPlayer().isOnline()) plugin.gifts().notifyOnJoin(e.getPlayer());
@@ -366,14 +437,28 @@ public final class DungeonManager implements Listener {
         plugin.abilities().cleanup(p);
         plugin.tonics().cleanup(p);
         active.remove(p.getUniqueId());
-        building.remove(p.getUniqueId());
-        // inDungeon bleibt gesetzt: beim nächsten Login wird der Zustand korrekt wiederhergestellt
+        // inDungeon und building bleiben gesetzt: beim nächsten Login wird der Zustand korrekt wiederhergestellt
         plugin.profiles().unload(p.getUniqueId());
     }
 
-    @EventHandler
-    public void onWorldChange(PlayerChangedWorldEvent e) {
+    /**
+     * Verlassen vor allen anderen Plugins, Betreten nach allen anderen: So sehen Plugins mit eigenem Inventar pro Welt
+     * (z. B. Multiverse-Inventories) immer nur das normale Inventar und speichern nie die Dungeon-Ausrüstung.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onWorldLeave(PlayerChangedWorldEvent e) {
+        Player p = e.getPlayer();
+        if (!isDungeonWorld(p.getWorld()) || isBuilding(p)) refresh(p);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onWorldEnter(PlayerChangedWorldEvent e) {
         refresh(e.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onGameMode(PlayerGameModeChangeEvent e) {
+        if (!isActive(e.getPlayer())) recheckInventory(e.getPlayer(), null);
     }
 
     @EventHandler(ignoreCancelled = true)

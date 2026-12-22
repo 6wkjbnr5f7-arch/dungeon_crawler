@@ -41,7 +41,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 
 ```
 /mvtp dungeon            (oder ein anderer Weg in die Welt "dungeon")
-/dc bauen                Baumodus: normales Inventar, Blöcke setzen erlaubt
+/dc bauen                Baumodus: normales Inventar, Blöcke setzen erlaubt (bleibt an, auch nach Neuverbinden)
    … Lager bauen …
 /dc setcamp              Lager = Rückkehrpunkt nach Missionen und nach dem Tod
 /dc shop setzen schmiedin
@@ -182,12 +182,18 @@ mvn package
 - **1.3.1:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich.
 - **1.4.0:** kompiliert gegen dieselbe Paper-API (Java 25, GitHub-Build). Kein Server-Test in der Build-Umgebung möglich. Die Strukturen bitte zuerst auf einem Testserver ansehen; unbekannte Blocknamen werden im Log gemeldet und durch Luft ersetzt.
 - **1.6.0:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich. Alle 16 Baupläne wurden außerhalb des Servers in eine Schein-Welt gebaut, als Bild geprüft und darauf getestet, dass jeder Spawnpunkt vom Startpunkt aus zu Fuß erreichbar ist. Das Ergänzen der drei neuen Missionen in einer vorhandenen `missions.yml` ist mit der Datei von 1.5.1 geprüft.
+- **1.6.1:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich. Baumodus, Neuverbinden, Reload, Absturz und Weltwechsel (mit und ohne nachgestelltes Inventar-Plugin pro Welt) wurden mit simulierten Spielern durchgespielt; mit 1.6.0 tritt der Fehler dabei auf, mit 1.6.1 nicht mehr.
 - **1.7.0:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich. Geprüft wurde, dass die Barriere bei allen 16 Bauplänen außerhalb jedes gesetzten Blocks und innerhalb der freigeräumten Fläche liegt.
 - **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.
 
 ## Änderungen
 
 - **1.7.0:** Jede Missions-Struktur ist von einer unsichtbaren Barriere umschlossen: eine Wand aus Barriere-Blöcken einen Block hinter dem äußersten Teil der Struktur, vom tiefsten Punkt bis über die höchste Stelle, und eine Decke darüber. Man kann das Missionsgebiet so nicht mehr zu Fuß, springend oder über Dächer verlassen; Gegner bleiben ebenfalls drin. Unter der Bodenhöhe füllt die Wand nur Lücken (Luft, Wasser, Pflanzen), der Randstreifen bleibt sichtbar. Schon stehende Strukturen bekommen die Barriere beim nächsten Start ihrer Mission, ohne neu gebaut zu werden (vermerkt als `walled` in `structures.yml`). Abschalten mit `structures.barrier: false` in `config.yml`.
+- **1.6.1:** Dungeon-Ausrüstung bleibt nicht mehr im Baumodus oder nach einem Weltwechsel (z. B. `/mvtp`) im Inventar.
+  - Verträgt sich mit Plugins, die pro Welt ein eigenes Inventar führen (z. B. Multiverse-Inventories): Das Plugin räumt beim Verlassen zuerst auf und schaltet beim Betreten zuletzt um. Vorher konnten beide die Dungeon-Ausrüstung als normales Inventar speichern.
+  - Der Baumodus bleibt nach Neuverbinden, Server-Neustart und Reload an, bis man ihn mit `/dc bauen` ausschaltet. Vorher ging er dabei unbemerkt aus und man bekam wieder die Dungeon-Ausrüstung. Beim Login in der Dungeon-Welt erinnert eine Nachricht daran. Wer kein Admin-Recht mehr hat, landet wieder im Dungeon-Modus.
+  - Stürzte der Server kurz nach dem Umschalten ab, konnte die Dungeon-Ausrüstung als „normales“ Inventar gesichert werden und erschien danach immer wieder im Baumodus. Das normale Inventar wird jetzt sofort gespeichert.
+  - Dungeon-Items, die schon im normalen Inventar gelandet sind, werden beim Login, beim Weltwechsel und beim Umschalten entfernt. Die echte Ausrüstung liegt im Profil und bleibt erhalten.
 - **1.6.0:** Alle Missions-Strukturen sind größer. Der bisherige Aufbau bleibt als Kern erhalten, rundherum kommen neue Räume, Gänge und Bereiche dazu (rund 55 statt 35 Blöcke Kantenlänge), jeweils mit eigenen Spawnpunkten:
   - *Stollenhalle:* Erzkammer hinter dem verschütteten Seitenstollen, geflutete Pumpenkammer mit Schacht, Lager des Sprengmeisters, Erkundungsstollen mit Spinnweben.
   - *Pfahlwacht:* Tore in der Palisade, Räucherhütte auf Stelzen, Sumpfsee mit Bohlensteg und Insel, überwucherte Kapellenruine, Mangroven im Moor.
