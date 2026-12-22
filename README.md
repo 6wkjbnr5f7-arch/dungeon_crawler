@@ -189,6 +189,7 @@ mvn package
 ## Änderungen
 
 - **1.7.1:** Schon stehende Strukturen bekommen ihre Barriere jetzt wirklich beim nächsten Missionsstart. In 1.7.0 wurde sie nur nachgerüstet, wenn die Struktur ohnehin neu gebaut wurde; Strukturen, die schon in der Fassung von 1.6.0 standen (z. B. der Gezeitentempel), blieben offen.
+  - Serverabsturz behoben, wenn man mit Dornen-Verzauberung oder Dornen-Trank einen Wächter oder Großen Wächter im Nahkampf angreift.
 - **1.7.0:** Jede Missions-Struktur ist von einer unsichtbaren Barriere umschlossen: eine Wand aus Barriere-Blöcken einen Block hinter dem äußersten Teil der Struktur, vom tiefsten Punkt bis über die höchste Stelle, und eine Decke darüber. Man kann das Missionsgebiet so nicht mehr zu Fuß, springend oder über Dächer verlassen; Gegner bleiben ebenfalls drin. Unter der Bodenhöhe füllt die Wand nur Lücken (Luft, Wasser, Pflanzen), der Randstreifen bleibt sichtbar. Schon stehende Strukturen bekommen die Barriere beim nächsten Start ihrer Mission, ohne neu gebaut zu werden (vermerkt als `walled` in `structures.yml`). Abschalten mit `structures.barrier: false` in `config.yml`.
 - **1.6.1:** Dungeon-Ausrüstung bleibt nicht mehr im Baumodus oder nach einem Weltwechsel (z. B. `/mvtp`) im Inventar.
   - Verträgt sich mit Plugins, die pro Welt ein eigenes Inventar führen (z. B. Multiverse-Inventories): Das Plugin räumt beim Verlassen zuerst auf und schaltet beim Betreten zuletzt um. Vorher konnten beide die Dungeon-Ausrüstung als normales Inventar speichern.
