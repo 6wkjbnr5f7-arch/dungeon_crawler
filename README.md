@@ -30,7 +30,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 
 ## Installation
 
-1. `DungeonCrawler-1.7.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.7.1.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -188,6 +188,7 @@ mvn package
 
 ## Änderungen
 
+- **1.7.1:** Schon stehende Strukturen bekommen ihre Barriere jetzt wirklich beim nächsten Missionsstart. In 1.7.0 wurde sie nur nachgerüstet, wenn die Struktur ohnehin neu gebaut wurde; Strukturen, die schon in der Fassung von 1.6.0 standen (z. B. der Gezeitentempel), blieben offen.
 - **1.7.0:** Jede Missions-Struktur ist von einer unsichtbaren Barriere umschlossen: eine Wand aus Barriere-Blöcken einen Block hinter dem äußersten Teil der Struktur, vom tiefsten Punkt bis über die höchste Stelle, und eine Decke darüber. Man kann das Missionsgebiet so nicht mehr zu Fuß, springend oder über Dächer verlassen; Gegner bleiben ebenfalls drin. Unter der Bodenhöhe füllt die Wand nur Lücken (Luft, Wasser, Pflanzen), der Randstreifen bleibt sichtbar. Schon stehende Strukturen bekommen die Barriere beim nächsten Start ihrer Mission, ohne neu gebaut zu werden (vermerkt als `walled` in `structures.yml`). Abschalten mit `structures.barrier: false` in `config.yml`.
 - **1.6.1:** Dungeon-Ausrüstung bleibt nicht mehr im Baumodus oder nach einem Weltwechsel (z. B. `/mvtp`) im Inventar.
   - Verträgt sich mit Plugins, die pro Welt ein eigenes Inventar führen (z. B. Multiverse-Inventories): Das Plugin räumt beim Verlassen zuerst auf und schaltet beim Betreten zuletzt um. Vorher konnten beide die Dungeon-Ausrüstung als normales Inventar speichern.

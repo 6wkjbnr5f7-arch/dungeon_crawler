@@ -58,6 +58,8 @@ public final class StructureManager {
     private final Map<String, Placed> placed = new LinkedHashMap<>();
     private final Map<String, Job> pending = new HashMap<>();
     private final Deque<Job> queue = new ArrayDeque<>();
+    /** Missionen, bei denen das Nachrüsten der Barriere fehlschlug (nicht bei jedem Start erneut versuchen). */
+    private final java.util.Set<String> barrierFailed = new java.util.HashSet<>();
     private boolean busy;
 
     public StructureManager(DungeonCrawler plugin) {
@@ -205,7 +207,7 @@ public final class StructureManager {
         }
         Placed p = placed(def.id());
         if (p != null) {
-            if (!p.walled() && barrier() && p.origin() != null && p.origin().getWorld() != null) {
+            if (needsBarrier(def.id())) {
                 addBarrier(def, p, done);
                 return;
             }
@@ -213,6 +215,13 @@ public final class StructureManager {
             return;
         }
         enqueue(def, null, false, done, failed);
+    }
+
+    /** Steht die Struktur schon, hat aber noch keine Barriere (gebaut vor 1.7.0)? Dann wird sie beim Start nachgerüstet. */
+    public boolean needsBarrier(String missionId) {
+        Placed p = placed(missionId);
+        return p != null && !p.walled() && barrier() && p.origin() != null && p.origin().getWorld() != null
+                && !barrierFailed.contains(missionId);
     }
 
     /** Sollen Strukturen von einer unsichtbaren Barriere umschlossen werden? */
@@ -240,10 +249,14 @@ public final class StructureManager {
                 save();
             } catch (Exception ex) {
                 plugin.getLogger().log(java.util.logging.Level.WARNING, "Barriere um Struktur von '" + def.id() + "' fehlgeschlagen", ex);
+                barrierFailed.add(def.id());
             }
             done.run();
         })).exceptionally(ex -> {
-            runSync(done);
+            runSync(() -> {
+                barrierFailed.add(def.id());
+                done.run();
+            });
             return null;
         });
     }
