@@ -38,8 +38,15 @@ import java.util.function.Consumer;
  * structures.yml gespeichert. Danach wird sie bei jedem Start wiederverwendet.
  */
 public final class StructureManager {
-    /** Eine errichtete Struktur; {@code version} ist die Fassung des Bauplans, mit der sie gebaut wurde. */
-    public record Placed(String design, Location origin, Location start, List<Location> spawns, int version) {}
+    /**
+     * Eine errichtete Struktur; {@code version} ist die Fassung des Bauplans, mit der sie gebaut wurde,
+     * {@code walled} sagt, ob sie schon von einer Barriere umschlossen ist.
+     */
+    public record Placed(String design, Location origin, Location start, List<Location> spawns, int version, boolean walled) {
+        Placed withWalled() {
+            return new Placed(design, origin, start, spawns, version, true);
+        }
+    }
 
     private record Job(MissionDef def, Location center, boolean exactFloor, List<Runnable> done, List<Consumer<String>> failed) {}
 
@@ -51,6 +58,8 @@ public final class StructureManager {
     private final Map<String, Placed> placed = new LinkedHashMap<>();
     private final Map<String, Job> pending = new HashMap<>();
     private final Deque<Job> queue = new ArrayDeque<>();
+    /** Missionen, bei denen das Nachrüsten der Barriere fehlschlug (nicht bei jedem Start erneut versuchen). */
+    private final java.util.Set<String> barrierFailed = new java.util.HashSet<>();
     private boolean busy;
 
     public StructureManager(DungeonCrawler plugin) {
@@ -151,7 +160,7 @@ public final class StructureManager {
             }
             // Ohne Angabe: gebaut vor 1.6.0, also Fassung 1
             placed.put(id, new Placed(s.getString("design", ""), Serial.location(s.getString("origin", "")), start, spawns,
-                    s.getInt("version", 1)));
+                    s.getInt("version", 1), s.getBoolean("walled", false)));
         }
     }
 
@@ -166,6 +175,7 @@ public final class StructureManager {
             y.set(base + ".design", p.design());
             y.set(base + ".origin", Serial.location(p.origin()));
             y.set(base + ".version", p.version());
+            y.set(base + ".walled", p.walled());
             y.set(base + ".start", Serial.location(p.start()));
             List<String> sp = new ArrayList<>();
             for (Location l : p.spawns()) sp.add(Serial.location(l));
@@ -195,11 +205,86 @@ public final class StructureManager {
             enqueue(def, placed.get(def.id()).origin().clone(), true, done, failed);
             return;
         }
-        if (placed(def.id()) != null) {
+        Placed p = placed(def.id());
+        if (p != null) {
+            if (needsBarrier(def.id())) {
+                addBarrier(def, p, done);
+                return;
+            }
             done.run();
             return;
         }
         enqueue(def, null, false, done, failed);
+    }
+
+    /** Steht die Struktur schon, hat aber noch keine Barriere (gebaut vor 1.7.0)? Dann wird sie beim Start nachgerüstet. */
+    public boolean needsBarrier(String missionId) {
+        Placed p = placed(missionId);
+        return p != null && !p.walled() && barrier() && p.origin() != null && p.origin().getWorld() != null
+                && !barrierFailed.contains(missionId);
+    }
+
+    /** Sollen Strukturen von einer unsichtbaren Barriere umschlossen werden? */
+    private boolean barrier() {
+        return plugin.getConfig().getBoolean("structures.barrier", true);
+    }
+
+    private static long seed(MissionDef def) {
+        return def.id().hashCode() * 31L + 7;
+    }
+
+    /** Nachrüsten: eine schon stehende Struktur (gebaut vor den Barrieren) nachträglich umschließen. */
+    private void addBarrier(MissionDef def, Placed p, Runnable done) {
+        Design d = designOf(def.id(), p);
+        Location o = p.origin();
+        World w = o.getWorld();
+        int cx = o.getBlockX(), y0 = o.getBlockY(), cz = o.getBlockZ();
+        loadArea(w, cx, cz, half(d) + MARGIN + 2).thenRun(() -> runSync(() -> {
+            try {
+                // Bauplan nur im Puffer nachbauen (nicht in die Welt), um seine Ausdehnung zu kennen
+                Build b = new Build(w, cx, y0, cz, d.half(), d.foundation(), seed(def));
+                d.build(b);
+                enclose(w, cx, y0, cz, d, b);
+                placed.put(def.id(), p.withWalled());
+                save();
+            } catch (Exception ex) {
+                plugin.getLogger().log(java.util.logging.Level.WARNING, "Barriere um Struktur von '" + def.id() + "' fehlgeschlagen", ex);
+                barrierFailed.add(def.id());
+            }
+            done.run();
+        })).exceptionally(ex -> {
+            runSync(() -> {
+                barrierFailed.add(def.id());
+                done.run();
+            });
+            return null;
+        });
+    }
+
+    /**
+     * Umschließt die Struktur mit Barriere-Blöcken: eine Wand einen Block außerhalb des Bauplans (vom tiefsten
+     * Punkt bis über die höchste Stelle) und eine Decke darüber. Unter der Bodenhöhe werden nur Lücken
+     * (Luft, Wasser, Pflanzen) gefüllt, damit der Randstreifen sichtbar bleibt.
+     */
+    private void enclose(World w, int cx, int y0, int cz, Design d, Build b) {
+        int r = b.reach() + 1;
+        int bottom = Math.max(w.getMinHeight(), y0 + b.minY() - 2);
+        int top = Math.min(w.getMaxHeight() - 1, y0 + Math.max(d.height(), b.maxY()) + 6);
+        BlockData bar = Material.BARRIER.createBlockData();
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                boolean edge = Math.abs(dx) == r || Math.abs(dz) == r;
+                int x = cx + dx, z = cz + dz;
+                if (edge) {
+                    for (int y = bottom; y < top; y++) {
+                        Block bl = w.getBlockAt(x, y, z);
+                        if (y > y0 || !bl.getType().isSolid()) bl.setBlockData(bar, false);
+                    }
+                }
+                Block lid = w.getBlockAt(x, top, z);
+                if (!lid.getType().isSolid()) lid.setBlockData(bar, false);
+            }
+        }
     }
 
     /** Neu bauen: an der Stelle {@code center} (Boden = Block unter den Füßen) oder an der bisherigen Stelle. */
@@ -286,10 +371,13 @@ public final class StructureManager {
         try {
             long t = System.nanoTime();
             prepare(world, cx, y0, cz, design);
-            Build b = new Build(world, cx, y0, cz, design.half(), design.foundation(), job.def().id().hashCode() * 31L + 7);
+            Build b = new Build(world, cx, y0, cz, design.half(), design.foundation(), seed(job.def()));
             Design.Layout layout = design.build(b);
             b.flush();
-            placed.put(job.def().id(), new Placed(design.id(), new Location(world, cx, y0, cz), layout.start(), layout.spawns(), design.version()));
+            boolean walled = barrier();
+            if (walled) enclose(world, cx, y0, cz, design, b);
+            placed.put(job.def().id(), new Placed(design.id(), new Location(world, cx, y0, cz), layout.start(), layout.spawns(),
+                    design.version(), walled));
             save();
             plugin.getLogger().info("Struktur '" + design.name() + "' für Mission '" + job.def().id() + "' errichtet bei "
                     + world.getName() + " " + cx + " " + y0 + " " + cz + " (" + (System.nanoTime() - t) / 1_000_000 + " ms).");

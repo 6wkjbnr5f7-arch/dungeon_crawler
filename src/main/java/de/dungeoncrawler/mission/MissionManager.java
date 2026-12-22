@@ -250,13 +250,15 @@ public final class MissionManager implements Listener {
         if (structures.uses(def)) {
             var placed = structures.placed(def.id());
             boolean grow = placed != null && structures.outdated(def.id());
-            if (placed == null || grow) {
+            boolean wall = placed != null && !grow && structures.needsBarrier(def.id());
+            if (placed == null || grow || wall) {
                 // Erster Start (oder Struktur aus älterer Version vergrößern): bauen, danach geht es von selbst los
                 if (!waitingForBuild.add(leader.getUniqueId())) {
                     Text.send(leader, "<gray>Die Struktur wird gerade errichtet, einen Moment ...");
                     return;
                 }
-                Text.send(leader, grow
+                if (wall) Text.send(leader, "<gray>Die Struktur für <gold>" + def.name() + "</gold> bekommt ihre Barriere ...");
+                else Text.send(leader, grow
                         ? "<gray>Die " + structures.design(def).name() + " für <gold>" + def.name() + "</gold> wird erweitert ..."
                         : "<gold>Zum ersten Mal hier!</gold> <gray>Die " + structures.design(def).name()
                         + " für <gold>" + def.name() + "</gold> wird errichtet ...");
