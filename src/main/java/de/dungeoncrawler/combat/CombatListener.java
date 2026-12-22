@@ -43,6 +43,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class CombatListener implements Listener {
     private final DungeonCrawler plugin;
     private final DungeonManager dm;
+    /** Läuft gerade zurückgeworfener Schaden? Verhindert, dass zwei Seiten sich endlos gegenseitig treffen. */
+    private boolean reflecting;
 
     public CombatListener(DungeonCrawler plugin) {
         this.plugin = plugin;
@@ -94,8 +96,15 @@ public final class CombatListener implements Listener {
             }
             int thorns = dm.enchantLevel(victim, GearType.ARMOR, Ench.DORNEN);
             double reflect = thorns * Ench.DORNEN.perLevel / 100.0 + plugin.tonics().thorns(victim);
-            if (reflect > 0 && source instanceof LivingEntity le && !(le instanceof Player)) {
-                Abilities.damage(le, dmg * reflect, victim);
+            // Stachelschaden (Wächter) nie zurückwerfen: der Wächter würde sofort wieder stechen, endlos im selben Tick
+            if (reflect > 0 && !reflecting && e.getCause() != EntityDamageEvent.DamageCause.THORNS
+                    && source instanceof LivingEntity le && !(le instanceof Player)) {
+                reflecting = true;
+                try {
+                    Abilities.damage(le, dmg * reflect, victim);
+                } finally {
+                    reflecting = false;
+                }
             }
             return;
         }
