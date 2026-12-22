@@ -27,5 +27,10 @@ public interface Design {
     /** Schmaler Rand rund um die Struktur, damit sie ins Gelände übergeht. */
     BlockData skirt();
 
+    /** Fassung des Bauplans. Steigt sie, werden schon errichtete Strukturen beim nächsten Start neu gebaut. */
+    default int version() {
+        return 1;
+    }
+
     Layout build(Build b);
 }

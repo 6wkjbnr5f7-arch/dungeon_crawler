@@ -38,8 +38,8 @@ import java.util.function.Consumer;
  * structures.yml gespeichert. Danach wird sie bei jedem Start wiederverwendet.
  */
 public final class StructureManager {
-    /** Eine errichtete Struktur; {@code scale} ist die Vergrößerung, mit der sie gebaut wurde. */
-    public record Placed(String design, Location origin, Location start, List<Location> spawns, double scale) {}
+    /** Eine errichtete Struktur; {@code version} ist die Fassung des Bauplans, mit der sie gebaut wurde. */
+    public record Placed(String design, Location origin, Location start, List<Location> spawns, int version) {}
 
     private record Job(MissionDef def, Location center, boolean exactFloor, List<Runnable> done, List<Consumer<String>> failed) {}
 
@@ -64,23 +64,24 @@ public final class StructureManager {
         return plugin.getConfig().getBoolean("structures.enabled", true);
     }
 
-    /** Waagerechte Vergrößerung der Baupläne (config.yml → structures.scale). */
-    public double scale() {
-        return Math.max(1.0, Math.min(2.5, plugin.getConfig().getDouble("structures.scale", 1.5)));
+    /** Halbe Kantenlänge der Struktur in der Welt. */
+    private static int half(Design d) {
+        return d.half();
     }
 
-    /** Halbe Kantenlänge der Struktur in der Welt. */
-    private int half(Design d) {
-        return Build.scaledHalf(d.half(), scale());
+    /** Bauplan, nach dem eine errichtete Struktur gebaut wurde (oder der aktuelle der Mission). */
+    private static Design designOf(String missionId, Placed p) {
+        Design d = Designs.get(p.design());
+        return d != null ? d : Designs.forMission(missionId, null);
     }
 
     /**
-     * Steht die Struktur noch in einer anderen Größe als eingestellt (z. B. aus einer älteren Version) und darf sie
-     * an ihrer Stelle neu gebaut werden? Dann wächst sie beim nächsten Start der Mission.
+     * Steht die Struktur noch in einer älteren Fassung ihres Bauplans (z. B. vor den Erweiterungen von 1.6.0) und darf
+     * sie an ihrer Stelle neu gebaut werden? Dann entsteht beim nächsten Start der Mission die neue Fassung.
      */
     public boolean outdated(String missionId) {
         Placed p = placed(missionId);
-        if (p == null || Math.abs(p.scale() - scale()) < 1e-6) return false;
+        if (p == null || p.version() >= designOf(missionId, p).version()) return false;
         if (!plugin.getConfig().getBoolean("structures.resize-existing", true)) return false;
         if (plugin.missions().running(missionId)) return false; // nicht unter laufenden Gruppen umbauen
         return resizeBlocker(missionId, p) == null;
@@ -90,17 +91,14 @@ public final class StructureManager {
     private String resizeBlocker(String missionId, Placed p) {
         Location o = p.origin();
         if (o == null || o.getWorld() == null) return "Welt nicht geladen";
-        Design d = Designs.get(p.design());
-        if (d == null) d = Designs.forMission(missionId, null);
-        int r = half(d) + MARGIN;
+        int r = half(designOf(missionId, p)) + MARGIN;
         Location camp = plugin.dungeon().camp();
         if (camp != null && camp.getWorld() == o.getWorld() && near(o, camp, r + 12)) return "das Lager liegt zu nah";
         for (Map.Entry<String, Placed> e : placed.entrySet()) {
             if (e.getKey().equals(missionId)) continue;
             Placed other = e.getValue();
             if (other.origin() == null || other.origin().getWorld() != o.getWorld()) continue;
-            Design od = Designs.get(other.design());
-            int or = od == null ? r : Build.scaledHalf(od.half(), other.scale()) + MARGIN;
+            int or = half(designOf(e.getKey(), other)) + MARGIN;
             if (near(o, other.origin(), r + or)) return "die Struktur von '" + e.getKey() + "' liegt zu nah";
         }
         return null;
@@ -151,9 +149,9 @@ public final class StructureManager {
             if (start == null) {
                 plugin.getLogger().warning("structures.yml: Struktur von '" + id + "' liegt in einer nicht geladenen Welt.");
             }
-            // Ohne Angabe: gebaut vor 1.6.0, also unvergrößert
+            // Ohne Angabe: gebaut vor 1.6.0, also Fassung 1
             placed.put(id, new Placed(s.getString("design", ""), Serial.location(s.getString("origin", "")), start, spawns,
-                    s.getDouble("scale", 1.0)));
+                    s.getInt("version", 1)));
         }
     }
 
@@ -167,7 +165,7 @@ public final class StructureManager {
             Placed p = e.getValue();
             y.set(base + ".design", p.design());
             y.set(base + ".origin", Serial.location(p.origin()));
-            y.set(base + ".scale", p.scale());
+            y.set(base + ".version", p.version());
             y.set(base + ".start", Serial.location(p.start()));
             List<String> sp = new ArrayList<>();
             for (Location l : p.spawns()) sp.add(Serial.location(l));
@@ -288,10 +286,10 @@ public final class StructureManager {
         try {
             long t = System.nanoTime();
             prepare(world, cx, y0, cz, design);
-            Build b = new Build(world, cx, y0, cz, design.half(), scale(), design.foundation(), job.def().id().hashCode() * 31L + 7);
+            Build b = new Build(world, cx, y0, cz, design.half(), design.foundation(), job.def().id().hashCode() * 31L + 7);
             Design.Layout layout = design.build(b);
             b.flush();
-            placed.put(job.def().id(), new Placed(design.id(), new Location(world, cx, y0, cz), layout.start(), layout.spawns(), b.scale));
+            placed.put(job.def().id(), new Placed(design.id(), new Location(world, cx, y0, cz), layout.start(), layout.spawns(), design.version()));
             save();
             plugin.getLogger().info("Struktur '" + design.name() + "' für Mission '" + job.def().id() + "' errichtet bei "
                     + world.getName() + " " + cx + " " + y0 + " " + cz + " (" + (System.nanoTime() - t) / 1_000_000 + " ms).");

@@ -11,16 +11,103 @@ import org.bukkit.block.data.BlockData;
  */
 public final class Aschekessel extends Base {
     private static final int H = 17;
+    /** Halbe Kantenlänge mit den neuen Bereichen rund um den Kern. */
+    private static final int OUT = 27;
 
     @Override public String id() { return "aschekessel"; }
     @Override public String name() { return "Aschekessel"; }
-    @Override public int half() { return H; }
+    @Override public int half() { return OUT; }
+    @Override public int version() { return 2; }
     @Override public int height() { return 14; }
     @Override public BlockData foundation() { return Build.data(Material.BASALT); }
     @Override public BlockData skirt() { return Build.data(Material.BLACKSTONE); }
 
     @Override
     public Layout build(Build b) {
+        Build.Pal floor = b.mix(6, Material.BLACKSTONE, 3, Material.BASALT, 2, Material.SMOOTH_BASALT, 1, Material.MAGMA_BLOCK);
+        Build.Pal rim = b.mix(5, Material.BASALT, 3, Material.BLACKSTONE, 2, Material.SMOOTH_BASALT, 1, Material.GILDED_BLACKSTONE);
+        b.fill(-OUT, 0, -OUT, OUT, 0, OUT, floor);
+        // Außenhang des Vulkans: fällt vom Kraterrand nach außen ab
+        for (int x = -OUT; x <= OUT; x++)
+            for (int z = -OUT; z <= OUT; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d < H + 0.5 || (Math.abs(x) <= H && Math.abs(z) <= H && d < H + 1.5)) continue;
+                int e = OUT - Math.max(Math.abs(x), Math.abs(z));
+                int top = Math.min(10, 2 + e / 2 + b.rnd.nextInt(2));
+                for (int y = 1; y <= top; y++) b.set(x, y, z, rim);
+            }
+        Layout core = core(b);
+
+        // Pässe durch den Kraterrand: West, Ost, Nord
+        carve(b, -OUT + 1, -2, -14, 2, 1, 7);
+        carve(b, 14, -2, OUT - 1, 2, 1, 7);
+        carve(b, -2, -OUT + 1, 2, -14, 1, 7);
+        b.fill(-OUT + 1, 0, -2, -14, 0, 2, "polished_blackstone_bricks");
+        b.fill(14, 0, -2, OUT - 1, 0, 2, "polished_blackstone_bricks");
+        b.fill(-2, 0, -OUT + 1, 2, 0, -14, "polished_blackstone_bricks");
+
+        // ---- West: Obsidianbruch mit Terrassen
+        carve(b, -OUT + 1, -12, -18, 12, 1, 9);
+        b.fill(-OUT + 1, 0, -12, -18, 0, 12, b.mix(4, Material.OBSIDIAN, 2, Material.BLACKSTONE, 1, Material.CRYING_OBSIDIAN));
+        b.fill(-OUT + 1, 1, -12, -24, 1, 12, "obsidian");
+        b.fill(-OUT + 1, 2, -12, -26, 2, 12, "obsidian");
+        b.fill(-23, 1, -12, -23, 1, 12, "blackstone_stairs[facing=east]");
+        b.fill(-25, 2, -12, -25, 2, 12, "blackstone_stairs[facing=east]");
+        carve(b, -23, -2, -23, 2, 1, 1);
+        b.fill(-23, 0, -2, -23, 0, 2, "polished_blackstone_bricks");
+        for (int z = -10; z <= 10; z += 5) {
+            b.set(-21, 1, z, "crying_obsidian");
+            b.set(-21, 2, z, "obsidian");
+        }
+        b.set(-20, 1, -8, "stonecutter[facing=east]");
+        b.set(-20, 1, -7, "barrel[facing=up]");
+        b.set(-20, 1, 9, "barrel[facing=up]");
+        for (int z : new int[]{-8, 8}) lanternPost(b, -19, z, 2, "polished_blackstone_brick_wall", "soul_lantern");
+
+        // ---- Ost: Lavafall mit gemauertem Becken und Steg
+        carve(b, 18, -12, OUT - 1, 12, 1, 9);
+        b.fill(18, 0, -12, OUT - 1, 0, 12, floor);
+        b.fill(OUT - 3, -1, -9, OUT - 1, -1, -4, "blackstone");
+        b.fill(OUT - 3, 0, -9, OUT - 1, 0, -4, "lava");
+        b.fill(OUT - 1, 1, -8, OUT - 1, 9, -6, "lava");
+        b.walls(OUT - 4, -10, OUT, -3, 1, 1, Build.of("polished_blackstone_brick_wall"));
+        b.fill(OUT - 3, -1, 4, OUT - 1, -1, 9, "blackstone");
+        b.fill(OUT - 3, 0, 4, OUT - 1, 0, 9, "lava");
+        b.walls(OUT - 4, 3, OUT, 10, 1, 1, Build.of("polished_blackstone_brick_wall"));
+        for (int[] c : new int[][]{{20, -9}, {20, 9}, {23, 0}}) {
+            for (int y = 1; y <= 5; y++) b.set(c[0], y, c[1], "basalt[axis=y]");
+            b.set(c[0], 6, c[1], "magma_block");
+        }
+
+        // ---- Nord: verfallene Schmiedehalle auf der Schlackenhalde
+        int nz1 = -OUT + 1, nz2 = -H - 3;
+        carve(b, -11, nz1, 11, nz2 + 2, 1, 9);
+        b.fill(-11, 0, nz1, 11, 0, nz2 + 2, b.mix(3, Material.POLISHED_BLACKSTONE_BRICKS, 1, Material.CRACKED_POLISHED_BLACKSTONE_BRICKS));
+        for (int x = -10; x <= 10; x++)
+            for (int z = nz1; z <= nz2; z++) {
+                if (x != -10 && x != 10 && z != nz1) continue;
+                int h = 2 + Math.floorMod(x * 7 + z * 5, 4);
+                for (int y = 1; y <= h; y++) b.set(x, y, z, b.rnd.nextInt(4) == 0 ? "cracked_polished_blackstone_bricks" : "polished_blackstone_bricks");
+            }
+        // umgestürzter Riesenhammer
+        b.fill(-6, 1, -24, -2, 2, -23, "iron_block");
+        b.fill(-1, 1, -24, 6, 1, -24, "stripped_dark_oak_log[axis=x]");
+        b.set(5, 1, -22, "anvil[facing=east]");
+        b.set(-7, 1, -21, "damaged_anvil[facing=north]");
+        for (int x : new int[]{-8, 8}) {
+            for (int y = 1; y <= 7; y++) b.set(x, y, nz1 + 1, "polished_blackstone_brick_wall");
+            b.set(x, 8, nz1 + 1, "magma_block");
+            b.set(x, 9, nz1 + 1, "campfire[lit=true]");
+        }
+        b.set(0, 1, nz1 + 1, "blast_furnace[facing=south,lit=true]");
+        b.set(1, 1, nz1 + 1, "blast_furnace[facing=south,lit=true]");
+
+        b.lightGrid(3, 4, 13, OUT - 1);
+        return more(core, spawns(b, -21, -4, -21, 5, -26, 10, 21, -5, 21, 5, 25, 0, -6, -21, 6, -22, 0, -25));
+    }
+
+    /** Der ursprüngliche Kern (bis 1.5.x die ganze Struktur). */
+    private Layout core(Build b) {
         Build.Pal floor = b.mix(6, Material.BLACKSTONE, 3, Material.BASALT, 2, Material.SMOOTH_BASALT, 1, Material.MAGMA_BLOCK);
         Build.Pal rim = b.mix(5, Material.BASALT, 3, Material.BLACKSTONE, 2, Material.SMOOTH_BASALT, 1, Material.GILDED_BLACKSTONE);
         b.fill(-H, 0, -H, H, 0, H, floor);

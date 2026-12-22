@@ -11,16 +11,89 @@ import org.bukkit.block.data.BlockData;
  */
 public final class Zahnwerkhalle extends Base {
     private static final int H = 18, TOP = 11;
+    /** Halbe Kantenlänge mit den neuen Bereichen rund um den Kern. */
+    private static final int OUT = 28;
 
     @Override public String id() { return "zahnwerkhalle"; }
     @Override public String name() { return "Zahnwerkhalle"; }
-    @Override public int half() { return H; }
+    @Override public int half() { return OUT; }
+    @Override public int version() { return 2; }
     @Override public int height() { return TOP + 3; }
     @Override public BlockData foundation() { return Build.data(Material.TUFF); }
     @Override public BlockData skirt() { return Build.data(Material.TUFF); }
 
     @Override
     public Layout build(Build b) {
+        String cut = "waxed_cut_copper", copper = "waxed_copper_block", exposed = "waxed_exposed_copper";
+        BlockData grate = Build.first("waxed_copper_grate", "iron_bars");
+        BlockData bulb = Build.first("waxed_copper_bulb[lit=true]", "redstone_lamp[lit=true]");
+        Build.Pal rock = b.mix(6, Material.TUFF, 3, Material.STONE, 2, Material.DEEPSLATE, 1, Material.COPPER_ORE);
+        Build.Pal floor = b.mix(3, Material.POLISHED_TUFF, 1, Material.TUFF_BRICKS);
+        Build.Pal wall = (x, y, z) -> Build.data(y <= 2 ? "tuff_bricks" : y % 4 == 3 ? "chiseled_tuff_bricks" : cut);
+        b.fill(-OUT, 0, -OUT, OUT, 0, OUT, floor);
+        mass(b, H, OUT, TOP + 2, rock);
+        Layout core = core(b);
+
+        // ---- West: Kesselhaus mit zwei Dampfkesseln
+        carve(b, -H - 2, 6, -H + 1, 7, 1, 3);
+        int wx1 = -OUT + 1, wx2 = -H - 3;
+        room(b, wx1 - 1, -11, wx2 + 1, 13, 9, wall, floor, Build.of("polished_tuff"));
+        carve(b, wx2 + 1, 6, wx2 + 1, 7, 1, 3);
+        for (int cz : new int[]{-6, 1}) {
+            for (int y = 1; y <= 7; y++) b.disc(-24, cz, y, 2.3, Build.of(y == 1 || y == 7 ? cut : exposed));
+            b.disc(-24, cz, 8, 1.3, Build.of(copper));
+            b.set(-24, 9, cz, "lightning_rod[facing=up]");
+            b.set(-21, 4, cz, bulb);
+            for (int x = -21; x <= wx2; x++) b.set(x, 6, cz, "lightning_rod[facing=east]");
+        }
+        b.fill(wx1, 1, 9, wx1, 1, 12, "blast_furnace[facing=east,lit=true]");
+        b.fill(wx1, 2, 9, wx1, 2, 12, grate);
+        for (int x = -25; x <= -23; x++)
+            for (int z = 9; z <= 11; z++) b.set(x, 1, z, "coal_block");
+        b.set(-24, 2, 10, "coal_block");
+        hangLantern(b, -23, 9, 6, 3, "lantern");
+
+        // ---- Ost: Förderhalle mit Schienenband und Kran
+        carve(b, H - 1, 6, H + 2, 7, 1, 3);
+        int ex1 = H + 3, ex2 = OUT - 1;
+        room(b, ex1 - 1, -11, ex2 + 1, 13, 8, wall, floor, Build.of("polished_tuff"));
+        carve(b, ex1 - 1, 6, ex1 - 1, 7, 1, 3);
+        for (int z = -9; z <= 11; z++) b.set(ex2 - 1, 1, z, z % 3 == 0 ? "powered_rail[shape=north_south,powered=true]" : "rail[shape=north_south]");
+        for (int x = ex1 + 1; x <= ex2 - 2; x++) b.set(x, 1, -9, "rail[shape=east_west]");
+        for (int[] c : new int[][]{{22, -5}, {22, -4}, {23, -5}, {22, 10}, {23, 10}, {22, 11}}) b.set(c[0], 1, c[1], "barrel[facing=up]");
+        b.set(22, 2, -5, "barrel[facing=up]");
+        b.fill(24, 1, 2, 25, 2, 3, "waxed_copper_block");
+        b.fill(ex1, 8, 1, ex2, 8, 1, "stripped_dark_oak_log[axis=x]");
+        for (int y = 5; y <= 7; y++) b.set(24, y, 1, CHAIN);
+        b.set(24, 4, 1, "heavy_core");
+        b.set(ex1, 4, -2, bulb);
+        b.set(ex1, 4, 9, bulb);
+
+        // ---- Nord: Pendelkammer mit Wanduhr
+        carve(b, -2, -H - 2, 2, -H + 1, 1, 4);
+        int nz1 = -OUT + 1, nz2 = -H - 3;
+        room(b, -11, nz1 - 1, 11, nz2 + 1, 10, wall, floor, Build.of("polished_tuff"));
+        carve(b, -2, nz2 + 1, 2, nz2 + 1, 1, 4);
+        for (int a = 0; a < 24; a++) {
+            double ang = Math.PI * 2 * a / 24;
+            b.set((int) Math.round(Math.cos(ang) * 5), 6 + (int) Math.round(Math.sin(ang) * 3.5), nz1 - 1, a % 2 == 0 ? copper : "waxed_oxidized_copper");
+        }
+        b.set(0, 6, nz1, bulb);
+        for (int y = 5; y <= 10; y++) b.set(-3, y, nz1 + 3, CHAIN);
+        b.fill(-4, 3, nz1 + 2, -2, 4, nz1 + 4, copper);
+        b.set(-3, 2, nz1 + 3, "lightning_rod[facing=down]");
+        for (int x : new int[]{-9, 9}) {
+            b.fill(x, 1, nz1, x, 10, nz1, cut);
+            gear(b, x, 4, nz1 + 3, 2.4, x < 0 ? -1 : 1);
+        }
+        hangLantern(b, 5, 10, -23, 3, "lantern");
+
+        b.lightGrid(4, 4, 13, OUT - 1);
+        return more(core, spawns(b, -24, -10, -21, 4, -24, 12, 24, -6, 24, 6, 26, -2, -6, -23, 6, -23, 0, -21));
+    }
+
+    /** Der ursprüngliche Kern (bis 1.5.x die ganze Struktur). */
+    private Layout core(Build b) {
         String cut = "waxed_cut_copper", cutExp = "waxed_exposed_cut_copper", cutWea = "waxed_weathered_cut_copper",
                 cutOx = "waxed_oxidized_cut_copper", copper = "waxed_copper_block", exposed = "waxed_exposed_copper";
         BlockData grate = Build.first("waxed_copper_grate", "iron_bars");

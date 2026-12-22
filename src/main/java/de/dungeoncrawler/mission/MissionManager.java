@@ -257,7 +257,7 @@ public final class MissionManager implements Listener {
                     return;
                 }
                 Text.send(leader, grow
-                        ? "<gray>Die " + structures.design(def).name() + " für <gold>" + def.name() + "</gold> wird vergrößert ..."
+                        ? "<gray>Die " + structures.design(def).name() + " für <gold>" + def.name() + "</gold> wird erweitert ..."
                         : "<gold>Zum ersten Mal hier!</gold> <gray>Die " + structures.design(def).name()
                         + " für <gold>" + def.name() + "</gold> wird errichtet ...");
                 structures.ensure(def, () -> {

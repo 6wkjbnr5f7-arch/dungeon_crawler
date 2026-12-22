@@ -19,7 +19,6 @@
 #  Ohne Angabe bekommt jede Standard-Mission ihre eigene, eigene Missionen den Steinring.
 #  Baupläne: gehoeft, pilzhoehle, zeltlager, stollenhalle, pfahlwacht, eishof, netzhain, gruftsaal,
 #  zahnwerkhalle, aschekessel, windkanzel, flutsaal, sonnenhof, splitterkrater, wrackhafen, steinring
-#  Wie groß die Strukturen gebaut werden, steht in config.yml (structures.scale).
 #  structure: none = keine Struktur, dann gilt start/spawns von oben.
 # ============================================================
 format: 2

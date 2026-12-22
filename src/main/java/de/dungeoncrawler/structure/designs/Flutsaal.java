@@ -11,16 +11,99 @@ import org.bukkit.block.data.BlockData;
  */
 public final class Flutsaal extends Base {
     private static final int H = 17, TOP = 10;
+    /** Halbe Kantenlänge mit den neuen Bereichen rund um den Kern. */
+    private static final int OUT = 27;
 
     @Override public String id() { return "flutsaal"; }
     @Override public String name() { return "Flutsaal"; }
-    @Override public int half() { return H; }
+    @Override public int half() { return OUT; }
+    @Override public int version() { return 2; }
     @Override public int height() { return TOP + 3; }
     @Override public BlockData foundation() { return Build.data(Material.PRISMARINE_BRICKS); }
     @Override public BlockData skirt() { return Build.data(Material.SAND); }
 
     @Override
     public Layout build(Build b) {
+        Build.Pal sand = b.mix(6, Material.SAND, 2, Material.SANDSTONE, 1, Material.GRAVEL, 1, Material.PRISMARINE);
+        Build.Pal floor = b.mix(6, Material.PRISMARINE_BRICKS, 3, Material.PRISMARINE, 1, Material.DARK_PRISMARINE);
+        Build.Pal wall = (x, y, z) -> Build.data(y == 1 ? "dark_prismarine" : y % 4 == 0 ? "sea_lantern" : "prismarine_bricks");
+        b.fill(-OUT, 0, -OUT, OUT, 0, OUT, sand);
+        b.fill(-OUT, -1, -OUT, OUT, -1, OUT, "sand");
+        Layout core = core(b);
+
+        // Strand rundherum: Pfützen mit Seegras, umgestürzte Säulen
+        for (int i = 0; i < 9; i++) {
+            int x = b.rnd.nextInt(-OUT + 3, OUT - 2), z = b.rnd.nextInt(-OUT + 3, OUT - 2);
+            if (Math.abs(x) <= H + 3 && Math.abs(z) <= H + 3) continue;
+            b.disc(x, z, 0, 1.8 + b.rnd.nextInt(2), Build.of("water"));
+            b.setIfAir(x, 1, z, "seagrass");
+        }
+        for (int[] c : new int[][]{{-22, 22, 1}, {22, 23, 0}, {-24, -23, 0}, {10, 24, 1}}) {
+            for (int k = 0; k < 5; k++) b.set(c[0] + (c[2] == 1 ? k : 0), 1, c[1] + (c[2] == 0 ? k : 0), "prismarine_bricks");
+            b.set(c[0], 2, c[1], "prismarine_brick_slab[type=bottom]");
+        }
+
+        // Türen im West- und Ostflügel, Nordtür neben dem Altar
+        carve(b, -H, -3, -H + 1, -1, 1, 3);
+        carve(b, H - 1, -3, H, -1, 1, 3);
+        carve(b, 8, -H, 10, -H + 1, 1, 3);
+
+        // ---- West: Muschelgarten
+        int wx1 = -OUT + 1, wx2 = -H - 2;
+        room(b, wx1, -11, wx2, 9, 7, wall, floor, Build.of("dark_prismarine"));
+        carve(b, wx2, -3, wx2, -1, 1, 3);
+        carve(b, wx2 + 1, -3, -H - 1, -1, 1, 3);
+        b.fill(wx2 + 1, 0, -3, -H - 1, 0, -1, "dark_prismarine");
+        String[] coral = {"brain_coral_block", "tube_coral_block", "bubble_coral_block", "fire_coral_block", "horn_coral_block"};
+        String[] fans = {"brain_coral_fan", "tube_coral_fan", "bubble_coral_fan", "fire_coral_fan", "horn_coral_fan"};
+        for (int i = 0; i < 9; i++) {
+            int x = b.rnd.nextInt(wx1 + 1, wx2), z = b.rnd.nextInt(-10, 9);
+            if (z >= -4 && z <= 0) continue;
+            int k = b.rnd.nextInt(coral.length), h = 1 + b.rnd.nextInt(3);
+            for (int y = 1; y <= h; y++) b.set(x, y, z, coral[k]);
+            b.set(x, h + 1, z, fans[k] + "[waterlogged=false]");
+        }
+        b.fill(wx1 + 1, 0, -2, wx2 - 1, 0, -2, "water");
+        b.fill(wx1 + 1, -1, -2, wx2 - 1, -1, -2, "sea_lantern");
+        b.set(wx1 + 1, 1, 6, "sea_pickle[pickles=4,waterlogged=false]");
+
+        // ---- Ost: versunkenes Archiv
+        int ex1 = H + 2, ex2 = OUT - 1;
+        room(b, ex1, -11, ex2, 9, 7, wall, floor, Build.of("dark_prismarine"));
+        carve(b, ex1, -3, ex1, -1, 1, 3);
+        carve(b, H + 1, -3, ex1 - 1, -1, 1, 3);
+        b.fill(H + 1, 0, -3, ex1 - 1, 0, -1, "dark_prismarine");
+        for (int z : new int[]{-9, -6, 3, 6}) b.fill(ex1 + 2, 1, z, ex2 - 2, 4, z, b.mix(3, Material.BOOKSHELF, 1, Material.CHISELED_BOOKSHELF, 1, Material.PRISMARINE_BRICKS));
+        b.set(24, 1, 0, "lectern[facing=west]");
+        b.fill(ex2 - 1, 1, -2, ex2 - 1, 1, 0, "prismarine_brick_stairs[facing=west]");
+        b.fill(ex1 + 2, 0, 7, ex1 + 4, 0, 8, "water");
+        hangLantern(b, 23, 7, -2, 2, "lantern");
+
+        // ---- Nord: offener Gezeitenhof mit tiefem Becken und Säulengang
+        int nz1 = -OUT + 1, nz2 = -H - 2;
+        b.fill(-13, 0, nz1, 13, 0, nz2, floor);
+        b.fill(8, 0, nz2 + 1, 10, 0, -H - 1, "dark_prismarine");
+        for (int x = -12; x <= 12; x += 4) {
+            for (int z : new int[]{nz1, nz2}) {
+                for (int y = 1; y <= 6; y++) b.set(x, y, z, y == 6 ? "sea_lantern" : "prismarine_bricks");
+            }
+        }
+        b.fill(-12, 7, nz1, 12, 7, nz1, "dark_prismarine_slab[type=bottom]");
+        b.fill(-6, -2, -25, 6, -2, -21, "prismarine");
+        b.fill(-6, -1, -25, 6, 0, -21, "water");
+        b.walls(-7, -26, 7, -20, 1, 1, Build.of("prismarine_brick_slab[type=bottom]"));
+        b.set(0, 1, -23, "prismarine_bricks");
+        b.set(0, 2, -23, "dark_prismarine");
+        b.set(0, 3, -23, "prismarine_wall");
+        b.set(0, 4, -23, "sea_lantern");
+        for (int x : new int[]{-3, 3}) b.set(x, -1, -23, "sea_lantern");
+
+        b.lightGrid(4, 4, 13, OUT - 1);
+        return more(core, spawns(b, -24, -7, -21, 5, -24, 3, 22, -9, 22, 0, 25, 5, -10, -22, 10, -22, 0, 23, -20, 20));
+    }
+
+    /** Der ursprüngliche Kern (bis 1.5.x die ganze Struktur). */
+    private Layout core(Build b) {
         Build.Pal floor = b.mix(6, Material.PRISMARINE_BRICKS, 3, Material.PRISMARINE, 1, Material.DARK_PRISMARINE);
         b.fill(-H, 0, -H, H, 0, H, floor);
         b.fill(-H, -1, -H, H, -1, H, "prismarine");

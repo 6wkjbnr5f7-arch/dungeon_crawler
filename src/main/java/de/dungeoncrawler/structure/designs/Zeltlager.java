@@ -10,16 +10,108 @@ import org.bukkit.block.data.BlockData;
  */
 public final class Zeltlager extends Base {
     private static final int H = 17;
+    /** Halbe Kantenlänge mit den neuen Bereichen rund um den Kern. */
+    private static final int OUT = 27;
 
     @Override public String id() { return "zeltlager"; }
     @Override public String name() { return "Zeltlager"; }
-    @Override public int half() { return H; }
+    @Override public int half() { return OUT; }
+    @Override public int version() { return 2; }
     @Override public int height() { return 12; }
     @Override public BlockData foundation() { return Build.data(Material.DIRT); }
     @Override public BlockData skirt() { return Build.data(Material.PODZOL); }
 
     @Override
     public Layout build(Build b) {
+        b.fill(-OUT, 0, -OUT, OUT, 0, OUT, b.mix(6, Material.GRASS_BLOCK, 4, Material.PODZOL, 3, Material.COARSE_DIRT, 1, Material.DIRT));
+        Layout core = core(b);
+
+        // Tore: West und Nord (Ost ist die umgestürzte Palisade)
+        carve(b, -H + 1, -1, -H + 1, 1, 1, 5);
+        carve(b, 5, -H + 1, 7, -H + 1, 1, 5);
+        b.fill(-H + 1, 0, -1, -H + 1, 0, 1, "dirt_path");
+        b.fill(5, 0, -H + 1, 7, 0, -H + 1, "dirt_path");
+
+        // Waldrand rundherum
+        for (int i = 0; i < 26; i++) {
+            double a = Math.PI * 2 * i / 26 + 0.1;
+            int x = (int) Math.round(Math.cos(a) * 24.5), z = (int) Math.round(Math.sin(a) * 24.5);
+            if (Math.abs(x) > OUT - 2 || Math.abs(z) > OUT - 2) continue;
+            if (Math.abs(z) < 4 && x < 0 || Math.abs(x - 6) < 4 && z < 0 || Math.abs(z + 5) < 4 && x > 0) continue;
+            tree(b, x, z, 6 + i % 3, "spruce_log[axis=y]", "spruce_leaves[persistent=true]");
+        }
+
+        // ---- West: Übungsplatz mit Strohpuppen und Schießstand
+        b.fill(-OUT + 3, 0, -10, -H - 2, 0, 10, b.mix(3, Material.COARSE_DIRT, 1, Material.DIRT_PATH));
+        for (int z = -8; z <= 8; z += 4) {
+            int x = -21;
+            b.set(x, 1, z, "spruce_fence");
+            b.set(x, 2, z, "hay_block[axis=y]");
+            b.set(x, 3, z, "carved_pumpkin[facing=east]");
+            b.set(x - 1, 2, z, "spruce_fence");
+            b.set(x + 1, 2, z, "spruce_fence");
+        }
+        for (int z = -6; z <= 6; z += 6) {
+            b.set(-25, 1, z, "hay_block[axis=y]");
+            b.set(-25, 2, z, "target");
+        }
+        b.fill(-19, 1, -10, -19, 1, -8, "spruce_fence");
+        b.fill(-19, 2, -10, -19, 2, -8, "spruce_slab[type=bottom]");
+        b.set(-19, 1, 10, "barrel[facing=up]");
+        b.set(-20, 1, 10, "barrel[facing=up]");
+
+        // ---- Ost: Wagenburg mit zwei Planwagen und Koppel
+        for (int[] w : new int[][]{{20, -10}, {20, 2}}) {
+            int x1 = w[0], z1 = w[1];
+            b.fill(x1, 1, z1, x1 + 5, 1, z1 + 2, "spruce_planks");
+            for (int x : new int[]{x1, x1 + 4}) {
+                b.set(x, 1, z1 - 1, "dark_oak_log[axis=z]");
+                b.set(x, 1, z1 + 3, "dark_oak_log[axis=z]");
+            }
+            for (int x = x1; x <= x1 + 5; x++) {
+                b.set(x, 2, z1, "white_wool");
+                b.set(x, 2, z1 + 2, "white_wool");
+                b.set(x, 3, z1 + 1, "white_wool");
+            }
+            b.set(x1 + 2, 2, z1 + 1, "barrel[facing=up]");
+            b.set(x1 - 1, 1, z1 + 1, "spruce_fence");
+        }
+        b.walls(19, 8, OUT - 2, 16, 1, 1, Build.of("spruce_fence"));
+        carve(b, 19, 11, 19, 12, 1, 1);
+        b.fill(21, 1, 14, 22, 1, 15, "hay_block[axis=y]");
+        b.fill(24, 0, 10, 25, 0, 10, "water");
+
+        // ---- Nord: Zelt des Anführers mit Kartentisch
+        int cx = 6, cz = -23;
+        for (int y = 1; y <= 5; y++) {
+            int w = 5 - y;
+            for (int x = cx - 4; x <= cx + 4; x++) {
+                b.set(x, y, cz - w, y == 5 ? "red_wool" : "brown_wool");
+                b.set(x, y, cz + w, y == 5 ? "red_wool" : "brown_wool");
+            }
+        }
+        for (int y = 1; y <= 4; y++) b.fill(cx - 4, y, cz - (4 - y), cx - 4, y, cz + (4 - y), "brown_wool");
+        b.fill(cx - 3, 0, cz - 3, cx + 4, 0, cz + 3, "spruce_planks");
+        b.fill(cx - 2, 1, cz - 1, cx, 1, cz + 1, "red_carpet");
+        b.set(cx - 2, 1, cz, "cartography_table");
+        b.set(cx - 3, 1, cz - 2, "chest[facing=east]");
+        b.set(cx - 3, 1, cz + 2, "barrel[facing=up]");
+        b.set(cx, 4, cz, "lantern[hanging=true]");
+        for (int x : new int[]{cx + 5, cx + 5}) {
+            for (int y = 1; y <= 4; y++) b.set(x, y, cz - 4, "spruce_fence");
+            b.set(x, 5, cz - 4, "red_wool");
+        }
+        b.set(-6, 1, -22, "campfire[lit=true]");
+        b.set(-8, 1, -22, "stripped_spruce_log[axis=z]");
+        b.set(-4, 1, -22, "stripped_spruce_log[axis=z]");
+
+        scatter(b, H, OUT - 1, 70, "short_grass", "fern", "sweet_berry_bush[age=2]", "short_grass", "dead_bush");
+        b.lightGrid(3, 4, 13, OUT - 1);
+        return more(core, spawns(b, -23, -3, -23, 4, -20, -6, 23, -3, 22, 12, 25, 6, 2, -22, 9, -21, -6, -20, 0, 22));
+    }
+
+    /** Der ursprüngliche Kern (bis 1.5.x die ganze Struktur). */
+    private Layout core(Build b) {
         b.fill(-H, 0, -H, H, 0, H, b.mix(6, Material.COARSE_DIRT, 5, Material.PODZOL, 4, Material.GRASS_BLOCK,
                 2, Material.DIRT, 1, Material.GRAVEL));
         // Ausgetretener Platz in der Mitte
