@@ -30,7 +30,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 
 ## Installation
 
-1. `DungeonCrawler-1.6.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.6.1.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -41,7 +41,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 
 ```
 /mvtp dungeon            (oder ein anderer Weg in die Welt "dungeon")
-/dc bauen                Baumodus: normales Inventar, Blöcke setzen erlaubt
+/dc bauen                Baumodus: normales Inventar, Blöcke setzen erlaubt (bleibt an, auch nach Neuverbinden)
    … Lager bauen …
 /dc setcamp              Lager = Rückkehrpunkt nach Missionen und nach dem Tod
 /dc shop setzen schmiedin
@@ -182,10 +182,16 @@ mvn package
 - **1.3.1:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich.
 - **1.4.0:** kompiliert gegen dieselbe Paper-API (Java 25, GitHub-Build). Kein Server-Test in der Build-Umgebung möglich. Die Strukturen bitte zuerst auf einem Testserver ansehen; unbekannte Blocknamen werden im Log gemeldet und durch Luft ersetzt.
 - **1.6.0:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich. Alle 16 Baupläne wurden außerhalb des Servers in eine Schein-Welt gebaut, als Bild geprüft und darauf getestet, dass jeder Spawnpunkt vom Startpunkt aus zu Fuß erreichbar ist. Das Ergänzen der drei neuen Missionen in einer vorhandenen `missions.yml` ist mit der Datei von 1.5.1 geprüft.
+- **1.6.1:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich. Baumodus, Neuverbinden, Reload, Absturz und Weltwechsel (mit und ohne nachgestelltes Inventar-Plugin pro Welt) wurden mit simulierten Spielern durchgespielt; mit 1.6.0 tritt der Fehler dabei auf, mit 1.6.1 nicht mehr.
 - **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.
 
 ## Änderungen
 
+- **1.6.1:** Dungeon-Ausrüstung bleibt nicht mehr im Baumodus oder nach einem Weltwechsel (z. B. `/mvtp`) im Inventar.
+  - Verträgt sich mit Plugins, die pro Welt ein eigenes Inventar führen (z. B. Multiverse-Inventories): Das Plugin räumt beim Verlassen zuerst auf und schaltet beim Betreten zuletzt um. Vorher konnten beide die Dungeon-Ausrüstung als normales Inventar speichern.
+  - Der Baumodus bleibt nach Neuverbinden, Server-Neustart und Reload an, bis man ihn mit `/dc bauen` ausschaltet. Vorher ging er dabei unbemerkt aus und man bekam wieder die Dungeon-Ausrüstung. Beim Login in der Dungeon-Welt erinnert eine Nachricht daran. Wer kein Admin-Recht mehr hat, landet wieder im Dungeon-Modus.
+  - Stürzte der Server kurz nach dem Umschalten ab, konnte die Dungeon-Ausrüstung als „normales“ Inventar gesichert werden und erschien danach immer wieder im Baumodus. Das normale Inventar wird jetzt sofort gespeichert.
+  - Dungeon-Items, die schon im normalen Inventar gelandet sind, werden beim Login, beim Weltwechsel und beim Umschalten entfernt. Die echte Ausrüstung liegt im Profil und bleibt erhalten.
 - **1.6.0:** Alle Missions-Strukturen sind größer. Der bisherige Aufbau bleibt als Kern erhalten, rundherum kommen neue Räume, Gänge und Bereiche dazu (rund 55 statt 35 Blöcke Kantenlänge), jeweils mit eigenen Spawnpunkten:
   - *Stollenhalle:* Erzkammer hinter dem verschütteten Seitenstollen, geflutete Pumpenkammer mit Schacht, Lager des Sprengmeisters, Erkundungsstollen mit Spinnweben.
   - *Pfahlwacht:* Tore in der Palisade, Räucherhütte auf Stelzen, Sumpfsee mit Bohlensteg und Insel, überwucherte Kapellenruine, Mangroven im Moor.

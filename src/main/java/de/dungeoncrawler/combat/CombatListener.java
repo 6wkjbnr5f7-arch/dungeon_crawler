@@ -186,7 +186,7 @@ public final class CombatListener implements Listener {
         }
         // Armbrust verbraucht beim Laden Pfeile -> auffüllen
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (dm.isActive(p)) p.getInventory().setItem(DungeonManager.SLOT_ARROWS, new ItemStack(Material.ARROW, 64));
+            if (dm.isActive(p)) p.getInventory().setItem(DungeonManager.SLOT_ARROWS, dm.arrowItem());
         });
     }
 
@@ -379,12 +379,9 @@ public final class CombatListener implements Listener {
     @EventHandler
     public void onPrepareCraft(PrepareItemCraftEvent e) {
         for (ItemStack st : e.getInventory().getMatrix()) {
-            if (st == null || !st.hasItemMeta()) continue;
-            for (NamespacedKey k : st.getItemMeta().getPersistentDataContainer().getKeys()) {
-                if (Keys.NS.equals(k.getNamespace())) {
-                    e.getInventory().setResult(null);
-                    return;
-                }
+            if (Gear.isDungeonItem(st)) {
+                e.getInventory().setResult(null);
+                return;
             }
         }
     }
