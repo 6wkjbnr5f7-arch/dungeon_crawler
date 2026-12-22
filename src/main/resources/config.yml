@@ -167,3 +167,6 @@ structures:
   distance: 200
   # Mindestabstand zwischen zwei Strukturen (Blöcke)
   spacing: 120
+  # Strukturen aus einer älteren Fassung ihres Bauplans beim nächsten Start der Mission an ihrer Stelle
+  # neu bauen (nicht, wenn das Lager oder eine andere Struktur zu nah liegt).
+  resize-existing: true

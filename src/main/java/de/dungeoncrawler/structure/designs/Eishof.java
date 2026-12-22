@@ -10,16 +10,116 @@ import org.bukkit.block.data.BlockData;
  */
 public final class Eishof extends Base {
     private static final int H = 18, WALL = 8;
+    /** Halbe Kantenlänge mit den neuen Bereichen rund um den Kern. */
+    private static final int OUT = 28;
 
     @Override public String id() { return "eishof"; }
     @Override public String name() { return "Eishof"; }
-    @Override public int half() { return H; }
+    @Override public int half() { return OUT; }
+    @Override public int version() { return 2; }
     @Override public int height() { return 20; }
     @Override public BlockData foundation() { return Build.data(Material.PACKED_ICE); }
     @Override public BlockData skirt() { return Build.data(Material.SNOW_BLOCK); }
 
     @Override
     public Layout build(Build b) {
+        Build.Pal snow = b.mix(8, Material.SNOW_BLOCK,
+                2, Material.CALCITE, 1, Material.PACKED_ICE);
+        Build.Pal wall = b.mix(8, Material.PACKED_ICE, 2, Material.BLUE_ICE, 1, Material.SNOW_BLOCK);
+        b.fill(-OUT, 0, -OUT, OUT, 0, OUT, snow);
+        Layout core = core(b);
+
+        // Vorburg: niedrige Außenmauer aus Schnee und Eis mit Zinnen
+        b.walls(-OUT, -OUT, OUT, OUT, 1, 4, wall);
+        for (int t = -OUT; t <= OUT; t += 2) {
+            b.set(t, 5, -OUT, "snow_block");
+            b.set(t, 5, OUT, "snow_block");
+            b.set(-OUT, 5, t, "snow_block");
+            b.set(OUT, 5, t, "snow_block");
+        }
+        // Tore in der Ringmauer: West, Ost, Nord
+        carve(b, -H, -2, -H + 1, 2, 1, 4);
+        carve(b, H - 1, -2, H, 2, 1, 4);
+        carve(b, -2, -H, 2, -H + 1, 1, 4);
+        for (int s : new int[]{-1, 1}) {
+            b.fill(s * H, 5, -2, s * H, 5, 2, "blue_ice");
+            b.fill(s * (H - 1), 5, -2, s * (H - 1), 5, 2, "blue_ice");
+        }
+        b.fill(-2, 5, -H, 2, 5, -H + 1, "blue_ice");
+        b.fill(-OUT, 1, 22, -OUT, 3, 24, "air"); // Lücke in der Außenmauer (eingestürzt)
+
+        // ---- West: Kaserne
+        int kx1 = -OUT + 2, kx2 = -H - 2;
+        room(b, kx1, -10, kx2, 10, 6, wall, Build.of("spruce_planks"), Build.of("spruce_planks"));
+        carve(b, kx2, -1, kx2, 1, 1, 3);
+        for (int z = -8; z <= 8; z += 4) {
+            if (z == 0) continue;
+            b.fill(kx1 + 1, 1, z, kx1 + 2, 1, z, "spruce_slab[type=top]");
+            b.fill(kx1 + 1, 3, z, kx1 + 2, 3, z, "spruce_slab[type=top]");
+            b.set(kx1 + 1, 2, z, "white_carpet");
+            b.set(kx1 + 1, 4, z, "light_blue_carpet");
+            b.set(kx1 + 3, 1, z, "spruce_fence");
+            b.set(kx1 + 3, 2, z, "spruce_fence");
+        }
+        b.set(-22, 1, 0, "soul_campfire[lit=true]");
+        b.fill(-23, 1, -9, -21, 1, -9, "barrel[facing=up]");
+        b.fill(-23, 1, 9, -21, 1, 9, "spruce_fence");
+        b.fill(-23, 2, 9, -21, 2, 9, "spruce_slab[type=bottom]");
+        hangLantern(b, -23, 6, -5, 1, "soul_lantern");
+        hangLantern(b, -23, 6, 5, 1, "soul_lantern");
+
+        // ---- Ost: offene Schmiede und gefrorener Teich mit Eisfiguren
+        int ex1 = H + 2, ex2 = OUT - 2;
+        b.fill(ex1, 0, -10, ex2, 0, -3, "polished_diorite");
+        for (int[] p : new int[][]{{ex1, -10}, {ex2, -10}, {ex1, -3}, {ex2, -3}}) b.fill(p[0], 1, p[1], p[0], 4, p[1], "spruce_log[axis=y]");
+        b.fill(ex1, 5, -10, ex2, 5, -3, "spruce_slab[type=bottom]");
+        b.set(ex2 - 1, 1, -8, "blast_furnace[facing=west,lit=true]");
+        b.set(ex2 - 1, 1, -7, "blast_furnace[facing=west,lit=true]");
+        b.set(23, 1, -6, "anvil[facing=north]");
+        b.set(ex2 - 1, 1, -5, "grindstone[face=floor,facing=west]");
+        b.set(ex2 - 1, 1, -4, "iron_block");
+        b.set(ex2 - 1, 2, -9, "soul_lantern[hanging=false]");
+        b.fill(ex1, 0, 2, ex2, 0, 12, "ice");
+        b.walls(ex1 - 1, 1, ex2, 13, 1, 1, Build.of("snow_block"));
+        carve(b, ex1 - 1, 5, ex1 - 1, 7, 1, 1);
+        for (int[] f : new int[][]{{22, 5}, {25, 9}, {22, 10}}) {
+            b.set(f[0], 1, f[1], "packed_ice");
+            b.set(f[0], 2, f[1], "packed_ice");
+            b.set(f[0], 3, f[1], "blue_ice");
+            b.set(f[0] + 1, 2, f[1], "packed_ice");
+        }
+
+        // ---- Nord: Thronsaal
+        int tz1 = -OUT + 2, tz2 = -H - 2;
+        room(b, -10, tz1, 10, tz2, 8, wall, Build.of("polished_diorite"), Build.of("packed_ice"));
+        carve(b, -2, tz2, 2, tz2, 1, 4);
+        b.fill(-1, 0, tz1 + 1, 1, 0, tz2 - 1, "light_blue_wool");
+        for (int x : new int[]{-7, 7}) {
+            for (int z = tz1 + 1; z <= tz2 - 1; z += 3) {
+                b.fill(x, 1, z, x, 8, z, "blue_ice");
+                b.set(x, 9, z, "sea_lantern");
+            }
+        }
+        b.fill(-2, 1, tz1 + 1, 2, 1, tz1 + 2, "quartz_block");
+        b.set(0, 2, tz1 + 1, "quartz_stairs[facing=south]");
+        b.set(-1, 2, tz1 + 1, "quartz_slab[type=bottom]");
+        b.set(1, 2, tz1 + 1, "quartz_slab[type=bottom]");
+        b.fill(-2, 1, tz1 + 3, 2, 1, tz1 + 3, "quartz_stairs[facing=south]");
+        b.set(0, 3, tz1 + 1, "blue_ice");
+        for (int x : new int[]{-4, 4}) b.set(x, 5, tz1 + 1, "light_blue_wall_banner[facing=south]");
+
+        // Verschneite Fichten in der Vorburg
+        for (int[] t : new int[][]{{-24, 21}, {-14, 24}, {13, 23}, {23, 21}, {23, -22}, {-23, -22}, {-14, -24}, {14, -24}}) {
+            tree(b, t[0], t[1], 5, "spruce_log[axis=y]", "spruce_leaves[persistent=true]");
+            b.setIfAir(t[0], 8, t[1], "snow_block");
+        }
+        scatter(b, H, OUT - 1, 90, "snow[layers=1]", "snow[layers=2]", "snow[layers=1]");
+        b.lightGrid(4, 4, 12, OUT - 1);
+        return more(core, spawns(b, -23, -6, -23, 6, 21, -7, 23, 7, 0, -22, -5, -22, 5, -24, -20, 22, 20, 24, 0, 23));
+    }
+
+    /** Der ursprüngliche Kern (bis 1.5.x die ganze Struktur). */
+    private Layout core(Build b) {
         Build.Pal floor = b.mix(6, Material.SNOW_BLOCK, 4, Material.CALCITE, 3, Material.POLISHED_DIORITE, 1, Material.DIORITE);
         Build.Pal wall = b.mix(8, Material.PACKED_ICE, 2, Material.BLUE_ICE, 1, Material.SNOW_BLOCK);
         b.fill(-H, 0, -H, H, 0, H, floor);
@@ -108,7 +208,7 @@ public final class Eishof extends Base {
         // Schneeschichten verstreut
         for (int i = 0; i < 70; i++) {
             int x = b.rnd.nextInt(-H + 2, H - 1), z = b.rnd.nextInt(-H + 2, H - 1);
-            if (b.isAir(x, 1, z) && b.block(x, 0, z).getType().isSolid()) b.set(x, 1, z, "snow[layers=1]");
+            if (b.isAir(x, 1, z) && b.solid(x, 0, z)) b.set(x, 1, z, "snow[layers=1]");
         }
 
         b.lightGrid(4, 4, 12, H - 2);

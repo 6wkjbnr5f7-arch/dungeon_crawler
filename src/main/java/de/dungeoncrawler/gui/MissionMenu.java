@@ -43,6 +43,8 @@ public final class MissionMenu extends Menu {
                 lore.add("<yellow>Klicken zum Starten");
                 if (plugin.structures().uses(m) && plugin.structures().placed(m.id()) == null) {
                     lore.add("<dark_gray>Beim ersten Start entsteht die " + plugin.structures().design(m).name() + ".");
+                } else if (plugin.structures().uses(m) && plugin.structures().outdated(m.id())) {
+                    lore.add("<dark_gray>Beim nächsten Start wird die " + plugin.structures().design(m).name() + " erweitert.");
                 }
                 lore.add("<dark_gray>Spieler im Umkreis von 10 Blöcken kommen mit.");
             } else {

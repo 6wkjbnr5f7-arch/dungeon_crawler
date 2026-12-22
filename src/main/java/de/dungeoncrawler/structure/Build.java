@@ -4,7 +4,6 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
-import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 
 import java.util.HashMap;
@@ -14,6 +13,9 @@ import java.util.Random;
 /**
  * Setzt Blöcke relativ zum Mittelpunkt einer Struktur. x/z laufen von -half bis +half,
  * y = 0 ist die Bodenschicht (man steht auf y = 1). Physik ist beim Bauen aus.
+ *
+ * <p>Gebaut wird zuerst in einen Puffer, {@link #flush()} überträgt ihn dann in die Welt. So lassen sich Baupläne
+ * auch ohne Server prüfen.
  */
 public final class Build {
     /** Liefert für eine Position den Block (Paletten, Muster). */
@@ -22,19 +24,38 @@ public final class Build {
         BlockData at(int x, int y, int z);
     }
 
+    /** Block-Eigenschaften (austauschbar, damit sich Baupläne auch ohne Server prüfen lassen). */
+    public interface Props {
+        boolean air(Material m);
+
+        boolean solid(Material m);
+    }
+
+    public static Props props = new Props() {
+        @Override public boolean air(Material m) { return m.isAir(); }
+        @Override public boolean solid(Material m) { return m.isSolid(); }
+    };
+
     private static final Map<String, BlockData> CACHE = new HashMap<>();
 
     public final World world;
     public final int ox, oy, oz;
+    /** Halbe Kantenlänge im Raster des Bauplans. */
     public final int half;
     public final Random rnd;
+    private final BlockData ground;
+    private final Map<Long, BlockData> cells = new HashMap<>();
 
-    public Build(World world, int ox, int oy, int oz, int half, long seed) {
+    /**
+     * @param ground Block, der unter der Bodenschicht liegt (Fundament); darüber ist vor dem Bau alles Luft
+     */
+    public Build(World world, int ox, int oy, int oz, int half, BlockData ground, long seed) {
         this.world = world;
         this.ox = ox;
         this.oy = oy;
         this.oz = oz;
         this.half = half;
+        this.ground = ground;
         this.rnd = new Random(seed);
     }
 
@@ -47,7 +68,7 @@ public final class Build {
                 return Bukkit.createBlockData(k.contains(":") ? k : "minecraft:" + k);
             } catch (IllegalArgumentException e) {
                 Bukkit.getLogger().warning("[DungeonCrawler] Unbekannter Block in Struktur: " + k);
-                return Material.AIR.createBlockData();
+                return Bukkit.createBlockData(Material.AIR);
             }
         });
     }
@@ -62,11 +83,11 @@ public final class Build {
     }
 
     public static BlockData data(Material m) {
-        return m.createBlockData();
+        return Bukkit.createBlockData(m);
     }
 
     public static Pal of(Material m) {
-        BlockData d = m.createBlockData();
+        BlockData d = Bukkit.createBlockData(m);
         return (x, y, z) -> d;
     }
 
@@ -84,7 +105,7 @@ public final class Build {
         for (int i = 0; i < n; i++) {
             w[i] = (Integer) weightsAndBlocks[i * 2];
             Object b = weightsAndBlocks[i * 2 + 1];
-            d[i] = b instanceof Material m ? m.createBlockData() : b instanceof BlockData bd ? bd : data(String.valueOf(b));
+            d[i] = b instanceof Material m ? Bukkit.createBlockData(m) : b instanceof BlockData bd ? bd : data(String.valueOf(b));
             total += w[i];
         }
         final int sum = total;
@@ -100,17 +121,41 @@ public final class Build {
 
     // ------------------------------------------------------------ Setzen
 
-    public Block block(int x, int y, int z) {
-        return world.getBlockAt(ox + x, oy + y, oz + z);
+    private static long key(int x, int y, int z) {
+        return ((long) (x + 2048) << 24) | ((long) (y + 2048) << 12) | (z + 2048);
+    }
+
+    private void put(int x, int y, int z, BlockData d) {
+        cells.put(key(x, y, z), d);
+    }
+
+    /** Blockdaten an einer Stelle des Rasters (noch nicht Gesetztes: Luft über dem Boden, sonst Fundament). */
+    public BlockData get(int x, int y, int z) {
+        BlockData d = cells.get(key(x, y, z));
+        if (d != null) return d;
+        return y >= 1 ? data("air") : ground;
+    }
+
+    public Material type(int x, int y, int z) {
+        return get(x, y, z).getMaterial();
+    }
+
+    /** Kann man dort durchlaufen (Luft, Pflanzen, Fackeln ...)? */
+    public boolean passable(int x, int y, int z) {
+        Material m = type(x, y, z);
+        return props.air(m) || !props.solid(m);
+    }
+
+    public boolean solid(int x, int y, int z) {
+        return props.solid(type(x, y, z));
     }
 
     public void set(int x, int y, int z, BlockData d) {
-        Block b = block(x, y, z);
-        b.setBlockData(d, false);
+        put(x, y, z, d);
     }
 
     public void set(int x, int y, int z, Material m) {
-        set(x, y, z, m.createBlockData());
+        set(x, y, z, Bukkit.createBlockData(m));
     }
 
     public void set(int x, int y, int z, String d) {
@@ -119,11 +164,11 @@ public final class Build {
 
     public void set(int x, int y, int z, Pal p) {
         BlockData d = p.at(x, y, z);
-        if (d != null) set(x, y, z, d);
+        if (d != null) put(x, y, z, d);
     }
 
     public boolean isAir(int x, int y, int z) {
-        return block(x, y, z).getType().isAir();
+        return props.air(type(x, y, z));
     }
 
     /** Nur setzen, wenn dort Luft ist (Dekoration, die nichts überschreiben soll). */
@@ -199,5 +244,20 @@ public final class Build {
     /** Position in der Welt (Blockmitte), relativ zur Struktur. */
     public Location loc(double x, double y, double z, float yaw) {
         return new Location(world, ox + x + 0.5, oy + y, oz + z + 0.5, yaw, 0f);
+    }
+
+    // ------------------------------------------------------------ Übertragen
+
+    /** Überträgt den Puffer in die Welt (Physik aus). Liefert die Zahl der gesetzten Blöcke. */
+    public int flush() {
+        int count = 0;
+        for (Map.Entry<Long, BlockData> e : cells.entrySet()) {
+            long k = e.getKey();
+            int x = (int) ((k >> 24) & 0xFFF) - 2048, y = (int) ((k >> 12) & 0xFFF) - 2048, z = (int) (k & 0xFFF) - 2048;
+            world.getBlockAt(ox + x, oy + y, oz + z).setBlockData(e.getValue(), false);
+            count++;
+        }
+        cells.clear();
+        return count;
     }
 }

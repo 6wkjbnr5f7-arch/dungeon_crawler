@@ -217,6 +217,12 @@ public final class MissionManager implements Listener {
         return 0;
     }
 
+    /** Läuft gerade ein Durchgang dieser Mission? */
+    public boolean running(String missionId) {
+        for (MissionRun r : runs) if (r.def.id().equals(missionId)) return true;
+        return false;
+    }
+
     public boolean inRun(Player p) {
         return byPlayer.containsKey(p.getUniqueId());
     }
@@ -243,13 +249,16 @@ public final class MissionManager implements Listener {
         var structures = plugin.structures();
         if (structures.uses(def)) {
             var placed = structures.placed(def.id());
-            if (placed == null) {
-                // Erster Start: Struktur errichten, danach geht es von selbst los
+            boolean grow = placed != null && structures.outdated(def.id());
+            if (placed == null || grow) {
+                // Erster Start (oder Struktur aus älterer Version vergrößern): bauen, danach geht es von selbst los
                 if (!waitingForBuild.add(leader.getUniqueId())) {
                     Text.send(leader, "<gray>Die Struktur wird gerade errichtet, einen Moment ...");
                     return;
                 }
-                Text.send(leader, "<gold>Zum ersten Mal hier!</gold> <gray>Die " + structures.design(def).name()
+                Text.send(leader, grow
+                        ? "<gray>Die " + structures.design(def).name() + " für <gold>" + def.name() + "</gold> wird erweitert ..."
+                        : "<gold>Zum ersten Mal hier!</gold> <gray>Die " + structures.design(def).name()
                         + " für <gold>" + def.name() + "</gold> wird errichtet ...");
                 structures.ensure(def, () -> {
                     waitingForBuild.remove(leader.getUniqueId());

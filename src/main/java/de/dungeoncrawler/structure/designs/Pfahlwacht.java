@@ -10,16 +10,115 @@ import org.bukkit.block.data.BlockData;
  */
 public final class Pfahlwacht extends Base {
     private static final int H = 18;
+    /** Halbe Kantenlänge mit den neuen Bereichen rund um den Kern. */
+    private static final int OUT = 28;
 
     @Override public String id() { return "pfahlwacht"; }
     @Override public String name() { return "Pfahlwacht"; }
-    @Override public int half() { return H; }
+    @Override public int half() { return OUT; }
+    @Override public int version() { return 2; }
     @Override public int height() { return 16; }
     @Override public BlockData foundation() { return Build.data(Material.MUD); }
     @Override public BlockData skirt() { return Build.data(Material.MUD); }
 
     @Override
     public Layout build(Build b) {
+        Build.Pal ground = b.mix(6, Material.MUD, 4, Material.MOSS_BLOCK, 3, Material.PACKED_MUD, 3, Material.GRASS_BLOCK,
+                2, Material.ROOTED_DIRT, 1, Material.CLAY);
+        b.fill(-OUT, 0, -OUT, OUT, 0, OUT, ground);
+        Layout core = core(b);
+
+        // Tore in der Palisade (West, Ost, Nord)
+        carve(b, -H, -2, -H + 1, 2, 1, 7);
+        carve(b, H - 1, -2, H, 2, 1, 7);
+        carve(b, -2, -H, 2, -H + 1, 1, 7);
+        for (int[] g : new int[][]{{-H, -3}, {-H, 3}, {H, -3}, {H, 3}, {-3, -H}, {3, -H}}) {
+            b.set(g[0], 7, g[1], "lantern[hanging=false]");
+        }
+
+        // Moor vor der Palisade: Tümpel und Mangroven
+        int[][] pools = {{-23, 18, 3}, {22, 20, 3}, {-20, -22, 2}, {12, -24, 2}, {-8, 24, 2}};
+        for (int[] p : pools) {
+            b.disc(p[0], p[1], -1, p[2], Build.of("clay"));
+            b.disc(p[0], p[1], 0, p[2], Build.of("water"));
+            b.setIfAir(p[0], 1, p[1], "lily_pad");
+        }
+        int[][] trees = {{-25, -12}, {-14, 25}, {25, -21}, {14, 25}, {-26, 25}, {25, 25}, {-25, -25}};
+        for (int[] t : trees) {
+            for (int[] r : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}) b.set(t[0] + r[0], 1, t[1] + r[1], "mangrove_roots");
+            tree(b, t[0], t[1], 7, "mangrove_log[axis=y]", "mangrove_leaves[persistent=true]");
+        }
+
+        // ---- West: Räucherhütte auf Stelzen mit Rampe
+        int px1 = -OUT + 1, px2 = -H - 3;
+        for (int x = px1; x <= px2; x += 3)
+            for (int z : new int[]{-5, 0, 5}) b.fill(x, 1, z, x, 2, z, "mangrove_log[axis=y]");
+        b.fill(px1, 3, -5, px2, 3, 5, "dark_oak_planks");
+        b.walls(px1, -4, px2 - 1, 4, 4, 6, b.mix(3, Material.MANGROVE_PLANKS, 1, Material.STRIPPED_MANGROVE_LOG));
+        carve(b, px2 - 1, -1, px2 - 1, 1, 4, 5); // Tür
+        b.fill(px1 - 1, 7, -5, px2, 7, 5, "spruce_slab[type=bottom]");
+        b.set(-24, 4, 0, "campfire[lit=true,facing=east]");
+        b.set(-26, 4, -3, "smoker[facing=east]");
+        b.set(-26, 4, 3, "barrel[facing=up]");
+        b.set(-23, 4, -3, "barrel[facing=up]");
+        b.fill(px1, 4, 5, px2, 4, 5, "mangrove_fence");
+        b.fill(px1, 4, -5, px2, 4, -5, "mangrove_fence");
+        b.set(px2 + 1, 2, 0, "mangrove_stairs[facing=west]");
+        b.set(px2 + 2, 1, 0, "mangrove_stairs[facing=west]");
+        b.set(px2 + 1, 1, 0, "mangrove_planks");
+
+        // ---- Ost: Sumpfsee mit Bohlensteg und Insel
+        for (int x = H + 2; x <= OUT - 1; x++)
+            for (int z = -14; z <= 14; z++) {
+                b.set(x, -1, z, "clay");
+                b.set(x, 0, z, "water");
+            }
+        b.fill(H + 1, 0, -1, OUT - 5, 0, 1, "mangrove_planks");
+        for (int x = H + 2; x <= OUT - 5; x += 3) b.set(x, 1, -2, "mangrove_fence");
+        b.disc(24, 0, 0, 3.2, Build.of("mud"));
+        b.disc(24, 0, 0, 2.2, Build.of("moss_block"));
+        for (int y = 1; y <= 5; y++) b.set(25, y, 2, "mangrove_log[axis=y]");
+        b.set(26, 5, 2, "mangrove_log[axis=x]");
+        b.set(25, 6, 3, "mangrove_log[axis=z]");
+        b.set(23, 1, -1, "lantern[hanging=false]");
+        b.fill(24, 0, -14, 24, 0, -4, "mangrove_planks");
+        b.fill(24, 0, 4, 24, 0, 14, "mangrove_planks");
+        for (int z = -14; z <= 14; z += 4) if (Math.abs(z) > 3) b.set(23, 1, z, "mangrove_fence");
+        b.disc(24, -14, 0, 2.6, Build.of("mud"));
+        b.disc(24, 14, 0, 2.6, Build.of("mud"));
+        lanternPost(b, 25, -14, 2, "mangrove_fence", "lantern");
+        lanternPost(b, 25, 14, 2, "mangrove_fence", "lantern");
+
+        // ---- Nord: überwucherte Kapellenruine
+        int rz1 = -OUT + 1, rz2 = -H - 3;
+        b.fill(-9, 0, rz1, 9, 0, rz2, b.mix(5, Material.MOSSY_STONE_BRICKS, 3, Material.CRACKED_STONE_BRICKS, 2, Material.MOSS_BLOCK));
+        for (int x = -9; x <= 9; x++)
+            for (int z = rz1; z <= rz2; z++) {
+                if (x != -9 && x != 9 && z != rz1) continue;
+                int h = 1 + Math.floorMod(x * 5 + z * 3, 5);
+                for (int y = 1; y <= h; y++) b.set(x, y, z, b.rnd.nextInt(3) == 0 ? "mossy_cobblestone" : "mossy_stone_bricks");
+            }
+        for (int x : new int[]{-5, 5}) {
+            for (int y = 1; y <= 5; y++) b.set(x, y, rz1 + 2, "stone_brick_wall");
+            b.set(x, 6, rz1 + 2, "mossy_stone_bricks");
+        }
+        b.fill(-5, 6, rz1 + 2, 5, 6, rz1 + 2, "mossy_stone_brick_slab[type=bottom]");
+        b.fill(-1, 1, rz1 + 1, 1, 1, rz1 + 1, "chiseled_stone_bricks");
+        b.set(0, 2, rz1 + 1, "candle[candles=4,lit=true]");
+        b.set(-1, 2, rz1 + 1, "moss_carpet");
+        for (int z = rz1 + 4; z <= rz2 - 1; z += 2) {
+            b.set(-4, 1, z, "spruce_stairs[facing=north]");
+            b.set(4, 1, z, "spruce_stairs[facing=north]");
+        }
+
+        scatter(b, H, OUT - 1, 120, "short_grass", "fern", "brown_mushroom", "moss_carpet", "short_grass", "dead_bush");
+        b.lightGrid(3, 4, 12, OUT - 1);
+        b.lightGrid(5, 4, 12, OUT - 1);
+        return more(core, spawns(b, -24, 8, -22, -8, 25, 1, 24, -13, 24, 13, 0, -23, -6, -21, -12, 23, 10, 23, 22, 25));
+    }
+
+    /** Der ursprüngliche Kern (bis 1.5.x die ganze Struktur). */
+    private Layout core(Build b) {
         Build.Pal ground = b.mix(6, Material.MUD, 4, Material.MOSS_BLOCK, 3, Material.PACKED_MUD, 3, Material.GRASS_BLOCK,
                 2, Material.ROOTED_DIRT, 1, Material.CLAY);
         b.fill(-H, 0, -H, H, 0, H, ground);
@@ -31,7 +130,7 @@ public final class Pfahlwacht extends Base {
             b.disc(p[0], p[1], 0, p[2], Build.of("water"));
             for (int i = 0; i < p[2] + 1; i++) {
                 int x = p[0] + b.rnd.nextInt(-p[2] + 1, p[2]), z = p[1] + b.rnd.nextInt(-p[2] + 1, p[2]);
-                if (b.block(x, 0, z).getType() == Material.WATER) b.setIfAir(x, 1, z, "lily_pad");
+                if (b.type(x, 0, z) == Material.WATER) b.setIfAir(x, 1, z, "lily_pad");
             }
             b.set(p[0], 0, p[1], "water");
             b.set(p[0] + 1, 1, p[1], "big_dripleaf[facing=north,tilt=none,waterlogged=false]");
@@ -104,7 +203,7 @@ public final class Pfahlwacht extends Base {
         // Streuung: Farne, Pilze, tote Büsche
         for (int i = 0; i < 60; i++) {
             int x = b.rnd.nextInt(-H + 2, H - 1), z = b.rnd.nextInt(-H + 2, H - 1);
-            Material top = b.block(x, 0, z).getType();
+            Material top = b.type(x, 0, z);
             if (top == Material.WATER || !b.isAir(x, 1, z)) continue;
             String[] deco = {"short_grass", "fern", "brown_mushroom", "dead_bush", "moss_carpet", "short_grass"};
             String d = deco[b.rnd.nextInt(deco.length)];

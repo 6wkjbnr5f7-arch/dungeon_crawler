@@ -17,13 +17,63 @@
 #
 #  structure: Bauplan der Missions-Struktur (entsteht beim ersten Start, Startpunkt liegt darin).
 #  Ohne Angabe bekommt jede Standard-Mission ihre eigene, eigene Missionen den Steinring.
-#  Baupläne: stollenhalle, pfahlwacht, eishof, netzhain, gruftsaal, zahnwerkhalle, aschekessel,
-#  windkanzel, flutsaal, sonnenhof, splitterkrater, wrackhafen, steinring
+#  Baupläne: gehoeft, pilzhoehle, zeltlager, stollenhalle, pfahlwacht, eishof, netzhain, gruftsaal,
+#  zahnwerkhalle, aschekessel, windkanzel, flutsaal, sonnenhof, splitterkrater, wrackhafen, steinring
 #  structure: none = keine Struktur, dann gilt start/spawns von oben.
 # ============================================================
 format: 2
 missions:
   # Sortiert nach Missionsstärke (power), in dieser Reihenfolge erscheinen sie auch am Kartentisch.
+  verlassener-hof:
+    name: 'Verlassener Hof'
+    icon: HAY_BLOCK
+    description:
+      - 'Auf dem Hof am Waldrand kräht kein Hahn mehr.'
+      - 'Vertreibe die Untoten aus Scheune und Feldern.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 1
+    reward-crystals: 60
+    reward-items: 1
+    waves:
+      - mobs: {ZOMBIE: 4}
+      - mobs: {ZOMBIE: 3, SKELETON: 2}
+      - mobs: {ZOMBIE: 2, SPIDER: 2}
+        boss: ZOMBIE
+  pilzgrotte:
+    name: 'Pilzgrotte'
+    icon: RED_MUSHROOM
+    description:
+      - 'In der Grotte wachsen Pilze, so groß wie Bäume.'
+      - 'Zwischen den Stielen krabbelt es.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 2
+    reward-crystals: 80
+    reward-items: 1
+    waves:
+      - mobs: {SPIDER: 3, ZOMBIE: 2}
+      - mobs: {CAVE_SPIDER: 2, SLIME: 2, ZOMBIE: 2}
+      - mobs: {SPIDER: 2, ZOMBIE: 3, sporenbalg: 1}
+  raeuberlager:
+    name: 'Räuberlager'
+    icon: CROSSBOW
+    description:
+      - 'Hinter der Palisade teilen Räuber ihre Beute.'
+      - 'Ihr Anführer schießt zuerst und fragt nie.'
+    start: ''
+    spawns: []
+    lives: 3
+    power: 2
+    reward-crystals: 100
+    reward-items: 1
+    waves:
+      - mobs: {ZOMBIE: 3, PILLAGER: 1}
+      - mobs: {SKELETON: 2, PILLAGER: 2}
+      - mobs: {ZOMBIE: 2, PILLAGER: 1}
+        boss: PILLAGER
   verfallene-mine:
     name: 'Verfallene Mine'
     icon: IRON_PICKAXE
