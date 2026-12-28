@@ -45,6 +45,7 @@ public final class Build {
     public final Random rnd;
     private final BlockData ground;
     private final Map<Long, BlockData> cells = new HashMap<>();
+    private int reach, minY, maxY;
 
     /**
      * @param ground Block, der unter der Bodenschicht liegt (Fundament); darüber ist vor dem Bau alles Luft
@@ -55,6 +56,7 @@ public final class Build {
         this.oy = oy;
         this.oz = oz;
         this.half = half;
+        this.reach = half;
         this.ground = ground;
         this.rnd = new Random(seed);
     }
@@ -127,6 +129,24 @@ public final class Build {
 
     private void put(int x, int y, int z, BlockData d) {
         cells.put(key(x, y, z), d);
+        reach = Math.max(reach, Math.max(Math.abs(x), Math.abs(z)));
+        minY = Math.min(minY, y);
+        maxY = Math.max(maxY, y);
+    }
+
+    /** Größter Abstand eines gesetzten Blocks vom Mittelpunkt (x oder z), mindestens {@code half}. */
+    public int reach() {
+        return reach;
+    }
+
+    /** Tiefster gesetzter Block relativ zum Boden (höchstens 0). */
+    public int minY() {
+        return minY;
+    }
+
+    /** Höchster gesetzter Block relativ zum Boden. */
+    public int maxY() {
+        return maxY;
     }
 
     /** Blockdaten an einer Stelle des Rasters (noch nicht Gesetztes: Luft über dem Boden, sonst Fundament). */
