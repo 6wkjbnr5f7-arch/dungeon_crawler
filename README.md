@@ -25,13 +25,14 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 | **Trank-Händler** | Kräuterbrauer Fennick verkauft 9 wiederverwendbare Tränke, jeder mit eigenem Flaschen-Design: Glutsud (+30 % Schaden, 20 s, Abklingzeit 60 s), Windtinktur (+35 % Tempo, 20 s, 45 s), Steinhaut-Elixier (30 % weniger Schaden, 15 s, 50 s), Moostrunk (heilt 40 % über 10 s, 40 s) und Uhrwerk-Phiole (alle Artefakte sofort bereit, 90 s), neu in 1.3.0: Bernstein-Tonikum (Schild aus 35 % Extra-Leben), Blutbeerensaft (Treffer heilen 20 % des Schadens), Nebeltrunk (8 s getarnt, normale Gegner verlieren dich aus den Augen, bis du angreifst) und Dornensaft (60 % des Schadens gehen zurück). Einmal gekauft, bleibt ein Trank dauerhaft und wird wie der Heiltrank nicht verbraucht, sondern lädt sich wieder auf. Bis zu **3 Tränke** stecken gleichzeitig im Trankgürtel: Slot 7 und Slot 8 (Rechtsklick trinkt) und die Nebenhand (Taste F trinkt). Welche drei es sind, wählt man beim Händler durch Anklicken oder mit Schleichen + Rechtsklick auf Slot 7/8. Nach jedem Trank sind die anderen 3 s gesperrt, der Heiltrank bleibt davon unberührt. Alles in `shops.yml` einstellbar. |
 | **Missionen** | 15 Missionen, am Kartentisch von leicht nach schwer sortiert. Neu in 1.6.0 sind drei Einstiegsmissionen, die leichter sind als alle bisherigen: *Verlassener Hof* (Stärke 1, Zombies und ein Anführer-Zombie), *Pilzgrotte* (Stärke 2, Spinnen und Schleime, kein Boss) und *Räuberlager* (Stärke 2, Plünderer mit einem Räuberhauptmann). Je drei kurze Wellen, wenige Spezialgegner. Neu in 1.5.0: Glutschlund, Sturmspitze, Gezeitentempel, Sonnengrab, Kristallkluft, Nebelhafen. Wellen mit Monstern, meist eine Bosswelle, 3 gemeinsame Leben für die Gruppe (statt zu sterben, wird man zurückgesetzt). Drei Schwierigkeitsgrade, Belohnung in Kristallen, Erfahrung und Items. Spieler im Umkreis von 10 Blöcken bekommen eine Einladung im Chat (Annehmen/Ablehnen, 20 Sekunden) und werden nicht mehr automatisch mitgezogen. |
 | **Missions-Strukturen** | Neu in 1.4.0: Jede Mission hat eine eigene Struktur aus normalen Blöcken. Sie entsteht beim **ersten Start** der Mission in der Dungeon-Welt (rund 200 Blöcke vom Lager entfernt, möglichst trockenes und flaches Gelände) und wird danach immer wiederverwendet. Der Startpunkt liegt in der Struktur, die Gegner erscheinen an festen Punkten darin. *Stollenhalle* (Verfallene Mine: Abbauhalle mit Stützbalken, Erzadern, Gleis, Geröll und Förderkorb), *Pfahlwacht* (Sumpfwacht: Moorlager hinter einer Mangroven-Palisade mit Tümpeln, Wachturm auf Stelzen und Bohlensteg), *Eishof* (Frostzitadelle: Burghof aus Packeis mit Ecktürmen, Zinnen, gefrorenem Brunnen und Torhaus), *Netzhain* (Nebelforst: Lichtung zwischen Riesenbäumen mit Netzdach, Steinkreis, Eikokons und Jägerunterstand), *Gruftsaal* (Vergessene Gruft: Gewölbe mit Pfeilern, Grabnischen, Sarkophagen, Altar und vergitterter Treppe), *Zahnwerkhalle* (Uhrwerkhallen: Kupferhalle mit Zifferblatt im Boden, Zahnrädern an den Wänden, Rohren und Wartungsbühne). Neu in 1.5.0: *Aschekessel* (Glutschlund: Vulkankessel mit Lavagraben, Brücken und Essen), *Windkanzel* (Sturmspitze: Bergkanzel mit Säulenring, Wimpeln und Glockenwarte), *Flutsaal* (Gezeitentempel: Prismarinsaal mit Wasserbecken und Gezeitenaltar), *Sonnenhof* (Sonnengrab: Grabhof mit Sonnenscheibe, Obelisken und Grabkammer), *Splitterkrater* (Kristallkluft: aufgebrochener Geode mit Kristalltürmen), *Wrackhafen* (Nebelhafen: Holzsteg mit gestrandetem Geisterschiff). Neu in 1.6.0: *Gehöft* (Verlassener Hof: umzäunter Bauernhof mit Scheune, Feldern, Brunnen und Vogelscheuche), *Pilzhöhle* (Pilzgrotte: Höhle mit Riesenpilzen, Tropfsteinen und Sporentümpel), *Zeltlager* (Räuberlager: Palisade mit Stoffzelten, Lagerfeuer, Zielscheiben und Wachturm). Seit 1.6.0 ist jede Struktur um neue Bereiche rund um den bisherigen Kern erweitert (rund 55 statt 35 Blöcke Kantenlänge), siehe Änderungen. Eine unsichtbare Barriere (Wand am Rand, Decke darüber) hält alle im Missionsgebiet; abschaltbar mit `structures.barrier: false`. Eigene Missionen bekommen einen schlichten *Steinring*. Unsichtbare Lichtblöcke verhindern, dass darin von selbst Monster entstehen. Einstellungen in `config.yml → structures`, Bauplan pro Mission mit `structure:` in `missions.yml` (`none` = alter Startpunkt). |
+| **PvP-Arena** | Duelle eins gegen eins, erreichbar über den Kartentisch (Schwert-Symbol) oder `/dc arena`: Gegner suchen oder einen Mitspieler direkt herausfordern. Gekämpft wird mit der eigenen Ausrüstung, beide starten mit vollem Leben und ohne Abklingzeiten. **Wer verliert, verliert nichts**, auch keine Score-Punkte. Der Sieger bekommt Punkte, Kristalle, Erfahrung und mit etwas Glück ein Item, gewichtet nach dem Score-Unterschied (siehe *PvP-Arena*). Mit Rangliste. |
 | **Bosse & Spezialgegner** | 10 eigene Bosse mit mehreren Phasen und 22 Elite-Gegner, gebaut aus Block-Displays (keine eigenen Texturen nötig). Gefährliche Angriffe werden vorher am Boden angezeigt. Details siehe unten. |
 | **Bedrock-Spieler** | Wer über Geyser verbunden ist, sieht eigene Item-Bilder, Rüstungen, Bosse und Effekte und kann alles bedienen. Details unter *Bedrock-Spieler*. |
 | **Datensicherheit** | Das normale Inventar wird beim Betreten gesichert und beim Verlassen wiederhergestellt, auch nach einem Absturz oder Logout. |
 
 ## Installation
 
-1. `DungeonCrawler-1.8.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.9.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -81,18 +82,40 @@ Spieler öffnen die Missionen am Kartentisch oder mit `/dc missionen`.
 | `/dc ausruestung` | Ausrüstung & Lager (auch über Hotbar-Slot 9) |
 | `/dc missionen` | Missionsauswahl inkl. Schwierigkeit |
 | `/dc kristalle` | Kontostand, Stufe, Punkte |
-| `/dc verlassen` | Laufende Mission verlassen |
+| `/dc verlassen` | Laufende Mission verlassen oder im Duell aufgeben |
+| `/dc arena` | PvP-Arena öffnen; auch `/dc arena suchen\|abbrechen\|fordern <spieler>\|annehmen\|ablehnen\|rangliste` |
 | `/dc geschenke` | Postfach mit erhaltenen Geschenken |
 | `/dc annehmen` / `/dc ablehnen` | Missions-Einladung annehmen oder ablehnen (auch per Klick im Chat) |
 | `/dc bedrock` | Zeigt, ob Geyser und Floodgate erkannt sind und was angemeldet wurde (Admin) |
 | `/dc setcamp` · `/dc bauen` · `/dc reload` · `/dc pack` | Admin |
 | `/dc shop setzen <typ>` · `/dc shop entfernen` | Händler aufstellen/entfernen |
 | `/dc mission liste\|neu\|start-setzen\|spawn-hinzu\|spawns-leeren\|starten <id>` | Missionen verwalten |
-| `/dc mission struktur-hier\|struktur-neu\|struktur-tp\|struktur-vergessen <id>` | Missions-Struktur an der eigenen Position bauen, an derselben Stelle neu bauen, hinteleportieren, vergessen (beim nächsten Start entsteht eine neue; die alten Blöcke bleiben) |
+| `/dc mission struktur-hier\|struktur-neu\|struktur-tp\|struktur-vergessen <id>` | Missions-Struktur an der eigenen Position bauen, an derselben Stelle neu bauen, hinteleportieren, vergessen (beim nächsten Start entsteht eine neue; die alten Blöcke bleiben). Geht auch mit der Arena, ID `pvp-arena` |
 | `/dc gegner liste` · `/dc gegner spawnen <id> [anzahl]` · `/dc gegner entfernen [radius]` | Bosse/Spezialgegner testen |
 | `/dc kristalle-geben <spieler> <menge>` · `/dc item <spieler> <id> [stärke]` · `/dc punkte <spieler> <n>` | Zum Testen |
 
 Berechtigungen: `dungeoncrawler.play` (Standard: alle), `dungeoncrawler.admin` (Standard: OP).
+
+## PvP-Arena
+
+Die Arena *Klingenrund* entsteht beim ersten Duell von selbst in der Dungeon-Welt. Es läuft immer ein Duell, weitere Paare warten der Reihe nach. Nach dem Kampf kommen beide dorthin zurück, wo sie vorher waren.
+
+Jeder beginnt mit Score 0. Ein Sieg gegen einen gleich starken Gegner bringt 20 Punkte, 60 Kristalle, 40 Erfahrung und 20 % Chance auf ein Item. Alle vier Werte werden mit demselben Faktor gewichtet:
+
+| Score des Gegners im Vergleich zu deinem | Faktor | Punkte | Kristalle |
+|---|---|---|---|
+| 200 höher | 1,82 | 36 | 109 |
+| 100 höher | 1,52 | 30 | 91 |
+| gleich | 1 | 20 | 60 |
+| 100 niedriger | 0,48 | 10 | 29 |
+| 200 niedriger | 0,18 | 4 | 11 |
+
+- Nach 5 Minuten gewinnt, wer anteilig mehr Leben hat; bei Gleichstand ändert sich nichts.
+- Wer aufgibt oder die Verbindung verliert, hat verloren (vor dem Startsignal wird das Duell nur abgebrochen).
+- Ab dem vierten Sieg gegen denselben Gegner innerhalb einer Stunde halbieren sich Punkte und Belohnung mit jedem weiteren Sieg, damit sich abgesprochene Kämpfe nicht lohnen.
+- Schaden zwischen Spielern ist halbiert, das Totem der Wiederkehr wirkt im Duell nicht, und die Ausrüstung lässt sich während des Kampfes nicht wechseln.
+
+Alles steht in `config.yml → arena`, die Punkte liegen in `arena-rangliste.yml`.
 
 ## Bosse & Spezialgegner
 
@@ -144,7 +167,7 @@ Ausprobieren ohne Mission: `/dc gegner spawnen kryos`, wegräumen mit `/dc gegne
 
 | Datei | Inhalt |
 |---|---|
-| `config.yml` | Welten, Pack-Server, Lebenspunkte (Standard 100), Schaden, Drops, Stufen, Schwierigkeitsgrade, Bedrock-Spieler (`bedrock`) |
+| `config.yml` | Welten, Pack-Server, Lebenspunkte (Standard 100), Schaden, Drops, Stufen, Schwierigkeitsgrade, PvP-Arena (`arena`), Bedrock-Spieler (`bedrock`) |
 | `items.yml` | Waffen, Rüstungen, Artefakte (Werte, Seltenheit) und Startausrüstung |
 | `artifacts.yml` | Abklingzeit und Werte jedes Artefakts |
 | `shops.yml` | Händler (Name, Beruf, Sortiment, Preise), Tränke des Trank-Händlers und Einstellungen des Geschenkladens (`gift-settings`) |
@@ -206,10 +229,12 @@ mvn package
 - **1.6.1:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich. Baumodus, Neuverbinden, Reload, Absturz und Weltwechsel (mit und ohne nachgestelltes Inventar-Plugin pro Welt) wurden mit simulierten Spielern durchgespielt; mit 1.6.0 tritt der Fehler dabei auf, mit 1.6.1 nicht mehr.
 - **1.7.0:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich. Geprüft wurde, dass die Barriere bei allen 16 Bauplänen außerhalb jedes gesetzten Blocks und innerhalb der freigeräumten Fläche liegt.
 - **1.8.0:** auf Paper 26.3 (Build 273) mit Geyser 2.12.2 und Floodgate 2.2.5 gestartet und mit zwei simulierten Bedrock-Spielern geprüft: Beitritt, eigene Items und Rüstung, Anzeige, Menüs, Artefakt, Heiltrank, alle 32 Bosse und Spezialgegner erscheinen und verschwinden sauber (die laufende Animation am Ambossfürsten), Weltwechsel, Missionsstart und Einladungsfenster. Auch ohne Geyser bzw. nur mit Floodgate startet das Plugin. **Nicht** geprüft ist das Aussehen in einer echten Bedrock-App.
+- **1.9.0:** auf Paper 26.3 (Build 273) mit drei simulierten Java-Spielern geprüft: Menü, Herausforderung, Gegnersuche, Bau der Arena, Schwert, Pfeil und alle Artefakte im Duell, Sieg, Gewichtung, Aufgeben, Logout, Weltwechsel, Zeitablauf, Unentschieden, Sperre neben Missionen und das Ergänzen einer `config.yml` von 1.8.0. **Nicht** geprüft sind Bedrock-Spieler im Duell und die Balance zwischen echten Spielern.
 - **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.
 
 ## Änderungen
 
+- **1.9.0:** PvP-Arena mit Score-System, erreichbar über den Kartentisch oder `/dc arena`: Duelle eins gegen eins mit Gegnersuche, Herausforderungen und Rangliste. Siege gegen Spieler mit höherem Score bringen mehr Punkte und eine bessere Belohnung, Verlierer verlieren nichts. Neu sind die Arena *Klingenrund* und der Abschnitt `arena` in `config.yml` (wird in vorhandenen Dateien automatisch ergänzt). Außerhalb der Duelle bleibt PvP im Dungeon aus.
 - **1.8.0:** Bedrock-Spieler (über Geyser und Floodgate) können mitspielen: eigenes Bedrock-Pack mit allen Item-Bildern und Rüstungen, Bosse, Effekte und Geschenke-Deko als Block-Modelle, lesbare Anzeige und Menüs, Einladungen als Fenster. Dritter Trank und Zerlegen sind ohne Taste F bzw. Sondertasten erreichbar. Neu sind `/dc bedrock` und der Abschnitt `bedrock` in `config.yml`. Für Java-Spieler ändert sich nichts, außer dass Helm, Hose und Stiefel eigene Item-Bilder haben.
 - **1.7.1:** Schon stehende Strukturen bekommen ihre Barriere jetzt wirklich beim nächsten Missionsstart. In 1.7.0 wurde sie nur nachgerüstet, wenn die Struktur ohnehin neu gebaut wurde; Strukturen, die schon in der Fassung von 1.6.0 standen (z. B. der Gezeitentempel), blieben offen.
   - Serverabsturz behoben, wenn man mit Dornen-Verzauberung oder Dornen-Trank einen Wächter oder Großen Wächter im Nahkampf angreift.

@@ -1,6 +1,7 @@
 package de.dungeoncrawler.structure;
 
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.arena.ArenaManager;
 import de.dungeoncrawler.mission.MissionDef;
 import de.dungeoncrawler.util.Serial;
 import org.bukkit.Bukkit;
@@ -92,7 +93,7 @@ public final class StructureManager {
         Placed p = placed(missionId);
         if (p == null || p.version() >= designOf(missionId, p).version()) return false;
         if (!plugin.getConfig().getBoolean("structures.resize-existing", true)) return false;
-        if (plugin.missions().running(missionId)) return false; // nicht unter laufenden Gruppen umbauen
+        if (missionId.equals(ArenaManager.ID) ? plugin.arena().running() : plugin.missions().running(missionId)) return false; // nicht unter laufenden Gruppen umbauen
         return resizeBlocker(missionId, p) == null;
     }
 

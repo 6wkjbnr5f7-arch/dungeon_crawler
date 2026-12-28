@@ -17,10 +17,14 @@ public final class MissionMenu extends Menu {
 
     private final DungeonCrawler plugin;
     private final Profile prof;
+    private final Glyphs.GuiTheme theme;
+    private final String title;
 
     public MissionMenu(DungeonCrawler plugin, Player player, Glyphs.GuiTheme theme, String title) {
         super(player, theme, title);
         this.plugin = plugin;
+        this.theme = theme;
+        this.title = title;
         this.prof = plugin.dungeon().profile(player);
     }
 
@@ -56,6 +60,15 @@ public final class MissionMenu extends Menu {
                 // Teleport nicht direkt im Klick-Event, sondern im nächsten Tick
                 plugin.getServer().getScheduler().runTask(plugin, () ->
                         plugin.missions().start(player, m, plugin.missions().difficulty(prof.difficulty)));
+            });
+        }
+
+        if (plugin.arena().enabled()) {
+            set(40, icon(Material.IRON_SWORD, "<red>PvP-Arena", "<gray>Duelle gegen andere Spieler.",
+                    "<gray>Dein Score: <yellow>" + plugin.arena().scores().score(player.getUniqueId()), "",
+                    "<gray>Wer verliert, verliert nichts.", "<yellow>Klicken zum Öffnen"), e -> {
+                click();
+                new ArenaMenu(plugin, player, theme, title).open();
             });
         }
 

@@ -65,7 +65,8 @@ public final class CombatListener implements Listener {
         if (e.getCause() == EntityDamageEvent.DamageCause.VOID || e.getCause() == EntityDamageEvent.DamageCause.KILL) return;
         // Umgebungsschaden an die höheren Lebenspunkte anpassen
         e.setDamage(e.getDamage() * cfg("combat.mob-damage-multiplier", 4.0) * (1 - dm.armorReduction(victim) * 0.5)
-                * plugin.tonics().defenseFactor(victim) * plugin.abilities().shieldFactor(victim));
+                * plugin.tonics().defenseFactor(victim) * plugin.abilities().shieldFactor(victim)
+                * (plugin.arena().inDuel(victim) ? plugin.arena().damageMultiplier() : 1)); // z. B. Feuer aus einer Feuerklinge
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -76,29 +77,31 @@ public final class CombatListener implements Listener {
 
         // --- Spieler wird getroffen
         if (e.getEntity() instanceof Player victim && dm.isActive(victim)) {
-            if (attacker != null) { // kein PvP im Dungeon
-                e.setCancelled(true);
-                return;
-            }
-            if (Keys.str(damager, Keys.SUMMON) != null) { // eigene Wölfe
+            String summoner = Keys.str(damager, Keys.SUMMON);
+            Player rival = attacker != null ? attacker
+                    : summoner != null ? plugin.getServer().getPlayer(java.util.UUID.fromString(summoner)) : null;
+            boolean pvp = rival != null && plugin.arena().canHit(rival, victim);
+            if ((attacker != null || summoner != null) && !pvp) { // Spieler und ihre Wölfe treffen Spieler nur im Arena-Duell
                 e.setCancelled(true);
                 return;
             }
             Entity source = damager instanceof Projectile pr && pr.getShooter() instanceof Entity sh ? sh : damager;
-            double mult = cfg("combat.mob-damage-multiplier", 4.0) * Keys.dbl(source, Keys.DMG_MULT, 1.0);
-            double dmg = e.getDamage() * mult * (1 - dm.armorReduction(victim)) * plugin.tonics().defenseFactor(victim)
-                    * plugin.abilities().shieldFactor(victim);
-            e.setDamage(dmg);
+            double taken = (1 - dm.armorReduction(victim)) * plugin.tonics().defenseFactor(victim) * plugin.abilities().shieldFactor(victim);
             int stand = dm.enchantLevel(victim, GearType.ARMOR, Ench.LETZTES_GEFECHT);
             if (stand > 0 && victim.getHealth() < dm.maxHealthOf(victim) * 0.4) {
-                dmg *= Math.max(0.1, 1 - stand * Ench.LETZTES_GEFECHT.perLevel / 100.0);
-                e.setDamage(dmg);
+                taken *= Math.max(0.1, 1 - stand * Ench.LETZTES_GEFECHT.perLevel / 100.0);
             }
+            // Zurückgeworfener Schaden wurde schon beim ersten Treffer gedämpft
+            double arenaMult = reflecting ? 1 : plugin.arena().damageMultiplier();
+            if (attacker != null) strike(e, damager, attacker, victim, taken * arenaMult);
+            else if (pvp) e.setDamage(e.getDamage() * taken * arenaMult);
+            else e.setDamage(e.getDamage() * cfg("combat.mob-damage-multiplier", 4.0) * Keys.dbl(source, Keys.DMG_MULT, 1.0) * taken);
+            double dmg = e.getDamage();
             int thorns = dm.enchantLevel(victim, GearType.ARMOR, Ench.DORNEN);
             double reflect = thorns * Ench.DORNEN.perLevel / 100.0 + plugin.tonics().thorns(victim);
             // Stachelschaden (Wächter) nie zurückwerfen: der Wächter würde sofort wieder stechen, endlos im selben Tick
             if (reflect > 0 && !reflecting && e.getCause() != EntityDamageEvent.DamageCause.THORNS
-                    && source instanceof LivingEntity le && !(le instanceof Player)) {
+                    && source instanceof LivingEntity le && (pvp || !(le instanceof Player))) {
                 reflecting = true;
                 try {
                     Abilities.damage(le, dmg * reflect, victim);
@@ -116,17 +119,26 @@ public final class CombatListener implements Listener {
             e.setCancelled(true);
             return;
         }
+        strike(e, damager, attacker, target, 1);
+    }
+
+    /**
+     * Schaden und Verzauberungen eines Spielertreffers.
+     *
+     * @param taken Anteil, der beim Ziel ankommt (Monster: 1; im Duell nach Rüstung, Tränken und PvP-Faktor)
+     */
+    private void strike(EntityDamageByEntityEvent e, Entity damager, Player attacker, LivingEntity target, double taken) {
         plugin.tonics().breakStealth(attacker);
         // Trank-Wirkung "Schaden" gilt für Artefakte, Pfeile und Nahkampf
         double playerMult = cfg("combat.player-damage-multiplier", 1.6) * plugin.tonics().damageFactor(attacker);
         if (Abilities.isAbilityDamage()) { // Artefakt-Schaden ist schon berechnet
-            e.setDamage(e.getDamage() * plugin.tonics().damageFactor(attacker));
+            e.setDamage(e.getDamage() * plugin.tonics().damageFactor(attacker) * taken);
             return;
         }
 
         if (damager instanceof Projectile proj) {
             double m = Keys.dbl(proj, Keys.ARROW_MULT, 0);
-            if (m > 0) e.setDamage(e.getDamage() * m * playerMult);
+            e.setDamage(e.getDamage() * (m > 0 ? m * playerMult : 1) * taken);
             Integer frost = proj.getPersistentDataContainer().get(Keys.ARROW_FROST, PersistentDataType.INTEGER);
             if (frost != null && frost > 0) {
                 target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 20 * frost * Ench.FROSTPFEIL.perLevel + 20, 1));
@@ -139,7 +151,7 @@ public final class CombatListener implements Listener {
 
         Gear g = Gear.read(attacker.getInventory().getItemInMainHand(), plugin.catalog());
         if (g == null || g.def.type() != GearType.MELEE) {
-            e.setDamage(1.0); // Faust / Artefakt in der Hand
+            e.setDamage(taken); // Faust / Artefakt in der Hand
             return;
         }
         double mult = g.powerMult() * (1 + g.level(Ench.SCHAERFE) * Ench.SCHAERFE.perLevel / 100.0) * playerMult;
@@ -149,7 +161,7 @@ public final class CombatListener implements Listener {
             mult *= 1 + exec * Ench.HINRICHTUNG.perLevel / 100.0;
             target.getWorld().spawnParticle(Particle.DAMAGE_INDICATOR, target.getLocation().add(0, 1.2, 0), 4, 0.3, 0.3, 0.3, 0.1);
         }
-        e.setDamage(e.getDamage() * mult);
+        e.setDamage(e.getDamage() * mult * taken);
         heal(attacker, e.getDamage() * plugin.tonics().lifesteal(attacker));
         int quake = g.level(Ench.ERSCHUETTERUNG);
         if (quake > 0 && ThreadLocalRandom.current().nextDouble() < quake * Ench.ERSCHUETTERUNG.perLevel / 100.0) {
@@ -168,7 +180,7 @@ public final class CombatListener implements Listener {
             Location l = target.getLocation();
             l.getWorld().strikeLightningEffect(l);
             double dmg = g.damage() * 1.5 * cfg("combat.player-damage-multiplier", 1.6); // Trank wirkt über Abilities.damage
-            for (LivingEntity le : Abilities.enemiesNear(l, 3.0)) Abilities.damage(le, dmg, attacker);
+            for (LivingEntity le : plugin.abilities().targetsNear(l, 3.0, attacker)) Abilities.damage(le, dmg, attacker);
         }
     }
 
@@ -227,7 +239,7 @@ public final class CombatListener implements Listener {
         l.getWorld().spawnParticle(Particle.EXPLOSION, l, 1, 0, 0, 0, 0);
         l.getWorld().spawnParticle(Particle.FLAME, l, 16, 1.0, 0.3, 1.0, 0.03);
         l.getWorld().playSound(l, Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.5f);
-        for (LivingEntity le : Abilities.enemiesNear(l, 2.8)) Abilities.damage(le, blast, p);
+        for (LivingEntity le : plugin.abilities().targetsNear(l, 2.8, p)) Abilities.damage(le, blast, p);
         if (e.getHitBlock() != null) arrow.remove();
     }
 
@@ -242,7 +254,7 @@ public final class CombatListener implements Listener {
                 Location from = cur[0].getLocation().add(0, cur[0].getHeight() / 2, 0);
                 LivingEntity next = null;
                 double best = 49;
-                for (LivingEntity le : Abilities.enemiesNear(from, 7)) {
+                for (LivingEntity le : plugin.abilities().targetsNear(from, 7, p)) {
                     double d = le.getLocation().distanceSquared(from);
                     if (!hit.contains(le.getUniqueId()) && d < best) {
                         best = d;
@@ -273,7 +285,7 @@ public final class CombatListener implements Listener {
         l.getWorld().spawnParticle(Particle.BLOCK, l, 30, 1.2, 0.1, 1.2, 0, Material.DIRT.createBlockData());
         l.getWorld().spawnParticle(Particle.SWEEP_ATTACK, l.clone().add(0, 0.5, 0), 3, 1, 0.1, 1, 0);
         l.getWorld().playSound(l, Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 0.6f);
-        for (LivingEntity le : Abilities.enemiesNear(l, 3.2)) {
+        for (LivingEntity le : plugin.abilities().targetsNear(l, 3.2, p)) {
             if (le != center) Abilities.damage(le, dmg, p);
             Vector away = le.getLocation().toVector().subtract(p.getLocation().toVector()).setY(0);
             if (away.lengthSquared() > 0.01) le.setVelocity(away.normalize().multiply(0.8).setY(0.35));

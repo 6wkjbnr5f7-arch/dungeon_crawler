@@ -166,6 +166,7 @@ public final class DungeonManager implements Listener {
         Profile prof = profile(p);
         boolean wasActive = active.remove(p.getUniqueId());
         plugin.missions().onLeave(p);
+        plugin.arena().onLeave(p);
         plugin.abilities().cleanup(p);
         plugin.tonics().cleanup(p);
         if (!wasActive && !prof.inDungeon) return;
@@ -437,6 +438,7 @@ public final class DungeonManager implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         Player p = e.getPlayer();
         plugin.missions().onLeave(p);
+        plugin.arena().onLeave(p);
         plugin.abilities().cleanup(p);
         plugin.tonics().cleanup(p);
         active.remove(p.getUniqueId());
@@ -503,6 +505,7 @@ public final class DungeonManager implements Listener {
         if (!isActive(e.getPlayer())) return;
         // Taste "Hand wechseln" (F) trinkt den dritten Trank aus dem Gürtel (Nebenhand)
         e.setCancelled(true);
+        if (plugin.arena().locked(e.getPlayer())) return;
         if (plugin.tonics().isTonic(e.getPlayer().getInventory().getItemInOffHand())) plugin.tonics().use(e.getPlayer(), 2);
     }
 

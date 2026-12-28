@@ -43,6 +43,10 @@ public final class AbilityListener implements Listener {
             return;
         }
         ItemStack item = p.getInventory().getItemInMainHand();
+        if (plugin.arena().locked(p) && Gear.isDungeonItem(item)) { // Duell noch nicht gestartet oder schon entschieden
+            e.setCancelled(true);
+            return;
+        }
 
         if (Gear.isSpecial(item, "potion")) {
             e.setCancelled(true);
@@ -59,6 +63,10 @@ public final class AbilityListener implements Listener {
             // Bedrock kennt keine Taste zum Handwechsel: Trankgürtel-Platz 3 über dieses Item
             if (p.isSneaking() && Bedrock.isBedrock(p) && plugin.tonics().isTonic(p.getInventory().getItemInOffHand())) {
                 plugin.tonics().use(p, 2);
+                return;
+            }
+            if (plugin.arena().inDuel(p)) { // sonst ließen sich mitten im Kampf Artefakte ohne Abklingzeit einwechseln
+                de.dungeoncrawler.hud.HudTask.notice(p, "<gray>Ausrüstung wechseln geht im Duell nicht.");
                 return;
             }
             new GearMenu(plugin, p).open();
