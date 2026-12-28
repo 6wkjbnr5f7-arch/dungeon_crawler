@@ -1,6 +1,7 @@
 package de.dungeoncrawler.gift;
 
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.core.Keys;
 import de.dungeoncrawler.data.Profile;
 import de.dungeoncrawler.gear.Gear;
@@ -114,9 +115,14 @@ public final class GiftManager {
         to.playSound(to.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.6f);
         to.playSound(to.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.4f, 1.8f);
         to.sendMessage(Text.mm("<dark_gray>[<gold>Dungeon</gold>]</dark_gray> <#ff9ab8>" + sender.getName()
-                + " hat dir ein Geschenk geschickt!</#ff9ab8> <click:run_command:'/dc geschenke'><hover:show_text:'Postfach öffnen'>"
-                + "<green>[Auspacken]</green></hover></click> <dark_gray>(im Dungeon, auch im Geschenkladen)"));
+                + " hat dir ein Geschenk geschickt!</#ff9ab8> " + openLink(to) + " <dark_gray>(im Dungeon, auch im Geschenkladen)"));
         return true;
+    }
+
+    /** Anklickbarer Link zum Postfach; auf Bedrock der Befehl zum Eintippen, dort sind Chat-Links nicht anklickbar. */
+    private static String openLink(Player p) {
+        return Bedrock.isBedrock(p) ? "<green>/dc geschenke</green>"
+                : "<click:run_command:'/dc geschenke'><hover:show_text:'Postfach öffnen'><green>[Auspacken]</green></hover></click>";
     }
 
     /** Beim Login: Hinweis auf Geschenke, die angekommen sind, während der Spieler offline war. */
@@ -132,7 +138,7 @@ public final class GiftManager {
         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.6f);
         p.sendMessage(Text.mm("<dark_gray>[<gold>Dungeon</gold>]</dark_gray> <#ff9ab8>Während du weg warst, "
                 + (n == 1 ? "ist 1 Geschenk" : "sind " + n + " Geschenke") + " für dich angekommen!</#ff9ab8> "
-                + "<click:run_command:'/dc geschenke'><hover:show_text:'Postfach öffnen'><green>[Auspacken]</green></hover></click>"
+                + openLink(p)
                 + " <dark_gray>(im Dungeon, auch im Geschenkladen)"));
     }
 

@@ -1,7 +1,9 @@
 package de.dungeoncrawler.gui;
 
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.hud.Glyphs;
 import de.dungeoncrawler.util.Text;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -28,7 +30,9 @@ public abstract class Menu implements InventoryHolder {
 
     protected Menu(Player player, Glyphs.GuiTheme theme, String title) {
         this.player = player;
-        this.inventory = Bukkit.createInventory(this, 54, Glyphs.guiTitle(theme, title));
+        this.inventory = Bukkit.createInventory(this, 54,
+                // Bedrock kennt keine negativen Zeichenbreiten: dort bleibt es beim normalen Truhen-Fenster
+                Bedrock.isBedrock(player) ? Component.text(title) : Glyphs.guiTitle(theme, title));
     }
 
     @Override
@@ -80,7 +84,7 @@ public abstract class Menu implements InventoryHolder {
     public static ItemStack withLore(ItemStack base, List<String> extra) {
         ItemStack it = base.clone();
         ItemMeta meta = it.getItemMeta();
-        List<net.kyori.adventure.text.Component> lore = meta.lore() == null ? new ArrayList<>() : new ArrayList<>(meta.lore());
+        List<Component> lore = meta.lore() == null ? new ArrayList<>() : new ArrayList<>(meta.lore());
         lore.addAll(Text.lore(extra));
         meta.lore(lore);
         it.setItemMeta(meta);

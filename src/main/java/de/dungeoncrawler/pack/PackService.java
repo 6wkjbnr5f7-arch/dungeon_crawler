@@ -2,6 +2,7 @@ package de.dungeoncrawler.pack;
 
 import com.sun.net.httpserver.HttpServer;
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.util.Text;
 import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
@@ -205,7 +206,7 @@ public final class PackService implements Listener {
     }
 
     public void send(Player p) {
-        if (data == null) return;
+        if (data == null || Bedrock.isBedrock(p)) return; // Bedrock-Spieler bekommen ihr Pack von Geyser
         try {
             ResourcePackInfo info = ResourcePackInfo.resourcePackInfo(PACK_ID, URI.create(url(p)), sha1);
             p.sendResourcePacks(ResourcePackRequest.resourcePackRequest()
@@ -220,6 +221,7 @@ public final class PackService implements Listener {
     }
 
     public void remove(Player p) {
+        if (Bedrock.isBedrock(p)) return;
         p.removeResourcePacks(PACK_ID);
     }
 

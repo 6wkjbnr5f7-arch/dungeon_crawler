@@ -1,0 +1,345 @@
+{
+  "resource_pack_name": "dungeoncrawler",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "dungeoncrawler.ambosshammer": {
+      "textures": "textures/items/dungeon/ambosshammer"
+    },
+    "dungeoncrawler.bastionspanzer": {
+      "textures": "textures/items/dungeon/bastionspanzer"
+    },
+    "dungeoncrawler.bastionspanzer_beinschutz": {
+      "textures": "textures/items/dungeon/bastionspanzer_beinschutz"
+    },
+    "dungeoncrawler.bastionspanzer_helm": {
+      "textures": "textures/items/dungeon/bastionspanzer_helm"
+    },
+    "dungeoncrawler.bastionspanzer_stiefel": {
+      "textures": "textures/items/dungeon/bastionspanzer_stiefel"
+    },
+    "dungeoncrawler.bebenstab": {
+      "textures": "textures/items/dungeon/bebenstab"
+    },
+    "dungeoncrawler.boeenklinge": {
+      "textures": "textures/items/dungeon/boeenklinge"
+    },
+    "dungeoncrawler.bollwerkglocke": {
+      "textures": "textures/items/dungeon/bollwerkglocke"
+    },
+    "dungeoncrawler.donnerruf": {
+      "textures": "textures/items/dungeon/donnerruf"
+    },
+    "dungeoncrawler.dornenbogen": {
+      "textures": "textures/items/dungeon/dornenbogen"
+    },
+    "dungeoncrawler.dornenlanze": {
+      "textures": "textures/items/dungeon/dornenlanze"
+    },
+    "dungeoncrawler.dornenranke": {
+      "textures": "textures/items/dungeon/dornenranke"
+    },
+    "dungeoncrawler.echobogen": {
+      "textures": "textures/items/dungeon/echobogen"
+    },
+    "dungeoncrawler.erdstoss": {
+      "textures": "textures/items/dungeon/erdstoss"
+    },
+    "dungeoncrawler.felsbrecher": {
+      "textures": "textures/items/dungeon/felsbrecher"
+    },
+    "dungeoncrawler.flammenwelle": {
+      "textures": "textures/items/dungeon/flammenwelle"
+    },
+    "dungeoncrawler.frostklinge": {
+      "textures": "textures/items/dungeon/frostklinge"
+    },
+    "dungeoncrawler.funkenarmbrust": {
+      "textures": "textures/items/dungeon/funkenarmbrust"
+    },
+    "dungeoncrawler.funkenrapier": {
+      "textures": "textures/items/dungeon/funkenrapier"
+    },
+    "dungeoncrawler.geistersaebel": {
+      "textures": "textures/items/dungeon/geistersaebel"
+    },
+    "dungeoncrawler.geschenk_flieder": {
+      "textures": "textures/items/dungeon/geschenk_flieder"
+    },
+    "dungeoncrawler.geschenk_kupferfolie": {
+      "textures": "textures/items/dungeon/geschenk_kupferfolie"
+    },
+    "dungeoncrawler.geschenk_nachtblau": {
+      "textures": "textures/items/dungeon/geschenk_nachtblau"
+    },
+    "dungeoncrawler.geschenk_rosenrot": {
+      "textures": "textures/items/dungeon/geschenk_rosenrot"
+    },
+    "dungeoncrawler.geschenk_schneeweiss": {
+      "textures": "textures/items/dungeon/geschenk_schneeweiss"
+    },
+    "dungeoncrawler.geschenk_sonnengelb": {
+      "textures": "textures/items/dungeon/geschenk_sonnengelb"
+    },
+    "dungeoncrawler.geschenk_sternenstaub": {
+      "textures": "textures/items/dungeon/geschenk_sternenstaub"
+    },
+    "dungeoncrawler.geschenk_tannengruen": {
+      "textures": "textures/items/dungeon/geschenk_tannengruen"
+    },
+    "dungeoncrawler.gezeitendreizack": {
+      "textures": "textures/items/dungeon/gezeitendreizack"
+    },
+    "dungeoncrawler.giftnebel": {
+      "textures": "textures/items/dungeon/giftnebel"
+    },
+    "dungeoncrawler.glockenschlaeger": {
+      "textures": "textures/items/dungeon/glockenschlaeger"
+    },
+    "dungeoncrawler.glueckskiste": {
+      "textures": "textures/items/dungeon/glueckskiste"
+    },
+    "dungeoncrawler.glutmeteor": {
+      "textures": "textures/items/dungeon/glutmeteor"
+    },
+    "dungeoncrawler.glutspeer": {
+      "textures": "textures/items/dungeon/glutspeer"
+    },
+    "dungeoncrawler.greifenschwinge": {
+      "textures": "textures/items/dungeon/greifenschwinge"
+    },
+    "dungeoncrawler.heilkreis": {
+      "textures": "textures/items/dungeon/heilkreis"
+    },
+    "dungeoncrawler.heiltrank": {
+      "textures": "textures/items/dungeon/heiltrank"
+    },
+    "dungeoncrawler.holzfaelleraxt": {
+      "textures": "textures/items/dungeon/holzfaelleraxt"
+    },
+    "dungeoncrawler.irrlichtlaterne": {
+      "textures": "textures/items/dungeon/irrlichtlaterne"
+    },
+    "dungeoncrawler.jaegerbogen": {
+      "textures": "textures/items/dungeon/jaegerbogen"
+    },
+    "dungeoncrawler.kanonenarmbrust": {
+      "textures": "textures/items/dungeon/kanonenarmbrust"
+    },
+    "dungeoncrawler.klingenwirbel": {
+      "textures": "textures/items/dungeon/klingenwirbel"
+    },
+    "dungeoncrawler.knochenkeule": {
+      "textures": "textures/items/dungeon/knochenkeule"
+    },
+    "dungeoncrawler.kristall": {
+      "textures": "textures/items/dungeon/kristall"
+    },
+    "dungeoncrawler.kristallweste": {
+      "textures": "textures/items/dungeon/kristallweste"
+    },
+    "dungeoncrawler.kristallweste_beinschutz": {
+      "textures": "textures/items/dungeon/kristallweste_beinschutz"
+    },
+    "dungeoncrawler.kristallweste_helm": {
+      "textures": "textures/items/dungeon/kristallweste_helm"
+    },
+    "dungeoncrawler.kristallweste_stiefel": {
+      "textures": "textures/items/dungeon/kristallweste_stiefel"
+    },
+    "dungeoncrawler.mondsichel": {
+      "textures": "textures/items/dungeon/mondsichel"
+    },
+    "dungeoncrawler.moosmantel": {
+      "textures": "textures/items/dungeon/moosmantel"
+    },
+    "dungeoncrawler.moosmantel_beinschutz": {
+      "textures": "textures/items/dungeon/moosmantel_beinschutz"
+    },
+    "dungeoncrawler.moosmantel_helm": {
+      "textures": "textures/items/dungeon/moosmantel_helm"
+    },
+    "dungeoncrawler.moosmantel_stiefel": {
+      "textures": "textures/items/dungeon/moosmantel_stiefel"
+    },
+    "dungeoncrawler.muschelarmbrust": {
+      "textures": "textures/items/dungeon/muschelarmbrust"
+    },
+    "dungeoncrawler.nachtsense": {
+      "textures": "textures/items/dungeon/nachtsense"
+    },
+    "dungeoncrawler.nebelklinge": {
+      "textures": "textures/items/dungeon/nebelklinge"
+    },
+    "dungeoncrawler.pfeilhagel": {
+      "textures": "textures/items/dungeon/pfeilhagel"
+    },
+    "dungeoncrawler.pilgerkutte": {
+      "textures": "textures/items/dungeon/pilgerkutte"
+    },
+    "dungeoncrawler.pilgerkutte_beinschutz": {
+      "textures": "textures/items/dungeon/pilgerkutte_beinschutz"
+    },
+    "dungeoncrawler.pilgerkutte_helm": {
+      "textures": "textures/items/dungeon/pilgerkutte_helm"
+    },
+    "dungeoncrawler.pilgerkutte_stiefel": {
+      "textures": "textures/items/dungeon/pilgerkutte_stiefel"
+    },
+    "dungeoncrawler.prismabogen": {
+      "textures": "textures/items/dungeon/prismabogen"
+    },
+    "dungeoncrawler.raureifarmbrust": {
+      "textures": "textures/items/dungeon/raureifarmbrust"
+    },
+    "dungeoncrawler.raureifring": {
+      "textures": "textures/items/dungeon/raureifring"
+    },
+    "dungeoncrawler.richtbeil": {
+      "textures": "textures/items/dungeon/richtbeil"
+    },
+    "dungeoncrawler.schattenmantel": {
+      "textures": "textures/items/dungeon/schattenmantel"
+    },
+    "dungeoncrawler.schattenmantel_beinschutz": {
+      "textures": "textures/items/dungeon/schattenmantel_beinschutz"
+    },
+    "dungeoncrawler.schattenmantel_helm": {
+      "textures": "textures/items/dungeon/schattenmantel_helm"
+    },
+    "dungeoncrawler.schattenmantel_stiefel": {
+      "textures": "textures/items/dungeon/schattenmantel_stiefel"
+    },
+    "dungeoncrawler.schattensprung": {
+      "textures": "textures/items/dungeon/schattensprung"
+    },
+    "dungeoncrawler.schlackenspalter": {
+      "textures": "textures/items/dungeon/schlackenspalter"
+    },
+    "dungeoncrawler.schwere_armbrust": {
+      "textures": "textures/items/dungeon/schwere_armbrust"
+    },
+    "dungeoncrawler.sirenenbogen": {
+      "textures": "textures/items/dungeon/sirenenbogen"
+    },
+    "dungeoncrawler.skarabaeusbogen": {
+      "textures": "textures/items/dungeon/skarabaeusbogen"
+    },
+    "dungeoncrawler.sonnenzepter": {
+      "textures": "textures/items/dungeon/sonnenzepter"
+    },
+    "dungeoncrawler.splitterdolche": {
+      "textures": "textures/items/dungeon/splitterdolche"
+    },
+    "dungeoncrawler.sternenanker": {
+      "textures": "textures/items/dungeon/sternenanker"
+    },
+    "dungeoncrawler.sternenwacht": {
+      "textures": "textures/items/dungeon/sternenwacht"
+    },
+    "dungeoncrawler.sternenwacht_beinschutz": {
+      "textures": "textures/items/dungeon/sternenwacht_beinschutz"
+    },
+    "dungeoncrawler.sternenwacht_helm": {
+      "textures": "textures/items/dungeon/sternenwacht_helm"
+    },
+    "dungeoncrawler.sternenwacht_stiefel": {
+      "textures": "textures/items/dungeon/sternenwacht_stiefel"
+    },
+    "dungeoncrawler.sturmaxt": {
+      "textures": "textures/items/dungeon/sturmaxt"
+    },
+    "dungeoncrawler.sturmbogen": {
+      "textures": "textures/items/dungeon/sturmbogen"
+    },
+    "dungeoncrawler.totem_der_wiederkehr": {
+      "textures": "textures/items/dungeon/totem_der_wiederkehr"
+    },
+    "dungeoncrawler.trank_bernsteintonikum": {
+      "textures": "textures/items/dungeon/trank_bernsteintonikum"
+    },
+    "dungeoncrawler.trank_blutbeerensaft": {
+      "textures": "textures/items/dungeon/trank_blutbeerensaft"
+    },
+    "dungeoncrawler.trank_dornensaft": {
+      "textures": "textures/items/dungeon/trank_dornensaft"
+    },
+    "dungeoncrawler.trank_glutsud": {
+      "textures": "textures/items/dungeon/trank_glutsud"
+    },
+    "dungeoncrawler.trank_moostrunk": {
+      "textures": "textures/items/dungeon/trank_moostrunk"
+    },
+    "dungeoncrawler.trank_nebeltrunk": {
+      "textures": "textures/items/dungeon/trank_nebeltrunk"
+    },
+    "dungeoncrawler.trank_steinhaut": {
+      "textures": "textures/items/dungeon/trank_steinhaut"
+    },
+    "dungeoncrawler.trank_uhrwerkphiole": {
+      "textures": "textures/items/dungeon/trank_uhrwerkphiole"
+    },
+    "dungeoncrawler.trank_windtinktur": {
+      "textures": "textures/items/dungeon/trank_windtinktur"
+    },
+    "dungeoncrawler.waechterhemd": {
+      "textures": "textures/items/dungeon/waechterhemd"
+    },
+    "dungeoncrawler.waechterhemd_beinschutz": {
+      "textures": "textures/items/dungeon/waechterhemd_beinschutz"
+    },
+    "dungeoncrawler.waechterhemd_helm": {
+      "textures": "textures/items/dungeon/waechterhemd_helm"
+    },
+    "dungeoncrawler.waechterhemd_stiefel": {
+      "textures": "textures/items/dungeon/waechterhemd_stiefel"
+    },
+    "dungeoncrawler.wandererklinge": {
+      "textures": "textures/items/dungeon/wandererklinge"
+    },
+    "dungeoncrawler.wanderjacke": {
+      "textures": "textures/items/dungeon/wanderjacke"
+    },
+    "dungeoncrawler.wanderjacke_beinschutz": {
+      "textures": "textures/items/dungeon/wanderjacke_beinschutz"
+    },
+    "dungeoncrawler.wanderjacke_helm": {
+      "textures": "textures/items/dungeon/wanderjacke_helm"
+    },
+    "dungeoncrawler.wanderjacke_stiefel": {
+      "textures": "textures/items/dungeon/wanderjacke_stiefel"
+    },
+    "dungeoncrawler.windschritt": {
+      "textures": "textures/items/dungeon/windschritt"
+    },
+    "dungeoncrawler.wolfsruf": {
+      "textures": "textures/items/dungeon/wolfsruf"
+    },
+    "dungeoncrawler.wurzelstab": {
+      "textures": "textures/items/dungeon/wurzelstab"
+    },
+    "dungeoncrawler.zahnradhammer": {
+      "textures": "textures/items/dungeon/zahnradhammer"
+    },
+    "dungeoncrawler.zahnradharnisch": {
+      "textures": "textures/items/dungeon/zahnradharnisch"
+    },
+    "dungeoncrawler.zahnradharnisch_beinschutz": {
+      "textures": "textures/items/dungeon/zahnradharnisch_beinschutz"
+    },
+    "dungeoncrawler.zahnradharnisch_helm": {
+      "textures": "textures/items/dungeon/zahnradharnisch_helm"
+    },
+    "dungeoncrawler.zahnradharnisch_stiefel": {
+      "textures": "textures/items/dungeon/zahnradharnisch_stiefel"
+    },
+    "dungeoncrawler.zeitsanduhr": {
+      "textures": "textures/items/dungeon/zeitsanduhr"
+    },
+    "dungeoncrawler.zwillingsdolche": {
+      "textures": "textures/items/dungeon/zwillingsdolche"
+    },
+    "dungeoncrawler.menue": {
+      "textures": "textures/items/dungeon/menue"
+    }
+  }
+}

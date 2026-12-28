@@ -1,6 +1,7 @@
 package de.dungeoncrawler.command;
 
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.data.Profile;
 import de.dungeoncrawler.gear.ItemDef;
 import de.dungeoncrawler.gui.GearMenu;
@@ -25,7 +26,7 @@ public final class DcCommand implements BasicCommand {
     private static final String ADMIN = "dungeoncrawler.admin";
     private static final List<String> PLAYER_SUBS = List.of("hilfe", "ausruestung", "missionen", "kristalle", "verlassen", "geschenke", "annehmen", "ablehnen");
     private static final List<String> ADMIN_SUBS = List.of("kristalle-geben", "item", "punkte", "shop", "mission",
-            "gegner", "setcamp", "bauen", "reload", "pack");
+            "gegner", "setcamp", "bauen", "reload", "pack", "bedrock");
 
     private final DungeonCrawler plugin;
 
@@ -72,7 +73,12 @@ public final class DcCommand implements BasicCommand {
                 });
                 Text.send(sender, "Konfiguration neu geladen. <dark_gray>(Port/Pack-Änderungen brauchen einen Neustart)");
             }
+            case "bedrock" -> Text.send(sender, plugin.bedrock().status());
             case "pack" -> withPlayer(sender, p -> {
+                if (Bedrock.isBedrock(p)) {
+                    Text.send(p, "Auf Bedrock kommt das Pack beim Verbinden von Geyser. Neu laden: Server verlassen und wieder beitreten.");
+                    return;
+                }
                 plugin.pack().send(p);
                 Text.send(p, "Resource Pack erneut gesendet: <dark_gray>" + plugin.pack().url(p));
             });
@@ -100,7 +106,7 @@ public final class DcCommand implements BasicCommand {
             s.sendMessage(Text.mm("<yellow>/dc item <spieler> <id> [stärke]</yellow>"));
             s.sendMessage(Text.mm("<yellow>/dc punkte <spieler> <anzahl></yellow>"));
             s.sendMessage(Text.mm("<yellow>/dc bauen</yellow> <gray>– Baumodus an/aus"));
-            s.sendMessage(Text.mm("<yellow>/dc reload</yellow>, <yellow>/dc pack</yellow>"));
+            s.sendMessage(Text.mm("<yellow>/dc reload</yellow>, <yellow>/dc pack</yellow>, <yellow>/dc bedrock</yellow> <gray>– Stand der Bedrock-Anbindung"));
         }
     }
 

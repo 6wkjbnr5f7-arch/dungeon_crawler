@@ -56,7 +56,7 @@ public final class ShopMenu extends Menu {
         }
 
         int mp = shops.mysteryPrice(player, def);
-        ItemStack box = icon(Material.PAPER, "<gold>Glückskiste",
+        ItemStack box = icon(Gear.BASE, "<gold>Glückskiste",
                 "<gray>Ein zufälliges Item aus diesem Laden.",
                 "<gray>Manchmal steckt etwas Seltenes darin!",
                 "",

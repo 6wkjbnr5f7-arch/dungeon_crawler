@@ -301,6 +301,47 @@ def chestplate(main, trim, dark=None):
     return outline(img)
 
 
+def armor_piece_icon(rows, main, trim):
+    """Symbol fuer Helm, Beinschutz und Stiefel in den Farben des Sets."""
+    dark = shade(main, 0.65)
+    return sprite(rows, {"M": main, "T": trim, "D": dark, "L": shade(main, 1.3)}, dx=2, dy=3)
+
+
+HELMET_ROWS = [
+    "...MMMMMM...",
+    "..MLLMMMMM..",
+    ".MLMMMMMMMM.",
+    ".MLMMTTMMMM.",
+    ".TTTTTTTTTT.",
+    ".MMD....DMM.",
+    ".MMD....DMM.",
+    ".MMD....DMM.",
+    "..DD....DD..",
+]
+LEGS_ROWS = [
+    "..TTTTTTTT..",
+    "..MLMMMMMD..",
+    "..MLMMMMMD..",
+    "..MLMDDMMD..",
+    "..MLM..MMD..",
+    "..TTT..TTT..",
+    "..MLM..MMD..",
+    "..MLM..MMD..",
+    "..MMM..MMD..",
+    "..DDD..DDD..",
+]
+BOOTS_ROWS = [
+    "",
+    ".TTT....TTT.",
+    ".MLM....MLM.",
+    ".MLM....MLM.",
+    ".MLM....MLM.",
+    ".MMM....MMM.",
+    "MMMMM..MMMMM",
+    "DDDDD..DDDDD",
+]
+
+
 # ---------------------------------------------------------------- Artefakte / Verbrauchsitems
 def disc_icon(base, sym_fn):
     img = new()
@@ -939,6 +980,11 @@ ITEMS = {
 # Traenke des Trank-Haendlers (Modell dungeon:trank_<id>, IDs = tonics in shops.yml)
 ITEMS.update({iid: ("generated", fn()) for iid, fn in TONICS.items()})
 ITEMS.update({aid: ("generated", chestplate(m, t)) for aid, (m, t, _st) in ARMORS.items()})
+# Helm, Beinschutz und Stiefel der Sets haben eigene Modelle (dungeon:<id>_helm usw., siehe Gear.armorPiece)
+for _aid, (_m, _t, _st) in ARMORS.items():
+    ITEMS[_aid + "_helm"] = ("generated", armor_piece_icon(HELMET_ROWS, _m, _t))
+    ITEMS[_aid + "_beinschutz"] = ("generated", armor_piece_icon(LEGS_ROWS, _m, _t))
+    ITEMS[_aid + "_stiefel"] = ("generated", armor_piece_icon(BOOTS_ROWS, _m, _t))
 
 BOWS = {
     "jaegerbogen": (WOOD, hexc("#e8e2d4"), GOLD),

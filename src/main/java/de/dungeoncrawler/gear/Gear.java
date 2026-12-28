@@ -1,5 +1,6 @@
 package de.dungeoncrawler.gear;
 
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.core.Keys;
 import de.dungeoncrawler.util.Text;
 import org.bukkit.Material;
@@ -200,7 +201,13 @@ public final class Gear {
     public static ItemStack armorPiece(ItemDef def, org.bukkit.inventory.EquipmentSlot slot) {
         ItemStack stack = new ItemStack(BASE);
         ItemMeta meta = stack.getItemMeta();
-        meta.setItemModel(new NamespacedKey(MODEL_NS, def.id()));
+        // Eigenes Modell je Teil: Bedrock leitet auch das getragene Aussehen vom Item ab
+        String model = def.id() + "_" + switch (slot) {
+            case HEAD -> "helm";
+            case LEGS -> "beinschutz";
+            default -> "stiefel";
+        };
+        meta.setItemModel(new NamespacedKey(MODEL_NS, Bedrock.hasModel(model) ? model : def.id()));
         String part = switch (slot) {
             case HEAD -> "Helm";
             case LEGS -> "Beinschutz";

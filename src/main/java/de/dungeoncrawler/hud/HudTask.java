@@ -1,6 +1,7 @@
 package de.dungeoncrawler.hud;
 
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.data.Profile;
 import de.dungeoncrawler.util.Text;
 import net.kyori.adventure.text.Component;
@@ -30,7 +31,17 @@ public final class HudTask extends BukkitRunnable {
 
     private record Notice(Component text, int width, long until) {}
 
+    /** Zuletzt an einen Bedrock-Spieler geschickte Zeile und wie viele Durchläufe sie schon steht. */
+    private static final class Sent {
+        Component text;
+        int age;
+    }
+
+    /** Bedrock: unveränderte Zeile erst nach so vielen Durchläufen (je 2 Ticks) neu schicken, sonst flackert sie. */
+    private static final int BEDROCK_REPEAT = 10;
+
     private static HudTask instance;
+    private final Map<UUID, Sent> sent = new HashMap<>();
     private final DungeonCrawler plugin;
     private final Map<UUID, Notice> notices = new HashMap<>();
     /** Spieler, deren Lebenskugel bis zum Zeitpunkt (ms) leer angezeigt wird (z. B. letzter Tod einer Mission). */
@@ -72,11 +83,30 @@ public final class HudTask extends BukkitRunnable {
     @Override
     public void run() {
         notices.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
+        sent.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
         for (UUID id : plugin.dungeon().activePlayers()) {
             Player p = Bukkit.getPlayer(id);
             if (p == null || p.isDead()) continue;
-            p.sendActionBar(build(p));
+            Component line = build(p);
+            if (Bedrock.isBedrock(p)) {
+                Sent last = sent.computeIfAbsent(id, k -> new Sent());
+                if (line.equals(last.text) && ++last.age < BEDROCK_REPEAT) continue;
+                last.text = line;
+                last.age = 0;
+            }
+            p.sendActionBar(line);
         }
+    }
+
+    /**
+     * HUD für Bedrock: Dort lassen sich Zeichen nicht verschieben, deshalb eine einfache Zeile
+     * „Kugel Leben · Stern Stufe · Kristall Anzahl“ und Meldungen in einer eigenen Zeile darüber.
+     */
+    private Component buildBedrock(Profile prof, long hp, double max, Component notice) {
+        Component line = Text.mm("<white>" + Glyphs.bedrockOrb(hp / max) + " <red>" + hp + "<gray>/" + (long) Math.ceil(max)
+                + "   <white>" + Glyphs.BEDROCK_STAR + " <gold>" + prof.level
+                + "   <white>" + Glyphs.BEDROCK_CRYSTAL + " <#7ff0dc>" + prof.crystals);
+        return notice == null ? line : Component.text().append(notice).append(Component.newline()).append(line).build();
     }
 
     public Component build(Player p) {
@@ -90,6 +120,13 @@ public final class HudTask extends BukkitRunnable {
         }
         double hp = zeroUntil != null ? 0 : Math.max(0, p.getHealth() + p.getAbsorptionAmount());
         long shownHp = (long) Math.ceil(hp);
+
+        Notice n = notices.get(p.getUniqueId());
+        if (n != null && n.until < now) {
+            notices.remove(p.getUniqueId());
+            n = null;
+        }
+        if (Bedrock.isBedrock(p)) return buildBedrock(prof, shownHp, max, n == null ? null : n.text);
 
         StringBuilder s = new StringBuilder();
         int cursor = 0;
@@ -119,11 +156,6 @@ public final class HudTask extends BukkitRunnable {
         // auffüllen bis zur festen Gesamtbreite, damit die Zentrierung stimmt
         s.append(Glyphs.space(TOTAL - cursor));
 
-        Notice n = notices.get(p.getUniqueId());
-        if (n != null && n.until < now) {
-            notices.remove(p.getUniqueId());
-            n = null;
-        }
         if (n == null) return Glyphs.hud(s.toString());
         // Meldung mittig über dem HUD: Gesamtbreite bleibt TOTAL, damit die HUD-Grafik nicht verrutscht.
         int before = TOTAL / 2 - n.width / 2;

@@ -1,6 +1,7 @@
 package de.dungeoncrawler.core;
 
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.data.Profile;
 import de.dungeoncrawler.gear.Catalog;
 import de.dungeoncrawler.gear.Ench;
@@ -278,7 +279,7 @@ public final class DungeonManager implements Listener {
         for (int i = 0; i < Profile.ARTIFACT_SLOTS; i++) inv.setItem(SLOT_ART + i, rebuild(prof.artifacts[i]));
         inv.setItem(SLOT_POTION, potionItem());
         plugin.tonics().refreshSlot(p);
-        inv.setItem(SLOT_MENU, menuItem());
+        inv.setItem(SLOT_MENU, menuItem(p));
         inv.setItem(SLOT_ARROWS, arrowItem());
         inv.setChestplate(rebuild(prof.armor));
         // Ganzes Set anzeigen: Helm, Hose und Stiefel im Look der Rüstung (config: player.full-armor-set)
@@ -364,9 +365,11 @@ public final class DungeonManager implements Listener {
         return it;
     }
 
-    public ItemStack menuItem() {
-        return Gear.special(Gear.BASE, "minecraft:bundle", "menu", "<gold>Ausrüstung",
-                List.of("<gray>Rechtsklick: Ausrüstung & Lager öffnen"));
+    public ItemStack menuItem(Player p) {
+        List<String> lore = Bedrock.isBedrock(p)
+                ? List.of("<gray>Benutzen: Ausrüstung & Lager öffnen", "<gray>Schleichen + Benutzen: Trank in der Nebenhand trinken")
+                : List.of("<gray>Rechtsklick: Ausrüstung & Lager öffnen");
+        return Gear.special(Gear.BASE, "minecraft:bundle", "menu", "<gold>Ausrüstung", lore);
     }
 
     /** Pfeilvorrat für Bogen und Armbrust, markiert wie alle Dungeon-Items. */

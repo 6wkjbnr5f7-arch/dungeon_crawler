@@ -15,6 +15,15 @@ auto-create-worlds: true
 camp: ''
 
 # ------------------------------------------------------------
+# Bedrock-Spieler (nur mit Geyser und Floodgate)
+# ------------------------------------------------------------
+bedrock:
+  enabled: true
+  # Bosse, Effekte und Geschenke-Deko für Bedrock-Spieler anzeigen (braucht Geyser auf diesem Server).
+  # Ausschalten, wenn schon eine Geyser-Erweiterung alle Block-Displays anzeigt.
+  block-models: true
+
+# ------------------------------------------------------------
 # Resource Pack
 # ------------------------------------------------------------
 resource-pack:

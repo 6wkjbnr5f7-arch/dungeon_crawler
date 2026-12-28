@@ -1,6 +1,7 @@
 package de.dungeoncrawler.ability;
 
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.gear.Gear;
 import de.dungeoncrawler.gear.GearType;
 import de.dungeoncrawler.gui.GearMenu;
@@ -55,6 +56,11 @@ public final class AbilityListener implements Listener {
         }
         if (Gear.isSpecial(item, "menu")) {
             e.setCancelled(true);
+            // Bedrock kennt keine Taste zum Handwechsel: Trankgürtel-Platz 3 über dieses Item
+            if (p.isSneaking() && Bedrock.isBedrock(p) && plugin.tonics().isTonic(p.getInventory().getItemInOffHand())) {
+                plugin.tonics().use(p, 2);
+                return;
+            }
             new GearMenu(plugin, p).open();
             return;
         }
