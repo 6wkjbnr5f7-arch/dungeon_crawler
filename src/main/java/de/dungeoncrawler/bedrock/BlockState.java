@@ -9,6 +9,6 @@ package de.dungeoncrawler.bedrock;
  * @param yaw   Blickrichtung des Block-Displays in Grad
  * @param seq   laufende Nummer: ändert sie sich, gleitet der Client in {@code time} Sekunden zur neuen Lage
  */
-record BlockState(int block, boolean glow, Pose pose, float yaw, int seq, float time) {
-    static final int MAX_SEQ = 1000;
+public record BlockState(int block, boolean glow, Pose pose, float yaw, int seq, float time) {
+    public static final int MAX_SEQ = 1000;
 }

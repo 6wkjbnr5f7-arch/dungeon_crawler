@@ -12,7 +12,7 @@ import org.joml.Vector3fc;
  * Java dreht einen Würfel mit Rx(pitch) · L · S · R. Bedrock kennt nur Größe und danach die Drehung Rz · Ry · Rx in einem
  * um 180° gedrehten Koordinatensystem, in dem außerdem x- und y-Winkel ihr Vorzeichen wechseln.
  */
-record Pose(float tx, float ty, float tz, float sx, float sy, float sz, float rx, float ry, float rz) {
+public record Pose(float tx, float ty, float tz, float sx, float sy, float sz, float rx, float ry, float rz) {
 
     /** @param last zuletzt gesendete Lage (oder null): von den gleichwertigen Winkeln werden die nächstliegenden gewählt */
     static Pose of(Vector3fc translation, Quaternionfc left, Vector3fc scale, Quaternionfc right, float pitch,

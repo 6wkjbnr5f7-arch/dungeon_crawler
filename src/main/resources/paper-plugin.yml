@@ -4,17 +4,18 @@ main: de.dungeoncrawler.DungeonCrawler
 api-version: '26.3'
 description: Dungeon-Crawler-Modus mit Lebenskugel, Shops, Artefakten und Missionen
 authors: [DungeonCrawler]
-# Freiwillig: Bedrock-Spieler über Geyser/Floodgate auf demselben Server
+# Freiwillig: Bedrock-Spieler über Geyser/Floodgate auf demselben Server.
+# Kein gemeinsamer Klassenpfad: Beide bringen dieselben Klassen mit, siehe GeyserClassLoader.
 dependencies:
   server:
     Geyser-Spigot:
       load: BEFORE
       required: false
-      join-classpath: true
+      join-classpath: false
     floodgate:
       load: BEFORE
       required: false
-      join-classpath: true
+      join-classpath: false
 permissions:
   dungeoncrawler.admin:
     description: Admin-Befehle (Shops, Missionen, Kristalle vergeben, Baumodus)

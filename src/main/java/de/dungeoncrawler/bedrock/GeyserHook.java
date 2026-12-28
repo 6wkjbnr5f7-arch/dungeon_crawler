@@ -40,12 +40,14 @@ import java.util.function.Function;
 import java.util.logging.Logger;
 
 /**
- * Die einzige Klasse, die Geyser kennt. Sie wird nur geladen, wenn Geyser auf demselben Server läuft (siehe {@link Bedrock}).
+ * Die einzige Klasse, die Geyser kennt. Sie wird nur geladen, wenn Geyser auf demselben Server läuft, und zwar vom
+ * {@link GeyserClassLoader}. Deshalb darf der Rest des Plugins sie nur über {@link GeyserBridge} ansprechen, und sie selbst
+ * nur öffentliche Klassen des Plugins benutzen.
  *
  * Geyser fragt beim Serverstart, nach dem Aktivieren aller Plugins, nach Packs, Items und Entities. Danach fängt der Hook
  * das Erscheinen der Stellvertreter-Displays aus {@link BlockShadows} ab und macht daraus auf Bedrock eigene Entities.
  */
-final class GeyserHook implements EventRegistrar {
+public final class GeyserHook implements GeyserBridge, EventRegistrar {
     private static final String NS = "dungeoncrawler";
     private static final Identifier BLOCK = Identifier.of(NS, "block");
 
@@ -66,7 +68,7 @@ final class GeyserHook implements EventRegistrar {
     private GeyserIntEntityProperty block, seq;
     private GeyserBooleanEntityProperty glow;
 
-    GeyserHook(Logger log, Catalog catalog, Set<String> models, Path pack, Function<UUID, BlockState> states) {
+    public GeyserHook(Logger log, Catalog catalog, Set<String> models, Path pack, Function<UUID, BlockState> states) {
         this.log = log;
         this.catalog = catalog;
         this.models = models;
@@ -90,21 +92,24 @@ final class GeyserHook implements EventRegistrar {
         });
     }
 
-    void shutdown() {
+    @Override
+    public void shutdown() {
         GeyserApi.api().eventBus().unregisterAll(this);
         entities.clear();
     }
 
-    boolean isBedrock(UUID player) {
+    @Override
+    public boolean isBedrock(UUID player) {
         return GeyserApi.api().isBedrockPlayer(player);
     }
 
-    /** Kann Geyser die Block-Modelle anzeigen? Erst nach dem Serverstart bekannt. */
-    boolean modelsReady() {
+    @Override
+    public boolean modelsReady() {
         return definition != null && glow != null;
     }
 
-    String status() {
+    @Override
+    public String status() {
         return "API " + GeyserApi.api().geyserApiVersion() + ", Pack " + (packReady ? "ja" : "nein") + ", Items " + itemCount
                 + ", Block-Modelle " + (modelsReady() ? "ja" : "nein") + ", verbunden " + GeyserApi.api().onlineConnections().size();
     }
@@ -227,8 +232,8 @@ final class GeyserHook implements EventRegistrar {
         });
     }
 
-    /** Schickt den neuen Zustand an einen Spieler. Ist die Entity dort noch nicht erschienen, holt sie ihn sich selbst. */
-    void update(UUID shadow, UUID player, BlockState s) {
+    @Override
+    public void update(UUID shadow, UUID player, BlockState s) {
         Map<UUID, GeyserEntity> sessions = entities.get(shadow);
         GeyserEntity entity = sessions == null ? null : sessions.get(player);
         if (entity != null) write(entity, s);
@@ -258,18 +263,20 @@ final class GeyserHook implements EventRegistrar {
         u.update(property, Float.isFinite(value) ? Math.max(-limit, Math.min(limit, value)) : 0f);
     }
 
-    void forget(UUID shadow) {
+    @Override
+    public void forget(UUID shadow) {
         entities.remove(shadow);
     }
 
-    void forgetPlayer(UUID player) {
+    @Override
+    public void forgetPlayer(UUID player) {
         for (Map<UUID, GeyserEntity> m : entities.values()) m.remove(player);
     }
 
     // ------------------------------------------------------------ Formulare
 
-    /** Ja/Nein-Fenster. Die Antwort kommt in einem Geyser-Thread; Schließen ohne Auswahl meldet nichts. */
-    boolean ask(UUID player, String title, String content, String yes, String no, Consumer<Boolean> answer) {
+    @Override
+    public boolean ask(UUID player, String title, String content, String yes, String no, Consumer<Boolean> answer) {
         GeyserConnection c = GeyserApi.api().connectionByUuid(player);
         return c != null && c.sendForm(ModalForm.builder().title(title).content(content).button1(yes).button2(no)
                 .validResultHandler(r -> answer.accept(r.clickedFirst())));

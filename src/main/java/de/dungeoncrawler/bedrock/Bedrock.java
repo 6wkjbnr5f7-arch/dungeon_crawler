@@ -41,7 +41,7 @@ public final class Bedrock implements Listener {
     private final DungeonCrawler plugin;
     private final Map<UUID, Boolean> known = new HashMap<>();
     private final Set<String> models = new HashSet<>();
-    private GeyserHook hook;
+    private GeyserBridge hook;
     private BlockShadows shadows;
     private Object floodgate;
     private Method floodgateCheck;
@@ -100,10 +100,10 @@ public final class Bedrock implements Listener {
         if (!Bukkit.getPluginManager().isPluginEnabled("Geyser-Spigot")) return;
         try (BufferedReader in = resource("bedrock/blocks.csv")) {
             shadows = new BlockShadows(plugin, this, BlockTable.read(in));
-            hook = new GeyserHook(plugin.getLogger(), plugin.catalog(), models, writePack(), shadows::state);
+            hook = GeyserClassLoader.connect(loader("Geyser-Spigot"), plugin.getLogger(), plugin.catalog(), models, writePack(), shadows::state);
             if (plugin.getConfig().getBoolean("bedrock.block-models", true)) shadows.start(hook);
             plugin.getLogger().info("Geyser gefunden: Bedrock-Spieler bekommen eigene Items und Block-Modelle.");
-        } catch (IOException | RuntimeException | LinkageError e) {
+        } catch (IOException | ReflectiveOperationException | RuntimeException | LinkageError e) {
             hook = null;
             plugin.getLogger().warning("Geyser gefunden, aber die Anbindung ging nicht (" + e
                     + "). Bitte Geyser aktualisieren, benötigt wird mindestens die API 2.11. Bedrock-Spieler sehen sonst keine Bosse.");
@@ -122,9 +122,13 @@ public final class Bedrock implements Listener {
         instance = null;
     }
 
+    private static ClassLoader loader(String plugin) {
+        return Bukkit.getPluginManager().getPlugin(plugin).getClass().getClassLoader();
+    }
+
     private void connectFloodgate() {
         try {
-            Class<?> api = Class.forName("org.geysermc.floodgate.api.FloodgateApi");
+            Class<?> api = Class.forName("org.geysermc.floodgate.api.FloodgateApi", true, loader("floodgate"));
             floodgateCheck = api.getMethod("isFloodgatePlayer", UUID.class);
             floodgate = api.getMethod("getInstance").invoke(null);
         } catch (ReflectiveOperationException | LinkageError e) {

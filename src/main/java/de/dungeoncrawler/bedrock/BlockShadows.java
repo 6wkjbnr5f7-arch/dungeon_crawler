@@ -60,7 +60,7 @@ final class BlockShadows implements Listener {
     private final Map<UUID, Shadow> shadows = new HashMap<>();
     /** Zustand je Stellvertreter, wird auch aus Geyser-Threads gelesen. */
     private final Map<UUID, BlockState> states = new ConcurrentHashMap<>();
-    private GeyserHook hook;
+    private GeyserBridge hook;
 
     BlockShadows(DungeonCrawler plugin, Bedrock bedrock, BlockTable table) {
         this.plugin = plugin;
@@ -68,7 +68,7 @@ final class BlockShadows implements Listener {
         this.table = table;
     }
 
-    void start(GeyserHook hook) {
+    void start(GeyserBridge hook) {
         this.hook = hook;
         for (World w : Bukkit.getWorlds()) {
             for (TextDisplay t : w.getEntitiesByClass(TextDisplay.class)) if (Keys.str(t, Keys.BEDROCK) != null) t.remove();
