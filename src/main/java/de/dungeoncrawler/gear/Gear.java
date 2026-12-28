@@ -265,6 +265,15 @@ public final class Gear {
         return kind.equals(stack.getItemMeta().getPersistentDataContainer().get(Keys.SPECIAL, PersistentDataType.STRING));
     }
 
+    /** Gehört das Item zum Dungeon-Modus (Ausrüstung, Tränke, Menü, Pfeile, Kristalle)? Erkennbar an den Daten des Plugins. */
+    public static boolean isDungeonItem(ItemStack stack) {
+        if (stack == null || !stack.hasItemMeta()) return false;
+        for (NamespacedKey k : stack.getItemMeta().getPersistentDataContainer().getKeys()) {
+            if (Keys.NS.equals(k.getNamespace())) return true;
+        }
+        return false;
+    }
+
     public static ItemStack special(Material mat, String model, String kind, String name, List<String> lore) {
         ItemStack stack = new ItemStack(mat);
         ItemMeta meta = stack.getItemMeta();

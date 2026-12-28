@@ -52,6 +52,9 @@ public final class Profile {
     public boolean backupHealthScaled;
     public double backupHealthScale = 20;
 
+    /** Baumodus an? Gespeichert, damit er Neuverbinden, Neustart und Reload übersteht. */
+    public boolean building;
+
     public boolean dirty;
 
     public Profile(UUID uuid) {
@@ -86,6 +89,7 @@ public final class Profile {
         for (Map.Entry<String, List<ItemStack>> e : offers.entrySet()) {
             y.set("offers." + e.getKey(), Serial.items(e.getValue().toArray(new ItemStack[0])));
         }
+        y.set("build-mode", building ? true : null);
         y.set("backup.active", inDungeon);
         y.set("backup.inventory", backupInventory == null ? null : Serial.items(backupInventory));
         y.set("backup.health", backupHealth);
@@ -132,6 +136,7 @@ public final class Profile {
                 offers.put(k, list);
             }
         }
+        building = y.getBoolean("build-mode");
         inDungeon = y.getBoolean("backup.active");
         List<String> inv = y.getStringList("backup.inventory");
         backupInventory = inv.isEmpty() ? null : Serial.items(inv, inv.size());
