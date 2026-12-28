@@ -20,8 +20,6 @@ import java.util.List;
 public final class PotionMenu extends Menu {
     private static final int[] SLOTS = {20, 21, 22, 23, 24, 29, 30, 31, 32, 33};
 
-    private static final String[] BELT_NAMES = {"Slot 7", "Slot 8", "Nebenhand, Taste F"};
-
     private final TonicManager tonics;
     private final Profile prof;
 
@@ -37,7 +35,7 @@ public final class PotionMenu extends Menu {
         ItemMeta bm = balance.getItemMeta();
         bm.itemName(Text.item("<#7ff0dc>Kristalle: " + prof.crystals));
         bm.lore(Text.lore(List.of("<gray>Bis zu 3 Tränke im Trankgürtel:",
-                "<gray>Slot 7, Slot 8 und Nebenhand (Taste F).")));
+                "<gray>Slot 7, Slot 8 und " + TonicManager.beltName(player, 2) + ".")));
         balance.setItemMeta(bm);
         set(4, balance, null);
 
@@ -53,7 +51,7 @@ public final class PotionMenu extends Menu {
                 int pos = tonics.beltPosition(prof, t.id());
                 lore.add("<green>✔ Gekauft");
                 if (pos >= 0) {
-                    lore.add("<#e07cff>Im Gürtel: Platz " + (pos + 1) + " <dark_gray>(" + BELT_NAMES[pos] + ")");
+                    lore.add("<#e07cff>Im Gürtel: Platz " + (pos + 1) + " <dark_gray>(" + TonicManager.beltName(player, pos) + ")");
                     lore.add("<yellow>Klicken: aus dem Gürtel nehmen");
                 } else {
                     lore.add("<yellow>Klicken: in den Gürtel legen");
@@ -79,7 +77,7 @@ public final class PotionMenu extends Menu {
                 return;
             }
             player.playSound(player.getLocation(), Sound.ITEM_BOTTLE_FILL, 0.6f, pos >= 0 ? 1.4f : 0.8f);
-            Text.send(player, pos >= 0 ? "Im Trankgürtel, Platz " + (pos + 1) + " (" + BELT_NAMES[pos] + "): " + t.name()
+            Text.send(player, pos >= 0 ? "Im Trankgürtel, Platz " + (pos + 1) + " (" + TonicManager.beltName(player, pos) + "): " + t.name()
                     : "Aus dem Trankgürtel genommen: " + t.name());
             redraw();
             return;

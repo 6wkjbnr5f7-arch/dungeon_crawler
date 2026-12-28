@@ -1,0 +1,34 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.dungeoncrawler.block": {
+      "loop": true,
+      "bones": {
+        "turn": {
+          "rotation": [
+            0,
+            "v.yaw",
+            0
+          ]
+        },
+        "block": {
+          "position": [
+            "v.ctx * 16",
+            "v.cty * 16",
+            "v.ctz * -16"
+          ],
+          "rotation": [
+            "v.crx",
+            "v.cry",
+            "v.crz"
+          ],
+          "scale": [
+            "v.csx",
+            "v.csy",
+            "v.csz"
+          ]
+        }
+      }
+    }
+  }
+}

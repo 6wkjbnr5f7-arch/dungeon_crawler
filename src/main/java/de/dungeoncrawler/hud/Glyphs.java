@@ -25,7 +25,16 @@ public final class Glyphs {
     public static final int DIGITS_CRYSTAL = 0xE110;
     public static final int DIGITS_GOLD = 0xE120;
 
+    /** Erstes Zeichen der Symbole im Bedrock-Pack (font/glyph_E4.png), dort ohne eigene Schrift nutzbar. */
+    private static final int BEDROCK = 0xE400;
+    public static final char BEDROCK_CRYSTAL = (char) (BEDROCK + 0x20);
+    public static final char BEDROCK_STAR = (char) (BEDROCK + 0x21);
+
     private Glyphs() {}
+
+    public static char bedrockOrb(double fraction) {
+        return (char) (orb(fraction) - 0xE000 + BEDROCK);
+    }
 
     public static char orb(double fraction) {
         int stage = (int) Math.round(Math.max(0, Math.min(1, fraction)) * (ORB_STAGES - 1));

@@ -43,6 +43,9 @@ public final class Keys {
     /** Vom Artefakt erzeugte Block-Displays (werden nach Ablauf entfernt). */
     public static final NamespacedKey FX = k("fx");
 
+    /** Unsichtbarer Stellvertreter eines Block-Displays für Bedrock-Spieler. */
+    public static final NamespacedKey BEDROCK = k("bedrock");
+
     // Attribut-Modifikatoren
     public static final NamespacedKey MOD_HEALTH = k("max_health");
     public static final NamespacedKey MOD_SPEED = k("move_speed");

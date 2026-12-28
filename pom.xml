@@ -6,13 +6,15 @@
 
   <groupId>de.dungeoncrawler</groupId>
   <artifactId>DungeonCrawler</artifactId>
-  <version>1.7.1</version>
+  <version>1.8.0</version>
   <packaging>jar</packaging>
 
   <properties>
     <!-- Bei einem Paper-Update nur diese Zeile anpassen
          (Versionen: https://repo.papermc.io/#browse/browse:maven-public:io%2Fpapermc%2Fpaper%2Fpaper-api) -->
     <paper.version>26.3.build.273-stable</paper.version>
+    <!-- Älteste unterstützte Geyser-API (Bosse als eigene Entities gibt es seit 2.11) -->
+    <geyser.version>2.11.3-SNAPSHOT</geyser.version>
     <java.version>25</java.version>
     <maven.compiler.release>${java.version}</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -23,6 +25,10 @@
       <id>papermc</id>
       <url>https://repo.papermc.io/repository/maven-public/</url>
     </repository>
+    <repository>
+      <id>opencollab</id>
+      <url>https://repo.opencollab.dev/main/</url>
+    </repository>
   </repositories>
 
   <dependencies>
@@ -30,6 +36,13 @@
       <groupId>io.papermc.paper</groupId>
       <artifactId>paper-api</artifactId>
       <version>${paper.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <!-- Nur zum Kompilieren: Geyser ist ein freiwilliges Zusatz-Plugin -->
+    <dependency>
+      <groupId>org.geysermc.geyser</groupId>
+      <artifactId>api</artifactId>
+      <version>${geyser.version}</version>
       <scope>provided</scope>
     </dependency>
   </dependencies>
@@ -49,7 +62,7 @@
       </resource>
     </resources>
     <plugins>
-      <!-- Packt den Ordner resourcepack/ als pack.zip ins Plugin-JAR -->
+      <!-- Packt die Ordner resourcepack/ (Java) und bedrockpack/ (Bedrock) als Zip-Dateien ins Plugin-JAR -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-antrun-plugin</artifactId>
@@ -62,6 +75,7 @@
             <configuration>
               <target>
                 <zip destfile="${project.build.outputDirectory}/pack.zip" basedir="${project.basedir}/resourcepack" excludes="**/.DS_Store"/>
+                <zip destfile="${project.build.outputDirectory}/bedrockpack.zip" basedir="${project.basedir}/bedrockpack" excludes="**/.DS_Store"/>
               </target>
             </configuration>
           </execution>

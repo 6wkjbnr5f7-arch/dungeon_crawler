@@ -26,16 +26,30 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 | **Missionen** | 15 Missionen, am Kartentisch von leicht nach schwer sortiert. Neu in 1.6.0 sind drei Einstiegsmissionen, die leichter sind als alle bisherigen: *Verlassener Hof* (Stärke 1, Zombies und ein Anführer-Zombie), *Pilzgrotte* (Stärke 2, Spinnen und Schleime, kein Boss) und *Räuberlager* (Stärke 2, Plünderer mit einem Räuberhauptmann). Je drei kurze Wellen, wenige Spezialgegner. Neu in 1.5.0: Glutschlund, Sturmspitze, Gezeitentempel, Sonnengrab, Kristallkluft, Nebelhafen. Wellen mit Monstern, meist eine Bosswelle, 3 gemeinsame Leben für die Gruppe (statt zu sterben, wird man zurückgesetzt). Drei Schwierigkeitsgrade, Belohnung in Kristallen, Erfahrung und Items. Spieler im Umkreis von 10 Blöcken bekommen eine Einladung im Chat (Annehmen/Ablehnen, 20 Sekunden) und werden nicht mehr automatisch mitgezogen. |
 | **Missions-Strukturen** | Neu in 1.4.0: Jede Mission hat eine eigene Struktur aus normalen Blöcken. Sie entsteht beim **ersten Start** der Mission in der Dungeon-Welt (rund 200 Blöcke vom Lager entfernt, möglichst trockenes und flaches Gelände) und wird danach immer wiederverwendet. Der Startpunkt liegt in der Struktur, die Gegner erscheinen an festen Punkten darin. *Stollenhalle* (Verfallene Mine: Abbauhalle mit Stützbalken, Erzadern, Gleis, Geröll und Förderkorb), *Pfahlwacht* (Sumpfwacht: Moorlager hinter einer Mangroven-Palisade mit Tümpeln, Wachturm auf Stelzen und Bohlensteg), *Eishof* (Frostzitadelle: Burghof aus Packeis mit Ecktürmen, Zinnen, gefrorenem Brunnen und Torhaus), *Netzhain* (Nebelforst: Lichtung zwischen Riesenbäumen mit Netzdach, Steinkreis, Eikokons und Jägerunterstand), *Gruftsaal* (Vergessene Gruft: Gewölbe mit Pfeilern, Grabnischen, Sarkophagen, Altar und vergitterter Treppe), *Zahnwerkhalle* (Uhrwerkhallen: Kupferhalle mit Zifferblatt im Boden, Zahnrädern an den Wänden, Rohren und Wartungsbühne). Neu in 1.5.0: *Aschekessel* (Glutschlund: Vulkankessel mit Lavagraben, Brücken und Essen), *Windkanzel* (Sturmspitze: Bergkanzel mit Säulenring, Wimpeln und Glockenwarte), *Flutsaal* (Gezeitentempel: Prismarinsaal mit Wasserbecken und Gezeitenaltar), *Sonnenhof* (Sonnengrab: Grabhof mit Sonnenscheibe, Obelisken und Grabkammer), *Splitterkrater* (Kristallkluft: aufgebrochener Geode mit Kristalltürmen), *Wrackhafen* (Nebelhafen: Holzsteg mit gestrandetem Geisterschiff). Neu in 1.6.0: *Gehöft* (Verlassener Hof: umzäunter Bauernhof mit Scheune, Feldern, Brunnen und Vogelscheuche), *Pilzhöhle* (Pilzgrotte: Höhle mit Riesenpilzen, Tropfsteinen und Sporentümpel), *Zeltlager* (Räuberlager: Palisade mit Stoffzelten, Lagerfeuer, Zielscheiben und Wachturm). Seit 1.6.0 ist jede Struktur um neue Bereiche rund um den bisherigen Kern erweitert (rund 55 statt 35 Blöcke Kantenlänge), siehe Änderungen. Eine unsichtbare Barriere (Wand am Rand, Decke darüber) hält alle im Missionsgebiet; abschaltbar mit `structures.barrier: false`. Eigene Missionen bekommen einen schlichten *Steinring*. Unsichtbare Lichtblöcke verhindern, dass darin von selbst Monster entstehen. Einstellungen in `config.yml → structures`, Bauplan pro Mission mit `structure:` in `missions.yml` (`none` = alter Startpunkt). |
 | **Bosse & Spezialgegner** | 10 eigene Bosse mit mehreren Phasen und 22 Elite-Gegner, gebaut aus Block-Displays (keine eigenen Texturen nötig). Gefährliche Angriffe werden vorher am Boden angezeigt. Details siehe unten. |
+| **Bedrock-Spieler** | Wer über Geyser verbunden ist, sieht eigene Item-Bilder, Rüstungen, Bosse und Effekte und kann alles bedienen. Details unter *Bedrock-Spieler*. |
 | **Datensicherheit** | Das normale Inventar wird beim Betreten gesichert und beim Verlassen wiederhergestellt, auch nach einem Absturz oder Logout. |
 
 ## Installation
 
-1. `DungeonCrawler-1.7.1.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.8.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
    - Alter Weg ohne Internet-Download: `resource-pack.mode: builtin` startet den eingebauten Webserver auf Port 8163 (muss dann von außen erreichbar sein).
 4. Spieler müssen in der Serverliste „Server-Ressourcenpakete: Aktiviert“ (bzw. „Abfragen“) eingestellt haben.
+
+### Bedrock-Spieler (Geyser und Floodgate)
+
+Läuft Geyser als Plugin auf demselben Server, ist nichts einzurichten: `Geyser-Spigot.jar` und `floodgate-spigot.jar` liegen wie gewohnt in `plugins/`, das Bedrock-Pack steckt im Plugin-JAR und wird von Geyser beim Verbinden verschickt. Benötigt wird ein aktuelles Geyser (API 2.11 oder neuer). Mit `/dc bedrock` sieht ein Admin, ob Pack, Items und Block-Modelle angemeldet sind.
+
+Was für Bedrock-Spieler anders ist:
+
+- **Anzeige:** Leben, Stufe und Kristalle stehen als einfache Zeile über der Hotbar, die Herzen bleiben sichtbar. Menüs haben normale Titel ohne Hintergrundbild, Lebensleisten bestehen aus farbigen Strichen.
+- **Dritter Trank:** Statt Taste F schleichen und das Ausrüstungs-Item (Slot 9) benutzen.
+- **Zerlegen:** Im Ausrüstungsmenü gibt es unten links einen Schalter für den Zerlegen-Modus.
+- **Einladungen:** Ein Fenster mit *Annehmen* und *Ablehnen*, weil sich Chat-Links dort nicht anklicken lassen.
+
+Läuft Geyser auf einem Proxy, erkennt das Plugin Bedrock-Spieler nur über Floodgate auf dem Paper-Server. Anzeige und Bedienung werden dann angepasst, eigene Item-Bilder und Boss-Modelle gibt es in diesem Aufbau nicht.
 
 ## Einrichtung im Spiel (als OP)
 
@@ -70,6 +84,7 @@ Spieler öffnen die Missionen am Kartentisch oder mit `/dc missionen`.
 | `/dc verlassen` | Laufende Mission verlassen |
 | `/dc geschenke` | Postfach mit erhaltenen Geschenken |
 | `/dc annehmen` / `/dc ablehnen` | Missions-Einladung annehmen oder ablehnen (auch per Klick im Chat) |
+| `/dc bedrock` | Zeigt, ob Geyser und Floodgate erkannt sind und was angemeldet wurde (Admin) |
 | `/dc setcamp` · `/dc bauen` · `/dc reload` · `/dc pack` | Admin |
 | `/dc shop setzen <typ>` · `/dc shop entfernen` | Händler aufstellen/entfernen |
 | `/dc mission liste\|neu\|start-setzen\|spawn-hinzu\|spawns-leeren\|starten <id>` | Missionen verwalten |
@@ -129,7 +144,7 @@ Ausprobieren ohne Mission: `/dc gegner spawnen kryos`, wegräumen mit `/dc gegne
 
 | Datei | Inhalt |
 |---|---|
-| `config.yml` | Welten, Pack-Server, Lebenspunkte (Standard 100), Schaden, Drops, Stufen, Schwierigkeitsgrade |
+| `config.yml` | Welten, Pack-Server, Lebenspunkte (Standard 100), Schaden, Drops, Stufen, Schwierigkeitsgrade, Bedrock-Spieler (`bedrock`) |
 | `items.yml` | Waffen, Rüstungen, Artefakte (Werte, Seltenheit) und Startausrüstung |
 | `artifacts.yml` | Abklingzeit und Werte jedes Artefakts |
 | `shops.yml` | Händler (Name, Beruf, Sortiment, Preise), Tränke des Trank-Händlers und Einstellungen des Geschenkladens (`gift-settings`) |
@@ -150,10 +165,14 @@ python3 tools/build_pack.py
 ```
 
 ```bash
+python3 tools/build_bedrock_pack.py
+```
+
+```bash
 mvn package
 ```
 
-`build_pack.py` erzeugt den Ordner `resourcepack/` mit allen Texturen und Modellen neu. `mvn package` packt `resourcepack/` als `pack.zip` ins Plugin-JAR.
+`build_pack.py` erzeugt den Ordner `resourcepack/` mit allen Texturen und Modellen neu. `build_bedrock_pack.py` erzeugt daraus `bedrockpack/` und die Zuordnungstabellen in `src/main/resources/bedrock/`; es muss laufen, wenn Items dazukommen oder Modelle neue Blöcke benutzen. `mvn package` packt beide Ordner als `pack.zip` und `bedrockpack.zip` ins Plugin-JAR.
 
 **Eigene Texturen:** Einfach die PNGs in `resourcepack/assets/dungeon/textures/item/` ersetzen (16×16) und `mvn package` ausführen. `build_pack.py` danach nicht mehr laufen lassen, sonst werden die eigenen Bilder überschrieben.
 
@@ -170,6 +189,8 @@ mvn package
 - Items: Vanilla-Materialien mit `item_model` → `assets/dungeon/items/<id>.json`. Werte stehen in den PersistentData des Items.
 - Abklingzeiten: Vanilla-Cooldown-Gruppen (`use_cooldown`), deshalb zeigt der Client das Abklingen direkt auf dem Item.
 
+- Bedrock: Geyser kennt keine Block-Displays. Zu jedem Block-Display der Modelle gehört deshalb ein leeres Text-Display, das nur Bedrock-Spieler sehen; Geyser macht daraus eine eigene Entity, die das Bedrock-Pack als Würfel zeichnet und bewegt. Die Block-Texturen stammen vom Client selbst, im Pack liegen keine Mojang-Dateien. `GeyserHook` ist die einzige Klasse, die Geyser kennt, und hat einen eigenen Klassenlader, weil Floodgate Kopien derselben Klassen mitbringt.
+
 ## Getestet
 
 - Kompiliert gegen `paper-api 26.3.build.273-stable` (Java 25), ohne veraltete API-Aufrufe.
@@ -184,10 +205,12 @@ mvn package
 - **1.6.0:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich. Alle 16 Baupläne wurden außerhalb des Servers in eine Schein-Welt gebaut, als Bild geprüft und darauf getestet, dass jeder Spawnpunkt vom Startpunkt aus zu Fuß erreichbar ist. Das Ergänzen der drei neuen Missionen in einer vorhandenen `missions.yml` ist mit der Datei von 1.5.1 geprüft.
 - **1.6.1:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich. Baumodus, Neuverbinden, Reload, Absturz und Weltwechsel (mit und ohne nachgestelltes Inventar-Plugin pro Welt) wurden mit simulierten Spielern durchgespielt; mit 1.6.0 tritt der Fehler dabei auf, mit 1.6.1 nicht mehr.
 - **1.7.0:** kompiliert gegen dieselbe Paper-API (Java 25). Kein Server-Test in der Build-Umgebung möglich. Geprüft wurde, dass die Barriere bei allen 16 Bauplänen außerhalb jedes gesetzten Blocks und innerhalb der freigeräumten Fläche liegt.
+- **1.8.0:** auf Paper 26.3 (Build 273) mit Geyser 2.12.2 und Floodgate 2.2.5 gestartet und mit zwei simulierten Bedrock-Spielern geprüft: Beitritt, eigene Items und Rüstung, Anzeige, Menüs, Artefakt, Heiltrank, alle 32 Bosse und Spezialgegner erscheinen und verschwinden sauber (die laufende Animation am Ambossfürsten), Weltwechsel, Missionsstart und Einladungsfenster. Auch ohne Geyser bzw. nur mit Floodgate startet das Plugin. **Nicht** geprüft ist das Aussehen in einer echten Bedrock-App.
 - **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.
 
 ## Änderungen
 
+- **1.8.0:** Bedrock-Spieler (über Geyser und Floodgate) können mitspielen: eigenes Bedrock-Pack mit allen Item-Bildern und Rüstungen, Bosse, Effekte und Geschenke-Deko als Block-Modelle, lesbare Anzeige und Menüs, Einladungen als Fenster. Dritter Trank und Zerlegen sind ohne Taste F bzw. Sondertasten erreichbar. Neu sind `/dc bedrock` und der Abschnitt `bedrock` in `config.yml`. Für Java-Spieler ändert sich nichts, außer dass Helm, Hose und Stiefel eigene Item-Bilder haben.
 - **1.7.1:** Schon stehende Strukturen bekommen ihre Barriere jetzt wirklich beim nächsten Missionsstart. In 1.7.0 wurde sie nur nachgerüstet, wenn die Struktur ohnehin neu gebaut wurde; Strukturen, die schon in der Fassung von 1.6.0 standen (z. B. der Gezeitentempel), blieben offen.
   - Serverabsturz behoben, wenn man mit Dornen-Verzauberung oder Dornen-Trank einen Wächter oder Großen Wächter im Nahkampf angreift.
 - **1.7.0:** Jede Missions-Struktur ist von einer unsichtbaren Barriere umschlossen: eine Wand aus Barriere-Blöcken einen Block hinter dem äußersten Teil der Struktur, vom tiefsten Punkt bis über die höchste Stelle, und eine Decke darüber. Man kann das Missionsgebiet so nicht mehr zu Fuß, springend oder über Dächer verlassen; Gegner bleiben ebenfalls drin. Unter der Bodenhöhe füllt die Wand nur Lücken (Luft, Wasser, Pflanzen), der Randstreifen bleibt sichtbar. Schon stehende Strukturen bekommen die Barriere beim nächsten Start ihrer Mission, ohne neu gebaut zu werden (vermerkt als `walled` in `structures.yml`). Abschalten mit `structures.barrier: false` in `config.yml`.

@@ -1,6 +1,7 @@
 package de.dungeoncrawler.gui;
 
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.data.Profile;
 import de.dungeoncrawler.gear.Gear;
 import de.dungeoncrawler.gear.GearType;
@@ -17,18 +18,23 @@ import java.util.List;
  * Ausrüstung & Lager.
  * Reihe 1: Nahkampf, Fernkampf, Rüstung, Info, 3 Artefakte.  Reihen 3–5: Lager (27 Plätze).
  * Klick auf Lager-Item = ausrüsten, Shift-Klick = zerlegen (Kristalle + Punkte zurück).
+ * Bedrock-Spieler haben statt des Shift-Klicks einen Schalter „Zerlegen“ in der untersten Reihe.
  */
 public final class GearMenu extends Menu {
-    private static final int S_MELEE = 1, S_RANGED = 2, S_ARMOR = 3, S_INFO = 4, S_ART = 5, S_STASH = 18;
+    private static final int S_MELEE = 1, S_RANGED = 2, S_ARMOR = 3, S_INFO = 4, S_ART = 5, S_STASH = 18, S_SALVAGE = 45;
 
     private final DungeonCrawler plugin;
     private final Profile prof;
     /** Artefakt aus dem Lager, das auf einen gewählten Platz wartet. */
     private int pendingArtifact = -1;
+    private final boolean bedrock;
+    /** Bedrock: Zerlegen ist eingeschaltet, jeder Klick auf ein Lager-Item zerlegt es. */
+    private boolean salvaging;
 
     public GearMenu(DungeonCrawler plugin, Player player) {
         super(player, Glyphs.GuiTheme.GEAR, "Ausrüstung");
         this.plugin = plugin;
+        this.bedrock = Bedrock.isBedrock(player);
         this.prof = plugin.dungeon().profile(player);
     }
 
@@ -59,7 +65,7 @@ public final class GearMenu extends Menu {
                 "<gray>Kristalle: <#7ff0dc>" + prof.crystals,
                 "",
                 "<dark_gray>Klick auf Lager-Item: ausrüsten",
-                "<dark_gray>Shift-Klick: zerlegen (Kristalle zurück)"), null);
+                "<dark_gray>" + (bedrock ? "Schalter „Zerlegen“ unten: Kristalle zurück" : "Shift-Klick: zerlegen (Kristalle zurück)")), null);
 
         for (int i = 0; i < Profile.STASH_SIZE; i++) {
             if (i >= prof.stash.size()) break;
@@ -67,12 +73,23 @@ public final class GearMenu extends Menu {
             Gear g = Gear.read(prof.stash.get(i), plugin.catalog());
             ItemStack shown = prof.stash.get(i);
             if (g != null) {
-                shown = withLore(g.toItem(plugin.catalog()), List.of("",
-                        pendingArtifact == i ? "<green>Wähle oben einen Artefakt-Platz" : "<yellow>Klicken: ausrüsten",
-                        "<red>Shift-Klick: zerlegen (+" + (g.salvageValue() + "") + " Kristalle"
-                                + (g.spent > 0 ? ", +" + g.spent + " Punkte" : "") + ")"));
+                String use = pendingArtifact == i ? "<green>Wähle oben einen Artefakt-Platz" : "<yellow>Klicken: ausrüsten";
+                String salvage = "zerlegen (+" + g.salvageValue() + " Kristalle" + (g.spent > 0 ? ", +" + g.spent + " Punkte" : "") + ")";
+                shown = withLore(g.toItem(plugin.catalog()), !bedrock ? List.of("", use, "<red>Shift-Klick: " + salvage)
+                        : List.of("", salvaging ? "<red>Klicken: " + salvage : use));
             }
             set(S_STASH + i, shown, e -> stashClick(idx, e));
+        }
+        if (bedrock) {
+            set(S_SALVAGE, salvaging
+                            ? icon(Material.LIME_DYE, "<red>Zerlegen: an", "<gray>Klick auf ein Lager-Item zerlegt es.", "<yellow>Klicken: ausschalten")
+                            : icon(Material.GRAY_DYE, "<gray>Zerlegen: aus", "<gray>Klick auf ein Lager-Item rüstet es aus.", "<yellow>Klicken: einschalten"),
+                    e -> {
+                        salvaging = !salvaging;
+                        pendingArtifact = -1;
+                        click();
+                        redraw();
+                    });
         }
         set(49, icon(Material.BARRIER, "<red>Schließen"), e -> player.closeInventory());
     }
@@ -136,7 +153,7 @@ public final class GearMenu extends Menu {
             changed();
             return;
         }
-        if (e.isShiftClick()) {
+        if (bedrock ? salvaging : e.isShiftClick()) {
             prof.stash.remove(idx);
             prof.crystals += g.salvageValue();
             prof.points += g.spent;

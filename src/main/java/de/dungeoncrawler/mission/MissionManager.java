@@ -1,6 +1,7 @@
 package de.dungeoncrawler.mission;
 
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.core.Keys;
 import de.dungeoncrawler.data.Profile;
 import de.dungeoncrawler.gear.GearType;
@@ -315,12 +316,23 @@ public final class MissionManager implements Listener {
         invites.put(p.getUniqueId(), run);
         Text.send(p, "<gold>" + leader.getName() + "</gold> startet die Mission <gold>" + run.def.name()
                 + "</gold> <gray>(" + run.difficulty.name() + "<gray>)</gray>. Mitmachen?");
+        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.4f);
+        if (Bedrock.isBedrock(p)) { // Chat-Links lassen sich dort nicht anklicken
+            p.sendMessage(Text.mm("  <green>/dc annehmen</green> <gray>oder</gray> <red>/dc ablehnen</red> <dark_gray>(läuft in "
+                    + INVITE_SECONDS + " s ab)"));
+            Bedrock.ask(p, "Mission: " + run.def.name(), leader.getName() + " startet die Mission " + run.def.name()
+                            + " (" + Text.plain(Text.mm(run.difficulty.name())) + "). Möchtest du mitmachen?", "Annehmen", "Ablehnen",
+                    yes -> {
+                        if (yes) acceptInvite(p);
+                        else declineInvite(p);
+                    });
+            return;
+        }
         p.sendMessage(Text.mm("  <click:run_command:'/dc annehmen'><hover:show_text:'<green>Der Gruppe beitreten'>"
                 + "<green><bold>[Annehmen]</bold></green></hover></click>   "
                 + "<click:run_command:'/dc ablehnen'><hover:show_text:'<red>Einladung ablehnen'>"
                 + "<red><bold>[Ablehnen]</bold></red></hover></click>   "
                 + "<dark_gray>läuft in " + INVITE_SECONDS + " s ab"));
-        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.4f);
     }
 
     /** Offene Einladung, solange der Durchgang noch im Countdown ist. */

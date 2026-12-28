@@ -1,6 +1,7 @@
 package de.dungeoncrawler.hud;
 
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.boss.ActiveMob;
 import de.dungeoncrawler.core.Keys;
 import net.kyori.adventure.key.Key;
@@ -58,6 +59,11 @@ public final class HealthBars implements Listener {
         final boolean player;
         double lastHp = -1, lastMax = -1;
         boolean lastHidden;
+        /** Zweite Leiste ohne Pack-Schrift, nur für Bedrock-Spieler (null, solange keiner in der Nähe war). */
+        TextDisplay bedrock;
+        final Set<UUID> bedrockViewers = new HashSet<>();
+        /** Text für die Bedrock-Leiste. */
+        Component plain = Component.empty();
 
         Bar(LivingEntity target, TextDisplay display, char base, boolean player) {
             this.target = target;
@@ -126,7 +132,16 @@ public final class HealthBars implements Listener {
     private void create(LivingEntity target, boolean player) {
         if (bars.containsKey(target.getUniqueId())) return;
         char base = player ? PLAYER : Keys.str(target, Keys.CUSTOM) != null ? ELITE : MOB;
-        TextDisplay d = target.getWorld().spawn(anchor(target, player), TextDisplay.class, t -> {
+        TextDisplay d = spawnDisplay(target, player, t -> {});
+        if (target instanceof Player p) p.hideEntity(plugin, d); // die eigene Leiste nicht sehen
+        Bar bar = new Bar(target, d, base, player);
+        bars.put(target.getUniqueId(), bar);
+        update(bar);
+        showToBedrock(bar);
+    }
+
+    private TextDisplay spawnDisplay(LivingEntity target, boolean player, java.util.function.Consumer<TextDisplay> extra) {
+        return target.getWorld().spawn(anchor(target, player), TextDisplay.class, t -> {
             t.setPersistent(false);
             t.setBillboard(Display.Billboard.CENTER);
             t.setViewRange(viewRange / 64f);
@@ -141,11 +156,42 @@ public final class HealthBars implements Listener {
                     new Vector3f(scale, scale, scale), new AxisAngle4f()));
             t.text(Component.empty());
             t.getPersistentDataContainer().set(Keys.HEALTHBAR, PersistentDataType.STRING, target.getUniqueId().toString());
+            extra.accept(t);
         });
-        if (target instanceof Player p) p.hideEntity(plugin, d); // die eigene Leiste nicht sehen
-        Bar bar = new Bar(target, d, base, player);
-        bars.put(target.getUniqueId(), bar);
-        update(bar);
+    }
+
+    /**
+     * Bedrock-Spieler sehen statt der Leiste aus der Pack-Schrift (dort nur ein leeres Kästchen) eine aus farbigen
+     * Strichen. Das zweite Display entsteht erst, wenn ein Bedrock-Spieler in der Welt ist.
+     */
+    private void showToBedrock(Bar b) {
+        for (Player p : b.target.getWorld().getPlayers()) {
+            if (!Bedrock.isBedrock(p) || !b.bedrockViewers.add(p.getUniqueId())) continue;
+            p.hideEntity(plugin, b.display);
+            if (p == b.target) continue;
+            if (b.bedrock == null) {
+                b.bedrock = spawnDisplay(b.target, b.player, t -> {
+                    t.setVisibleByDefault(false);
+                    t.text(b.plain);
+                });
+            }
+            p.showEntity(plugin, b.bedrock);
+        }
+        b.bedrockViewers.removeIf(id -> Bukkit.getPlayer(id) == null);
+    }
+
+    /** Leiste aus 20 Strichen, z. B. „||||||||||||“ grün und der Rest dunkelgrau. */
+    private static Component plainBar(Bar b, double fraction) {
+        int full = (int) Math.round(fraction * 20);
+        if (fraction > 0 && full == 0) full = 1;
+        NamedTextColor c = b.player ? NamedTextColor.GREEN : b.base == ELITE ? NamedTextColor.GOLD : NamedTextColor.RED;
+        return Component.text().append(Component.text("|".repeat(full), c))
+                .append(Component.text("|".repeat(20 - full), NamedTextColor.DARK_GRAY)).build();
+    }
+
+    private static void discard(Bar b) {
+        b.display.remove();
+        if (b.bedrock != null) b.bedrock.remove();
     }
 
     /** Position über dem Kopf (über dem Namen, falls sichtbar; bei Block-Modellen über dem Modell). */
@@ -175,12 +221,16 @@ public final class HealthBars implements Listener {
                     || !b.target.getWorld().equals(b.display.getWorld())
                     || (b.player && (!(b.target instanceof Player p) || !p.isOnline() || !plugin.dungeon().isActive(p)));
             if (gone) {
-                b.display.remove();
+                discard(b);
                 it.remove();
                 continue;
             }
             Location to = anchor(b.target, b.player);
-            if (to.distanceSquared(b.display.getLocation()) > 0.0004) b.display.teleport(to);
+            if (to.distanceSquared(b.display.getLocation()) > 0.0004) {
+                b.display.teleport(to);
+                if (b.bedrock != null) b.bedrock.teleport(to);
+            }
+            if (ticks % 20 == 0) showToBedrock(b);
             update(b);
         }
     }
@@ -197,20 +247,29 @@ public final class HealthBars implements Listener {
         b.lastMax = max;
         b.lastHidden = hidden;
         if (hidden) {
-            b.display.text(Component.empty());
+            setText(b, Component.empty(), Component.empty());
             return;
         }
         int stage = (int) Math.round(hp / max * (STAGES - 1));
         if (hp > 0 && stage == 0) stage = 1;
         Component bar = Component.text(String.valueOf((char) (b.base + stage))).font(FONT)
                 .color(NamedTextColor.WHITE).shadowColor(ShadowColor.none());
+        Component plain = plainBar(b, max <= 0 ? 0 : hp / max);
         boolean numbers = b.player ? playerNumbers : mobNumbers;
         if (numbers) {
             // Spieler haben im Dungeon 100 statt 20 Leben: Anzeige wie in der Lebenskugel
             String n = (long) Math.ceil(hp) + " / " + (long) Math.ceil(max);
-            bar = Component.text().append(Component.text(n, NamedTextColor.WHITE)).append(Component.newline()).append(bar).build();
+            Component line = Component.text().append(Component.text(n, NamedTextColor.WHITE)).append(Component.newline()).build();
+            bar = line.append(bar);
+            plain = line.append(plain);
         }
-        b.display.text(bar);
+        setText(b, bar, plain);
+    }
+
+    private static void setText(Bar b, Component java, Component bedrock) {
+        b.display.text(java);
+        b.plain = bedrock;
+        if (b.bedrock != null) b.bedrock.text(bedrock);
     }
 
     // ------------------------------------------------------------ Events
@@ -240,12 +299,12 @@ public final class HealthBars implements Listener {
 
     private void remove(UUID id) {
         Bar b = bars.remove(id);
-        if (b != null) b.display.remove();
+        if (b != null) discard(b);
     }
 
     /** Alle Leisten entfernen (Reload, Plugin-Stopp). */
     public void clear() {
-        for (Bar b : bars.values()) b.display.remove();
+        for (Bar b : bars.values()) discard(b);
         bars.clear();
         // Reste nach einem Absturz (Displays sind nicht persistent, aber sicher ist sicher)
         for (var w : Bukkit.getWorlds()) {
@@ -263,7 +322,7 @@ public final class HealthBars implements Listener {
 
     public void shutdown() {
         enabled = false;
-        for (Bar b : bars.values()) b.display.remove();
+        for (Bar b : bars.values()) discard(b);
         bars.clear();
     }
 }

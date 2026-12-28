@@ -1,6 +1,7 @@
 package de.dungeoncrawler.potion;
 
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.core.DungeonManager;
 import de.dungeoncrawler.core.Keys;
 import de.dungeoncrawler.data.Profile;
@@ -110,7 +111,7 @@ public final class TonicManager {
         return prof.tonics.getOrDefault(id, 0) > 0;
     }
 
-    /** Plätze im Trankgürtel: Slot 7, Slot 8 und die Nebenhand (Taste F). */
+    /** Plätze im Trankgürtel: Slot 7, Slot 8 und die Nebenhand (Taste F, auf Bedrock Schleichen + Ausrüstungs-Item). */
     public static final int BELT_SIZE = 3;
     private static final NamespacedKey BELT_SLOT = new NamespacedKey(Keys.NS, "tonic_slot");
 
@@ -176,9 +177,9 @@ public final class TonicManager {
         Profile prof = plugin.dungeon().profile(p);
         List<Tonic> belt = belt(prof);
         var inv = p.getInventory();
-        inv.setItem(DungeonManager.SLOT_TONIC, beltItem(prof, belt, 0));
-        inv.setItem(DungeonManager.SLOT_TONIC2, beltItem(prof, belt, 1));
-        inv.setItemInOffHand(beltItem(prof, belt, 2));
+        inv.setItem(DungeonManager.SLOT_TONIC, beltItem(p, prof, belt, 0));
+        inv.setItem(DungeonManager.SLOT_TONIC2, beltItem(p, prof, belt, 1));
+        inv.setItemInOffHand(beltItem(p, prof, belt, 2));
     }
 
     public boolean isTonic(ItemStack it) {
@@ -219,15 +220,27 @@ public final class TonicManager {
         return it;
     }
 
-    private static final String[] BELT_HINT = {"Rechtsklick zum Trinken", "Rechtsklick zum Trinken", "Taste F (Hand wechseln) zum Trinken"};
+    private static String beltHint(Player p, int index) {
+        if (index < 2) return "Rechtsklick zum Trinken";
+        return Bedrock.isBedrock(p) ? "Zum Trinken: schleichen und das Ausrüstungs-Item benutzen" : "Taste F (Hand wechseln) zum Trinken";
+    }
 
-    private ItemStack beltItem(Profile prof, List<Tonic> belt, int index) {
+    /** Name eines Gürtelplatzes, passend zur Edition des Spielers. */
+    public static String beltName(Player p, int index) {
+        return switch (index) {
+            case 0 -> "Slot 7";
+            case 1 -> "Slot 8";
+            default -> Bedrock.isBedrock(p) ? "Nebenhand, Schleichen + Ausrüstungs-Item" : "Nebenhand, Taste F";
+        };
+    }
+
+    private ItemStack beltItem(Player p, Profile prof, List<Tonic> belt, int index) {
         if (index >= belt.size()) return null;
         Tonic t = belt.get(index);
         List<String> extra = new ArrayList<>();
         extra.add("");
         extra.add("<dark_gray>Trankgürtel, Platz " + (index + 1));
-        extra.add("<dark_gray>" + BELT_HINT[index]);
+        extra.add("<dark_gray>" + beltHint(p, index));
         long spare = tonics.values().stream().filter(o -> owns(prof, o.id()) && !prof.tonicBelt.contains(o.id())).count();
         if (spare > 0 && index < 2) extra.add("<dark_gray>Schleichen + Rechtsklick: anderen Trank einsetzen");
         ItemStack it = item(t, extra);

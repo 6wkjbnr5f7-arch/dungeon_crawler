@@ -39,6 +39,7 @@ public final class DungeonCrawler extends JavaPlugin {
     private de.dungeoncrawler.hud.HealthBars healthBars;
     private de.dungeoncrawler.gift.GiftManager gifts;
     private de.dungeoncrawler.ability.Totem totem;
+    private de.dungeoncrawler.bedrock.Bedrock bedrock;
 
     @Override
     public void onEnable() {
@@ -48,6 +49,7 @@ public final class DungeonCrawler extends JavaPlugin {
         }
 
         catalog = new Catalog();
+        bedrock = new de.dungeoncrawler.bedrock.Bedrock(this);
         profiles = new ProfileStore(this);
         pack = new PackService(this);
         dungeon = new DungeonManager(this);
@@ -92,6 +94,7 @@ public final class DungeonCrawler extends JavaPlugin {
                 event.registrar().register("dc", "Dungeon-Crawler-Befehle", List.of("dungeon"), new DcCommand(this)));
 
         pack.start();
+        bedrock.start();
         tonics.start();
         healthBars.start();
         totem.start();
@@ -114,6 +117,7 @@ public final class DungeonCrawler extends JavaPlugin {
         if (dungeon != null) getServer().getOnlinePlayers().forEach(p -> dungeon.leave(p, false));
         if (profiles != null) profiles.saveAll();
         if (pack != null) pack.stop();
+        if (bedrock != null) bedrock.shutdown();
     }
 
     /** Lädt alle Konfigurationsdateien neu (auch per /dc reload). */
@@ -429,6 +433,7 @@ public final class DungeonCrawler extends JavaPlugin {
     public ProfileStore profiles() { return profiles; }
     public DungeonManager dungeon() { return dungeon; }
     public PackService pack() { return pack; }
+    public de.dungeoncrawler.bedrock.Bedrock bedrock() { return bedrock; }
     public ShopManager shops() { return shops; }
     public MissionManager missions() { return missions; }
     public de.dungeoncrawler.structure.StructureManager structures() { return structures; }
