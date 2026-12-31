@@ -72,6 +72,13 @@ public final class MissionMenu extends Menu {
             });
         }
 
+        if (plugin.quests().enabled()) {
+            set(42, QuestMenu.button(plugin, player), e -> {
+                click();
+                new QuestMenu(plugin, player).open();
+            });
+        }
+
         List<String> lore = new ArrayList<>();
         for (Difficulty d : plugin.missions().difficulties()) {
             lore.add((d.id().equals(diff.id()) ? "<white>▶ " : "<dark_gray>  ") + d.name());

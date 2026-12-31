@@ -380,6 +380,7 @@ public final class CombatListener implements Listener {
             dropCrystals(dead.getLocation(), amount);
         }
 
+        plugin.quests().onKill(dead);
         Player killer = dead.getKiller();
         if (killer != null && dm.isActive(killer)) {
             String type = dead.getType().name();
@@ -449,6 +450,7 @@ public final class CombatListener implements Listener {
             return;
         }
         dm.addCrystals(p, stack.getAmount());
+        plugin.quests().onCrystals(p, stack.getAmount());
         e.getItem().remove();
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.6f);
     }

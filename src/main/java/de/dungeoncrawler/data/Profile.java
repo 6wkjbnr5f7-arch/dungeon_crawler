@@ -44,6 +44,9 @@ public final class Profile {
     /** Zuletzt eingestellter NPC-Gegner der Arena (siehe NpcSetup), leer = noch keiner. */
     public String npcSetup = "";
 
+    /** Quests: aktuelle Auswahl, Fortschritt, abgeholte Belohnungen. */
+    public final de.dungeoncrawler.quest.QuestLog quests = new de.dungeoncrawler.quest.QuestLog();
+
     // Vanilla-Zustand, der beim Betreten der Dungeon-Welt gesichert wird
     public boolean inDungeon;
     public ItemStack[] backupInventory;
@@ -78,6 +81,7 @@ public final class Profile {
         y.set("tonics", tonics.isEmpty() ? null : tonics);
         y.set("selected-tonic", selectedTonic);
         y.set("arena-npc", npcSetup.isEmpty() ? null : npcSetup);
+        quests.save(y);
         y.set("gift-paper", giftPaper);
         y.set("gifts-unseen", unseenGifts > 0 ? unseenGifts : null);
         List<Map<String, Object>> giftList = new ArrayList<>();
@@ -117,6 +121,7 @@ public final class Profile {
         if (t != null) for (String k : t.getKeys(false)) if (t.getInt(k) > 0) tonics.put(k, t.getInt(k));
         selectedTonic = y.getString("selected-tonic");
         npcSetup = y.getString("arena-npc", "");
+        quests.load(y);
         giftPaper = y.getString("gift-paper", "rosenrot");
         unseenGifts = y.getInt("gifts-unseen");
         for (Map<?, ?> m : y.getMapList("gifts")) {

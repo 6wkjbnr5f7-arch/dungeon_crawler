@@ -21,7 +21,7 @@ import java.util.List;
  * Bedrock-Spieler haben statt des Shift-Klicks einen Schalter „Zerlegen“ in der untersten Reihe.
  */
 public final class GearMenu extends Menu {
-    private static final int S_MELEE = 1, S_RANGED = 2, S_ARMOR = 3, S_INFO = 4, S_ART = 5, S_STASH = 18, S_SALVAGE = 45;
+    private static final int S_MELEE = 1, S_RANGED = 2, S_ARMOR = 3, S_INFO = 4, S_ART = 5, S_STASH = 18, S_SALVAGE = 45, S_QUESTS = 53;
 
     private final DungeonCrawler plugin;
     private final Profile prof;
@@ -90,6 +90,12 @@ public final class GearMenu extends Menu {
                         click();
                         redraw();
                     });
+        }
+        if (plugin.quests().enabled()) {
+            set(S_QUESTS, QuestMenu.button(plugin, player), e -> {
+                click();
+                new QuestMenu(plugin, player).open();
+            });
         }
         set(49, icon(Material.BARRIER, "<red>Schließen"), e -> player.closeInventory());
     }

@@ -9,6 +9,7 @@
   - `artifacts.yml`: gleiche Reihenfolge wie die Artefakte in `items.yml`.
   - `mobs.yml`: Bosse (in Reihenfolge ihrer Missionen) / Spezialgegner / Beschwörungen.
   - `loot.yml` (`mobs:`): Bosse / Spezialgegner / Vanilla-Gegner / Beschwörungen.
+  - `quests.yml`: Täglich / Wöchentlich / Abenteuer (in Reihenfolge der Missionen) / Meilensteine.
   - `missions.yml`: nach `power` aufsteigend (das ist auch die Reihenfolge am Kartentisch).
 - Keine Versions-Hinweise wie „Neu in 1.x“ in den Dateien; das gehört in die Änderungsliste im README.
 - Vorhandene Server-Dateien: `ConfigLayout.appendMissing` ergänzt fehlende Einträge hinter ihrem Vorgänger aus der

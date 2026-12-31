@@ -3,6 +3,7 @@
 #  kind:   GEAR (verkauft Ausrüstung) | ENCHANT (Verzauberer) | MISSIONS (Missionstisch)
 #          POTIONS (Trank-Händler, verkauft die Tränke aus 'tonics' weiter unten)
 #          GIFTS (Geschenkladen: Items und Kristalle für Mitspieler verpacken, siehe 'gift-settings')
+#          QUESTS (Questgeberin: Quests aus quests.yml ansehen und Belohnungen abholen)
 #  pool:   Welche Item-Typen angeboten werden (MELEE, RANGED, ARMOR, ARTIFACT)
 #  base-price: Grundpreis in Kristallen (RARE x1.8, UNIQUE x3)
 #  price-increase: Preisaufschlag pro bisherigem Kauf (0.1 = +10 %)
@@ -54,6 +55,12 @@ shops:
     title: 'Missionen'
     theme: missions
     profession: CARTOGRAPHER
+  questgeberin:
+    kind: QUESTS
+    name: '<yellow>Botin Runa'
+    title: 'Quests'
+    theme: missions
+    profession: FLETCHER
 
 # ============================================================
 #  Geschenkladen (kind: GIFTS)

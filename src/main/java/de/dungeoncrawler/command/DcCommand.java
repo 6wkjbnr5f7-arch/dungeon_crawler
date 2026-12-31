@@ -26,7 +26,7 @@ import java.util.Locale;
 /** /dc – alle Befehle des Plugins. */
 public final class DcCommand implements BasicCommand {
     private static final String ADMIN = "dungeoncrawler.admin";
-    private static final List<String> PLAYER_SUBS = List.of("hilfe", "ausruestung", "missionen", "kristalle", "verlassen", "geschenke", "annehmen", "ablehnen", "arena");
+    private static final List<String> PLAYER_SUBS = List.of("hilfe", "ausruestung", "missionen", "kristalle", "verlassen", "geschenke", "annehmen", "ablehnen", "arena", "quests");
     private static final List<String> ADMIN_SUBS = List.of("kristalle-geben", "item", "punkte", "shop", "mission",
             "gegner", "setcamp", "bauen", "reload", "pack", "bedrock");
 
@@ -57,6 +57,7 @@ public final class DcCommand implements BasicCommand {
                 else plugin.missions().leave(p);
             });
             case "arena" -> arena(sender, args);
+            case "quests" -> quests(sender, args);
             case "geschenke" -> withDungeonPlayer(sender, p -> new de.dungeoncrawler.gui.GiftMenu(plugin, p, "Geschenke", true).open());
             case "annehmen" -> withPlayer(sender, p -> plugin.missions().acceptInvite(p));
             case "ablehnen" -> withPlayer(sender, p -> plugin.missions().declineInvite(p));
@@ -99,6 +100,7 @@ public final class DcCommand implements BasicCommand {
         s.sendMessage(Text.mm("<yellow>/dc kristalle</yellow> <gray>– Kontostand"));
         s.sendMessage(Text.mm("<yellow>/dc verlassen</yellow> <gray>– aktuelle Mission oder Duell verlassen"));
         s.sendMessage(Text.mm("<yellow>/dc arena</yellow> <gray>– PvP-Arena; auch: npc, suchen, abbrechen, fordern <spieler>, rangliste"));
+        s.sendMessage(Text.mm("<yellow>/dc quests</yellow> <gray>– Quests ansehen und Belohnungen abholen"));
         s.sendMessage(Text.mm("<yellow>/dc geschenke</yellow> <gray>– Postfach mit erhaltenen Geschenken"));
         s.sendMessage(Text.mm("<yellow>/dc annehmen</yellow> <gray>/</gray> <yellow>/dc ablehnen</yellow> <gray>– Missions-Einladung beantworten"));
         if (s.hasPermission(ADMIN)) {
@@ -112,8 +114,38 @@ public final class DcCommand implements BasicCommand {
             s.sendMessage(Text.mm("<yellow>/dc kristalle-geben <spieler> <menge></yellow>"));
             s.sendMessage(Text.mm("<yellow>/dc item <spieler> <id> [stärke]</yellow>"));
             s.sendMessage(Text.mm("<yellow>/dc punkte <spieler> <anzahl></yellow>"));
+            s.sendMessage(Text.mm("<yellow>/dc quests neu <spieler> | fertig <spieler> <id></yellow> <gray>– neue Auswahl / Quest als geschafft setzen"));
             s.sendMessage(Text.mm("<yellow>/dc bauen</yellow> <gray>– Baumodus an/aus"));
             s.sendMessage(Text.mm("<yellow>/dc reload</yellow>, <yellow>/dc pack</yellow>, <yellow>/dc bedrock</yellow> <gray>– Stand der Bedrock-Anbindung"));
+        }
+    }
+
+    private void quests(CommandSender s, String[] a) {
+        var quests = plugin.quests();
+        if (!quests.enabled()) {
+            Text.send(s, "<red>Quests sind auf diesem Server abgeschaltet.");
+            return;
+        }
+        if (a.length < 2 || !s.hasPermission(ADMIN)) {
+            withDungeonPlayer(s, p -> new de.dungeoncrawler.gui.QuestMenu(plugin, p).open());
+            return;
+        }
+        Player t = a.length > 2 ? Bukkit.getPlayerExact(a[2]) : null;
+        var q = a.length > 3 ? quests.get(a[3]) : null;
+        if (t != null && !plugin.dungeon().isActive(t)) {
+            Text.send(s, "<red>" + t.getName() + " ist nicht im Dungeon-Modus.");
+        } else if (t != null && a[1].equalsIgnoreCase("neu")) {
+            quests.reroll(t);
+            Text.send(s, t.getName() + " hat neue tägliche und wöchentliche Quests.");
+        } else if (t != null && q != null && a[1].equalsIgnoreCase("fertig")) {
+            if (!quests.active(t, q.group()).contains(q)) {
+                Text.send(s, "<red>" + t.getName() + " hat diese Quest gerade nicht.");
+                return;
+            }
+            quests.advance(t, q, q.amount());
+            Text.send(s, "Quest „" + q.name() + "“ ist für " + t.getName() + " geschafft.");
+        } else {
+            Text.send(s, "<red>/dc quests neu <spieler> | fertig <spieler> <id>");
         }
     }
 
@@ -386,6 +418,11 @@ public final class DcCommand implements BasicCommand {
                 case "kristalle-geben", "item", "punkte" -> {
                     if (args.length == 2) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
                     else if (args.length == 3 && sub.equals("item")) plugin.catalog().all().forEach(d -> out.add(d.id()));
+                }
+                case "quests" -> {
+                    if (args.length == 2) out.addAll(List.of("neu", "fertig"));
+                    else if (args.length == 3) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
+                    else if (args.length == 4 && args[1].equalsIgnoreCase("fertig")) plugin.quests().all().forEach(q -> out.add(q.id()));
                 }
                 case "shop" -> {
                     if (args.length == 2) out.addAll(List.of("setzen", "entfernen"));

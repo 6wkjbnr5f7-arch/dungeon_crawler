@@ -42,11 +42,12 @@ public final class DungeonCrawler extends JavaPlugin {
     private de.dungeoncrawler.gift.GiftManager gifts;
     private de.dungeoncrawler.ability.Totem totem;
     private de.dungeoncrawler.bedrock.Bedrock bedrock;
+    private de.dungeoncrawler.quest.QuestManager quests;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        for (String f : List.of("items.yml", "artifacts.yml", "shops.yml", "missions.yml", "mobs.yml", "loot.yml")) {
+        for (String f : List.of("items.yml", "artifacts.yml", "shops.yml", "missions.yml", "mobs.yml", "loot.yml", "quests.yml")) {
             if (!new File(getDataFolder(), f).exists()) saveResource(f, false);
         }
 
@@ -66,6 +67,7 @@ public final class DungeonCrawler extends JavaPlugin {
         healthBars = new de.dungeoncrawler.hud.HealthBars(this);
         gifts = new de.dungeoncrawler.gift.GiftManager(this);
         totem = new de.dungeoncrawler.ability.Totem(this);
+        quests = new de.dungeoncrawler.quest.QuestManager(this);
         migrateConfig();
         migrateMissions();
         migrateMobs();
@@ -77,6 +79,7 @@ public final class DungeonCrawler extends JavaPlugin {
         appendMissingEntries("mobs.yml", "mobs");
         appendMissingEntries("loot.yml", "mobs");
         appendMissingEntries("missions.yml", "missions");
+        appendMissingEntries("quests.yml", "quests");
         tidyConfigsOnce();
         loadConfigs();
         loadWorlds();
@@ -108,6 +111,7 @@ public final class DungeonCrawler extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this, profiles::saveDirty, 20L * 60, 20L * 60);
         getServer().getScheduler().runTaskTimer(this, missions::tick, 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, arena::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, quests::tick, 20L * 10, 20L * 30);
         getServer().getScheduler().runTaskTimer(this, arena::tickNpc, 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, mobs::tick, 1L, 1L);
 
@@ -141,6 +145,7 @@ public final class DungeonCrawler extends JavaPlugin {
         drops.load(yaml("loot.yml"));
         healthBars.load();
         missions.load(yaml("missions.yml"));
+        quests.load(yaml("quests.yml"));
     }
 
     /** Lädt bzw. erzeugt die Dungeon-Welten, falls sie noch nicht geladen sind. */
@@ -225,12 +230,35 @@ public final class DungeonCrawler extends JavaPlugin {
                     changed = true;
                 }
             }
+            // 1.11.0: Questgeberin
+            boolean hasQuestShop = false;
+            if (shopSec != null) for (String k : shopSec.getKeys(false)) {
+                if ("QUESTS".equalsIgnoreCase(shopSec.getString(k + ".kind"))) hasQuestShop = true;
+            }
+            if (!hasQuestShop) {
+                List<String> withQuests = addShop(lines, def, "questgeberin");
+                if (withQuests != null) {
+                    lines = withQuests;
+                    changed = true;
+                }
+            }
             if (!changed) return;
             java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
-            getLogger().info("shops.yml: fehlende Händler (Trank-Händler, Geschenkladen) und Einstellungen ergänzt.");
+            getLogger().info("shops.yml: fehlende Händler (Trank-Händler, Geschenkladen, Questgeberin) und Einstellungen ergänzt.");
         } catch (java.io.IOException e) {
             getLogger().warning("shops.yml konnte nicht aktualisiert werden: " + e.getMessage());
         }
+    }
+
+    /** Ergänzt genau diesen Händler an seiner Stelle; andere, vom Admin gelöschte Händler kommen nicht zurück. @return null, wenn nichts zu tun ist */
+    private static List<String> addShop(List<String> lines, List<String> def, String id) {
+        var cur = de.dungeoncrawler.config.ConfigLayout.parse(lines, "shops");
+        var all = de.dungeoncrawler.config.ConfigLayout.parse(def, "shops");
+        if (cur == null || all == null) return null;
+        var wanted = all.entries().stream().filter(e -> e.key().equals(id) || cur.keys().contains(e.key())).toList();
+        List<String> part = de.dungeoncrawler.config.ConfigLayout.serialize(def,
+                new de.dungeoncrawler.config.ConfigLayout.Section(all.header(), all.end(), wanted, all.tail()));
+        return de.dungeoncrawler.config.ConfigLayout.appendMissing(lines, part, "shops", new java.util.ArrayList<>());
     }
 
     /**
@@ -514,4 +542,5 @@ public final class DungeonCrawler extends JavaPlugin {
     public de.dungeoncrawler.loot.WeaponDrops drops() { return drops; }
     public de.dungeoncrawler.gift.GiftManager gifts() { return gifts; }
     public de.dungeoncrawler.ability.Totem totem() { return totem; }
+    public de.dungeoncrawler.quest.QuestManager quests() { return quests; }
 }
