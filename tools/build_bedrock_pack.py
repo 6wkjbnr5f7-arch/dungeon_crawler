@@ -155,7 +155,8 @@ BLOCKS = {
 
 # Materialien im Gegner-, Artefakt- und Geschenk-Code, die nie als Block-Display erscheinen
 NOT_BLOCKS = {"AIR", "BOW", "STICK", "IRON_SHOVEL", "IRON_AXE", "AMETHYST_SHARD",
-              "LEATHER_HELMET", "LEATHER_CHESTPLATE", "LEATHER_LEGGINGS", "LEATHER_BOOTS"}
+              "LEATHER_HELMET", "LEATHER_CHESTPLATE", "LEATHER_LEGGINGS", "LEATHER_BOOTS",
+              "GRAVEL", "WATER", "LIGHT", "BARRIER"}
 
 
 # ---------------------------------------------------------------- Hilfen
@@ -368,7 +369,7 @@ def build_blocks():
 def check_materials():
     """Jedes Material im Gegner-, Artefakt- und Geschenk-Code muss eine Textur haben."""
     used = set()
-    for folder in ("boss", "ability", "gift"):
+    for folder in ("boss", "ability", "gift", "mission/mechanic"):
         for d, _, files in os.walk(os.path.join(SOURCES, folder)):
             for f in files:
                 with open(os.path.join(d, f), encoding="utf-8") as src:

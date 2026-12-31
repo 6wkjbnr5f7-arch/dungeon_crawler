@@ -42,6 +42,12 @@ public final class MissionMenu extends Menu {
             lore.add("<gray>Leben der Gruppe: <red>" + m.lives());
             lore.add("<gray>Belohnung: <#7ff0dc>" + Math.round(m.rewardCrystals() * diff.rewards()) + " Kristalle"
                     + " <gray>+ " + m.rewardItems() + " Item" + (m.rewardItems() == 1 ? "" : "s"));
+            var special = plugin.missions().mechanics().info(m);
+            if (special != null) {
+                lore.add("");
+                lore.add("<gray>Besonderheit: <light_purple>" + special.name());
+                lore.add("<dark_gray>" + special.shortHint());
+            }
             lore.add("");
             if (plugin.missions().ready(m)) {
                 lore.add("<yellow>Klicken zum Starten");

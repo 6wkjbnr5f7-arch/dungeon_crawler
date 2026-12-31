@@ -25,6 +25,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 | **Trank-Händler** | Kräuterbrauer Fennick verkauft 9 wiederverwendbare Tränke, jeder mit eigenem Flaschen-Design: Glutsud (+30 % Schaden, 20 s, Abklingzeit 60 s), Windtinktur (+35 % Tempo, 20 s, 45 s), Steinhaut-Elixier (30 % weniger Schaden, 15 s, 50 s), Moostrunk (heilt 40 % über 10 s, 40 s) und Uhrwerk-Phiole (alle Artefakte sofort bereit, 90 s), neu in 1.3.0: Bernstein-Tonikum (Schild aus 35 % Extra-Leben), Blutbeerensaft (Treffer heilen 20 % des Schadens), Nebeltrunk (8 s getarnt, normale Gegner verlieren dich aus den Augen, bis du angreifst) und Dornensaft (60 % des Schadens gehen zurück). Einmal gekauft, bleibt ein Trank dauerhaft und wird wie der Heiltrank nicht verbraucht, sondern lädt sich wieder auf. Bis zu **3 Tränke** stecken gleichzeitig im Trankgürtel: Slot 7 und Slot 8 (Rechtsklick trinkt) und die Nebenhand (Taste F trinkt). Welche drei es sind, wählt man beim Händler durch Anklicken oder mit Schleichen + Rechtsklick auf Slot 7/8. Nach jedem Trank sind die anderen 3 s gesperrt, der Heiltrank bleibt davon unberührt. Alles in `shops.yml` einstellbar. |
 | **Missionen** | 15 Missionen, am Kartentisch von leicht nach schwer sortiert. Neu in 1.6.0 sind drei Einstiegsmissionen, die leichter sind als alle bisherigen: *Verlassener Hof* (Stärke 1, Zombies und ein Anführer-Zombie), *Pilzgrotte* (Stärke 2, Spinnen und Schleime, kein Boss) und *Räuberlager* (Stärke 2, Plünderer mit einem Räuberhauptmann). Je drei kurze Wellen, wenige Spezialgegner. Neu in 1.5.0: Glutschlund, Sturmspitze, Gezeitentempel, Sonnengrab, Kristallkluft, Nebelhafen. Wellen mit Monstern, meist eine Bosswelle, 3 gemeinsame Leben für die Gruppe (statt zu sterben, wird man zurückgesetzt). Drei Schwierigkeitsgrade, Belohnung in Kristallen, Erfahrung und Items. Spieler im Umkreis von 10 Blöcken bekommen eine Einladung im Chat (Annehmen/Ablehnen, 20 Sekunden) und werden nicht mehr automatisch mitgezogen. |
 | **Missions-Strukturen** | Neu in 1.4.0: Jede Mission hat eine eigene Struktur aus normalen Blöcken. Sie entsteht beim **ersten Start** der Mission in der Dungeon-Welt (rund 200 Blöcke vom Lager entfernt, möglichst trockenes und flaches Gelände) und wird danach immer wiederverwendet. Der Startpunkt liegt in der Struktur, die Gegner erscheinen an festen Punkten darin. *Stollenhalle* (Verfallene Mine: Abbauhalle mit Stützbalken, Erzadern, Gleis, Geröll und Förderkorb), *Pfahlwacht* (Sumpfwacht: Moorlager hinter einer Mangroven-Palisade mit Tümpeln, Wachturm auf Stelzen und Bohlensteg), *Eishof* (Frostzitadelle: Burghof aus Packeis mit Ecktürmen, Zinnen, gefrorenem Brunnen und Torhaus), *Netzhain* (Nebelforst: Lichtung zwischen Riesenbäumen mit Netzdach, Steinkreis, Eikokons und Jägerunterstand), *Gruftsaal* (Vergessene Gruft: Gewölbe mit Pfeilern, Grabnischen, Sarkophagen, Altar und vergitterter Treppe), *Zahnwerkhalle* (Uhrwerkhallen: Kupferhalle mit Zifferblatt im Boden, Zahnrädern an den Wänden, Rohren und Wartungsbühne). Neu in 1.5.0: *Aschekessel* (Glutschlund: Vulkankessel mit Lavagraben, Brücken und Essen), *Windkanzel* (Sturmspitze: Bergkanzel mit Säulenring, Wimpeln und Glockenwarte), *Flutsaal* (Gezeitentempel: Prismarinsaal mit Wasserbecken und Gezeitenaltar), *Sonnenhof* (Sonnengrab: Grabhof mit Sonnenscheibe, Obelisken und Grabkammer), *Splitterkrater* (Kristallkluft: aufgebrochener Geode mit Kristalltürmen), *Wrackhafen* (Nebelhafen: Holzsteg mit gestrandetem Geisterschiff). Neu in 1.6.0: *Gehöft* (Verlassener Hof: umzäunter Bauernhof mit Scheune, Feldern, Brunnen und Vogelscheuche), *Pilzhöhle* (Pilzgrotte: Höhle mit Riesenpilzen, Tropfsteinen und Sporentümpel), *Zeltlager* (Räuberlager: Palisade mit Stoffzelten, Lagerfeuer, Zielscheiben und Wachturm). Seit 1.6.0 ist jede Struktur um neue Bereiche rund um den bisherigen Kern erweitert (rund 55 statt 35 Blöcke Kantenlänge), siehe Änderungen. Eine unsichtbare Barriere (Wand am Rand, Decke darüber) hält alle im Missionsgebiet; abschaltbar mit `structures.barrier: false`. Eigene Missionen bekommen einen schlichten *Steinring*. Unsichtbare Lichtblöcke verhindern, dass darin von selbst Monster entstehen. Einstellungen in `config.yml → structures`, Bauplan pro Mission mit `structure:` in `missions.yml` (`none` = alter Startpunkt). |
+| **Besonderheiten der Missionen** | Jede der 15 Missionen hat eine eigene Funktion, die den Kampf verändert: die große Uhr in den Uhrwerkhallen, Flut und Ebbe im Gezeitentempel, Sturmböen auf der Sturmspitze und mehr. Siehe *Besonderheiten der Missionen*. |
 | **PvP-Arena** | Duelle eins gegen eins, erreichbar über den Kartentisch (Schwert-Symbol) oder `/dc arena`: Gegner suchen oder einen Mitspieler direkt herausfordern. Gekämpft wird mit der eigenen Ausrüstung, beide starten mit vollem Leben und ohne Abklingzeiten. **Wer verliert, verliert nichts**, auch keine Score-Punkte. Der Sieger bekommt Punkte, Kristalle, Erfahrung und mit etwas Glück ein Item, gewichtet nach dem Score-Unterschied (siehe *PvP-Arena*). Mit Rangliste. Ohne Mitspieler geht es gegen einen NPC in Spielerform, dessen Können und Ausrüstung du im Menü einstellst. |
 | **Quests** | Jeden Tag 3 und jede Woche 2 zufällige Aufgaben, dazu 15 einmalige Abenteuer (eine Quest pro Mission) und 15 Meilensteine. Belohnung: Kristalle, Erfahrung, Verzauberungspunkte und Items. Siehe *Quests*. |
 | **Bosse & Spezialgegner** | 10 eigene Bosse mit mehreren Phasen und 22 Elite-Gegner, gebaut aus Block-Displays (keine eigenen Texturen nötig). Gefährliche Angriffe werden vorher am Boden angezeigt. Details siehe unten. |
@@ -33,7 +34,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 
 ## Installation
 
-1. `DungeonCrawler-1.11.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.12.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -99,6 +100,32 @@ Spieler öffnen die Missionen am Kartentisch oder mit `/dc missionen`.
 | `/dc kristalle-geben <spieler> <menge>` · `/dc item <spieler> <id> [stärke]` · `/dc punkte <spieler> <n>` | Zum Testen |
 
 Berechtigungen: `dungeoncrawler.play` (Standard: alle), `dungeoncrawler.admin` (Standard: OP).
+
+## Besonderheiten der Missionen
+
+Name und Kurzhinweis stehen am Kartentisch, die Erklärung kommt beim Start der Mission. Eine zweite Leiste oben zeigt den Stand.
+
+| Mission | Besonderheit | Wirkung |
+|---|---|---|
+| Verlassener Hof | **Erntegaben** | Goldene Garben heilen die Gruppe und stärken, wer sie einsammelt. Erwischt sie ein Gegner, wird er stärker. |
+| Pilzgrotte | **Sprungpilze** | Rote Pilze schleudern dich hoch, die Landung trifft alle Gegner ringsum. Überreife Pilze platzen. |
+| Räuberlager | **Signalfeuer** | Daneben stehen löscht das Feuer, sonst kommt Verstärkung (ohne Beute). |
+| Verfallene Mine | **Einsturzgefahr** | Brocken stürzen auf markierte Kreise und treffen auch Gegner, die du hineinlockst. |
+| Nebelforst | **Klebriger Nebel** | Wer im Nebel stehen bleibt, klebt fest. Laternenlicht schützt, Gegner darin sind verwundbarer. |
+| Sumpfwacht | **Wachfeuer** | Hell heilt und stärkt es euch, erloschen macht es die Gegner schneller und stärker. |
+| Vergessene Gruft | **Ruhelose Seelen** | Acht eingesammelte Seelen lösen einen Seelensturm aus. Liegengebliebene stehen als Skelett wieder auf. |
+| Glutschlund | **Schmiedehitze** | Ab 60 % Hitze 30 % mehr Schaden und brennende Gegner, bei 100 % verbrennst du. Blaue Becken kühlen. |
+| Frostzitadelle | **Schneesturm** | Nur an Feuerschalen bist du sicher, und jede brennt nur kurz. |
+| Sturmspitze | **Sturmböen** | Der Wind schiebt alle weg, danach schlagen Blitze ein. Hinter Säulen ist Windschatten. |
+| Uhrwerkhallen | **Die große Uhr** | Ein Zeiger fegt über das Zifferblatt. Wer die goldene Stunde vor dem Gong berührt, hält für die Gegner die Zeit an. Sonst läuft sie für sie schneller. |
+| Gezeitentempel | **Gezeiten** | Der Saal läuft regelmäßig mit Wasser voll. Darin sind Gegner gefährlicher, eine Perle macht dich schnell und stark. Bei Ebbe sind die Gegner kurz geschwächt. |
+| Sonnengrab | **Mittagsglut** | Zur Mittagszeit verbrennt die Sonne alles unter freiem Himmel, auch Gegner. |
+| Kristallkluft | **Kristalllied** | Vier Kristalle singen eine Tonfolge. Richtig nachgelaufen trifft ein Klangstoß alle Gegner, ein falscher Ton lässt Splitter regnen. |
+| Nebelhafen | **Geisterschiff** | Kanonenkugeln fegen durch markierte Bahnen und treffen auch Gegner. |
+
+- In Bosswellen kommen die Ereignisse etwas seltener. Bosse verlieren dadurch nur ein Fünftel des Lebensanteils.
+- `config.yml → mechanics` schaltet alles ab oder ändert Schaden (`damage-multiplier`) und Abstände (`interval-multiplier`).
+- `mechanic:` in `missions.yml` gibt einer Mission eine andere Besonderheit oder mit `none` keine. Das geht auch bei eigenen Missionen.
 
 ## PvP-Arena
 
@@ -199,12 +226,12 @@ Ausprobieren ohne Mission: `/dc gegner spawnen kryos`, wegräumen mit `/dc gegne
 
 | Datei | Inhalt |
 |---|---|
-| `config.yml` | Welten, Pack-Server, Lebenspunkte (Standard 100), Schaden, Drops, Stufen, Schwierigkeitsgrade, PvP-Arena (`arena`), Bedrock-Spieler (`bedrock`) |
+| `config.yml` | Welten, Pack-Server, Lebenspunkte (Standard 100), Schaden, Drops, Stufen, Schwierigkeitsgrade, Besonderheiten der Missionen (`mechanics`), PvP-Arena (`arena`), Bedrock-Spieler (`bedrock`) |
 | `items.yml` | Waffen, Rüstungen, Artefakte (Werte, Seltenheit) und Startausrüstung |
 | `artifacts.yml` | Abklingzeit und Werte jedes Artefakts |
 | `shops.yml` | Händler (Name, Beruf, Sortiment, Preise), Tränke des Trank-Händlers und Einstellungen des Geschenkladens (`gift-settings`) |
 | `loot.yml` | Waffen-Drops: Drop-Tabellen pro Gegner und Gegnerklasse (normal, Spezialgegner, Boss) |
-| `missions.yml` | Missionen, Wellen, Bosse, Belohnungen. Bestehende Dateien werden beim Update einmalig auf die neuen Bosse umgestellt (`format: 2`), eigene Missionen bleiben unverändert. |
+| `missions.yml` | Missionen, Wellen, Bosse, Belohnungen, Besonderheit (`mechanic`). Bestehende Dateien werden beim Update einmalig auf die neuen Bosse umgestellt (`format: 2`), eigene Missionen bleiben unverändert. |
 | `quests.yml` | Quests: Ziele, Mengen, Belohnungen, Anzahl pro Tag und Woche, Uhrzeit des Wechsels |
 | `mobs.yml` | Werte der Bosse und Spezialgegner |
 
@@ -265,10 +292,12 @@ mvn package
 - **1.9.0:** auf Paper 26.3 (Build 273) mit drei simulierten Java-Spielern geprüft: Menü, Herausforderung, Gegnersuche, Bau der Arena, Schwert, Pfeil und alle Artefakte im Duell, Sieg, Gewichtung, Aufgeben, Logout, Weltwechsel, Zeitablauf, Unentschieden, Sperre neben Missionen und das Ergänzen einer `config.yml` von 1.8.0. **Nicht** geprüft sind Bedrock-Spieler im Duell und die Balance zwischen echten Spielern.
 - **1.10.0:** auf Paper 26.3 (Build 273) mit simulierten Java-Spielern geprüft: Einstellungsmenü, NPC-Kämpfe in allen fünf Stufen, jedes Artefakt und jeder Trank durch den NPC, Wege um die Deckung, Sieg, Niederlage, Aufgeben, Logout, Warteschlange und das Ergänzen einer `config.yml` von 1.9.0. Die Duelle zwischen Spielern wurden vollständig erneut geprüft. **Nicht** geprüft sind das Aussehen der NPCs in einem echten Client und Kämpfe gegen NPCs auf Bedrock.
 - **1.11.0:** auf Paper 26.3 (Build 273) mit zwei simulierten Java-Spielern geprüft: Quest-Menüs, Questgeberin, Zählen von Nahkampf, Bogen und Artefakten, eine ganze Mission zu zweit, Arena-Sieg gegen einen NPC, Kristalle, Abholen (auch mit vollem Lager), Tageswechsel, Neuverbinden, Reload und das Ergänzen einer `shops.yml` von 1.10.0. **Nicht** geprüft sind Bedrock-Spieler, das Aussehen in einem echten Client und die Höhe der Belohnungen im laufenden Spiel.
+- **1.12.0:** auf Paper 26.3 (Build 273) mit simulierten Java-Spielern geprüft: alle 15 Missionen mit ihrer Besonderheit vom Start bis zum Sieg, Aufräumen nach jeder Welle, Flut und Trockenlegen (auch nach einer Niederlage und nach einem Absturz), zwei Spieler mit Verlassen, Abschalten und das Ergänzen einer `config.yml` von 1.8.0 und 1.10.0. **Nicht** geprüft sind Bedrock-Spieler, das Aussehen in einem echten Client und die Balance.
 - **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.
 
 ## Änderungen
 
+- **1.12.0:** Jede Mission hat eine eigene Besonderheit, die den Kampf verändert (siehe *Besonderheiten der Missionen*). Neu sind der Abschnitt `mechanics` in `config.yml` (wird in vorhandenen Dateien automatisch ergänzt) und die Angabe `mechanic` in `missions.yml`. Behoben: Der Prismenangriff der *Splitterkönigin* und die herabfallenden Splitter beim Tod des *Sonnenwächters* brachen mit einem Fehler ab und machten keinen Schaden.
 - **1.11.0:** Quests mit Belohnungen: täglich, wöchentlich, Abenteuer für jede Mission und Meilensteine. Neu sind `/dc quests`, die Händlerin *Botin Runa* (`/dc shop setzen questgeberin`, wird in vorhandener `shops.yml` ergänzt) und die Datei `quests.yml`.
 - **1.10.0:** NPC-Gegner in Spielerform für die PvP-Arena. Können und Ausrüstung samt Artefakten, Tränken, Stärke und Verzauberungen stellst du in einem Menü ein. Der NPC setzt alles selbst ein. Neu sind `/dc arena npc` und der Block `npc` unter `arena` in `config.yml` (wird in vorhandenen Dateien automatisch ergänzt).
 - **1.9.0:** PvP-Arena mit Score-System, erreichbar über den Kartentisch oder `/dc arena`: Duelle eins gegen eins mit Gegnersuche, Herausforderungen und Rangliste. Siege gegen Spieler mit höherem Score bringen mehr Punkte und eine bessere Belohnung, Verlierer verlieren nichts. Neu sind die Arena *Klingenrund* und der Abschnitt `arena` in `config.yml` (wird in vorhandenen Dateien automatisch ergänzt). Außerhalb der Duelle bleibt PvP im Dungeon aus.

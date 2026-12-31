@@ -20,6 +20,11 @@
 #  Baupläne: gehoeft, pilzhoehle, zeltlager, stollenhalle, pfahlwacht, eishof, netzhain, gruftsaal,
 #  zahnwerkhalle, aschekessel, windkanzel, flutsaal, sonnenhof, splitterkrater, wrackhafen, steinring
 #  structure: none = keine Struktur, dann gilt start/spawns von oben.
+#
+#  mechanic: Besonderheit der Mission. Ohne Angabe hat jede Standard-Mission ihre eigene, eigene Missionen keine.
+#  Besonderheiten: erntegaben, sprungpilze, signalfeuer, einsturz, klebenebel, wachfeuer, ruhelose-seelen,
+#  schmiedehitze, schneesturm, sturmboeen, grosse-uhr, flut, mittagsglut, kristalllied, breitseite
+#  mechanic: none = keine Besonderheit
 # ============================================================
 format: 2
 missions:

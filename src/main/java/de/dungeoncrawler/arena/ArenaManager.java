@@ -74,7 +74,7 @@ public final class ArenaManager implements Listener {
     private final ArenaScores scores;
     /** Die Arena wird wie eine Missions-Struktur errichtet und gespeichert. */
     private final MissionDef site = new MissionDef(ID, "PvP-Arena", Material.IRON_SWORD, List.of(), null, List.of(),
-            0, 0, 0, 0, List.of(), "");
+            0, 0, 0, 0, List.of(), "", "none");
 
     /** Spieler auf Gegnersuche, am längsten Wartende zuerst. */
     private final List<UUID> queue = new ArrayList<>();

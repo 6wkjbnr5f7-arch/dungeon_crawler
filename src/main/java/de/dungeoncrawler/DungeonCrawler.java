@@ -69,6 +69,7 @@ public final class DungeonCrawler extends JavaPlugin {
         totem = new de.dungeoncrawler.ability.Totem(this);
         quests = new de.dungeoncrawler.quest.QuestManager(this);
         migrateConfig();
+        migrateMechanics();
         migrateMissions();
         migrateMobs();
         migrateShops();
@@ -95,6 +96,7 @@ public final class DungeonCrawler extends JavaPlugin {
         pm.registerEvents(shops, this);
         pm.registerEvents(totem, this); // vor den Missionen: das Totem rettet, bevor ein Leben verloren geht
         pm.registerEvents(missions, this);
+        pm.registerEvents(missions.mechanics(), this);
         pm.registerEvents(arena, this);
         pm.registerEvents(mobs, this);
         pm.registerEvents(healthBars, this);
@@ -110,6 +112,7 @@ public final class DungeonCrawler extends JavaPlugin {
         new HudTask(this).runTaskTimer(this, 20L, 2L);
         getServer().getScheduler().runTaskTimer(this, profiles::saveDirty, 20L * 60, 20L * 60);
         getServer().getScheduler().runTaskTimer(this, missions::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, missions.mechanics()::tick, 2L, 2L);
         getServer().getScheduler().runTaskTimer(this, arena::tick, 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, quests::tick, 20L * 10, 20L * 30);
         getServer().getScheduler().runTaskTimer(this, arena::tickNpc, 1L, 1L);
@@ -435,6 +438,23 @@ public final class DungeonCrawler extends JavaPlugin {
             lines.addAll(sectionStart(lines, "healthbars:"), block);
             java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
             getLogger().info("config.yml: Einstellungen der PvP-Arena ergänzt.");
+        } catch (java.io.IOException e) {
+            getLogger().warning("config.yml konnte nicht aktualisiert werden: " + e.getMessage());
+        }
+    }
+
+    /** config.yml vor 1.12.0: Abschnitt der Missions-Besonderheiten samt Überschrift vor die PvP-Arena setzen. */
+    private void migrateMechanics() {
+        java.nio.file.Path path = getDataFolder().toPath().resolve("config.yml");
+        List<String> def = resourceLines("config.yml");
+        if (def == null) return;
+        try {
+            List<String> lines = new java.util.ArrayList<>(java.nio.file.Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8));
+            if (lines.stream().anyMatch(l -> l.startsWith("mechanics:"))) return;
+            if (!lines.contains("arena:")) lines.add(""); // Abstand zum bisherigen Dateiende
+            lines.addAll(sectionStart(lines, "arena:"), def.subList(sectionStart(def, "mechanics:"), sectionStart(def, "arena:")));
+            java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
+            getLogger().info("config.yml: Einstellungen der Missions-Besonderheiten ergänzt.");
         } catch (java.io.IOException e) {
             getLogger().warning("config.yml konnte nicht aktualisiert werden: " + e.getMessage());
         }
