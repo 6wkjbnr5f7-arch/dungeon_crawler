@@ -173,6 +173,12 @@ arena:
     free-wins: 3
     factor: 0.5
     minutes: 60
+  # Kämpfe gegen NPCs: Können und Ausrüstung wählt der Spieler im Menü, der Score ändert sich dabei nicht
+  npc:
+    enabled: true
+    # Anteil der Belohnung oben gegen einen NPC mit mittlerem Können und gleich guter Ausrüstung (0 = keine);
+    # stärkere NPCs bringen mehr, schwächere weniger
+    reward-factor: 0.5
 
 # ------------------------------------------------------------
 # Lebensleisten über Mobs und Spielern (nur in Dungeon-Welten)

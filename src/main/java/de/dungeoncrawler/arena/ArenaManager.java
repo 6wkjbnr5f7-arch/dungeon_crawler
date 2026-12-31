@@ -22,6 +22,8 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
@@ -29,6 +31,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -40,6 +43,7 @@ import org.bukkit.util.Vector;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -55,6 +59,9 @@ public final class ArenaManager implements Listener {
     private static final int CHALLENGE_SECONDS = 30;
     private static final int ENDING_SECONDS = 5;
     private static final long CALL_COOLDOWN_MS = 60_000;
+
+    /** Steht in Paaren an Stelle eines Gegners, wenn gegen einen NPC gekämpft wird. */
+    private static final UUID NPC = new UUID(0, 0);
 
     private record Pair(UUID a, UUID b) {}
 
@@ -73,6 +80,8 @@ public final class ArenaManager implements Listener {
     private final List<UUID> queue = new ArrayList<>();
     /** Feste Paare aus angenommenen Herausforderungen. */
     private final List<Pair> pairs = new ArrayList<>();
+    /** Spieler, die auf einen Kampf gegen einen NPC warten, mit dessen Einstellungen. */
+    private final LinkedHashMap<UUID, NpcSetup> npcOrders = new LinkedHashMap<>();
     /** Offene Herausforderungen: Herausgeforderter -> Herausforderer. */
     private final Map<UUID, Challenge> challenges = new HashMap<>();
     /** Wann ein Spieler zuletzt per Chat nach Gegnern gerufen hat. */
@@ -116,8 +125,8 @@ public final class ArenaManager implements Listener {
         return duel != null;
     }
 
-    /** Steckt der Spieler gerade in einem Duell (auch Countdown und Siegerehrung)? */
-    public boolean inDuel(Player p) {
+    /** Steckt der Spieler oder NPC gerade in einem Duell (auch Countdown und Siegerehrung)? */
+    public boolean inDuel(LivingEntity p) {
         return duel != null && duel.has(p.getUniqueId()) && !duel.gone.contains(p.getUniqueId());
     }
 
@@ -126,13 +135,30 @@ public final class ArenaManager implements Listener {
         return inDuel(p) && duel.state != Duel.State.FIGHTING;
     }
 
-    /** Gegner im laufenden Kampf oder null. */
-    public Player opponent(Player p) {
+    /** Gegner im laufenden Kampf (Spieler oder NPC) oder null. */
+    public LivingEntity opponent(LivingEntity p) {
         if (!inDuel(p) || duel.state != Duel.State.FIGHTING) return null;
-        return Bukkit.getPlayer(duel.other(p.getUniqueId()));
+        return fighter(duel.other(p.getUniqueId()));
     }
 
-    public boolean canHit(Player attacker, Player victim) {
+    /** Spieler oder NPC des laufenden Duells mit dieser ID, sonst null. */
+    public LivingEntity fighter(UUID id) {
+        LivingEntity body = npcBody();
+        return body != null && body.getUniqueId().equals(id) ? body : Bukkit.getPlayer(id);
+    }
+
+    /** Der NPC, zu dem diese Figur gehört, oder null. */
+    public NpcFighter npc(Entity e) {
+        LivingEntity body = npcBody();
+        return body != null && body.equals(e) ? duel.npc : null;
+    }
+
+    /** Figur des NPCs im laufenden Duell oder null. */
+    public LivingEntity npcBody() {
+        return duel == null || duel.npc == null ? null : duel.npc.body();
+    }
+
+    public boolean canHit(LivingEntity attacker, LivingEntity victim) {
         return victim.equals(opponent(attacker));
     }
 
@@ -153,6 +179,7 @@ public final class ArenaManager implements Listener {
     /** Wartet der Spieler mit festem Gegner darauf, dass die Arena frei oder fertig wird? */
     public boolean paired(Player p) {
         UUID id = p.getUniqueId();
+        if (npcOrders.containsKey(id)) return true;
         if (building != null && (building.a.equals(id) || building.b.equals(id))) return true;
         for (Pair pair : pairs) if (pair.a.equals(id) || pair.b.equals(id)) return true;
         return false;
@@ -193,11 +220,25 @@ public final class ArenaManager implements Listener {
     /** Was {@code winner} für einen Sieg gegen {@code loser} gerade bekäme. */
     public Reward reward(UUID winner, UUID loser) {
         double f = weight(scores.score(winner), scores.score(loser), cfg("score.spread", 200.0), cfg("min-factor", 0.1));
-        int over = recentWins(new Pair(winner, loser)).size() + 1 - Math.max(0, cfg("repeat.free-wins", 3));
-        if (over > 0) f *= Math.pow(Math.max(0, Math.min(1, cfg("repeat.factor", 0.5))), over);
-        return new Reward(f, Math.max(1, (int) Math.round(cfg("score.points", 20) * f)),
-                (int) Math.round(cfg("reward.crystals", 60) * f), (int) Math.round(cfg("reward.xp", 40) * f),
+        f *= repeatFactor(new Pair(winner, loser));
+        return scaled(f, Math.max(1, (int) Math.round(cfg("score.points", 20) * f)));
+    }
+
+    private Reward scaled(double f, int points) {
+        return new Reward(f, points, (int) Math.round(cfg("reward.crystals", 60) * f), (int) Math.round(cfg("reward.xp", 40) * f),
                 Math.min(1, cfg("reward.item-chance", 0.2) * f));
+    }
+
+    /** Was {@code p} für einen Sieg gegen diesen NPC bekäme: keine Punkte, der Rest nach Können und Ausrüstung des NPCs. */
+    public Reward npcReward(Player p, NpcSetup setup) {
+        double f = Math.max(0, cfg("npc.reward-factor", 0.5)) * setup.challenge(plugin, plugin.dungeon().profile(p));
+        return scaled(f * repeatFactor(new Pair(p.getUniqueId(), NPC)), 0);
+    }
+
+    /** Weniger Belohnung für wiederholte Siege gegen denselben Gegner. */
+    private double repeatFactor(Pair pair) {
+        int over = recentWins(pair).size() + 1 - Math.max(0, cfg("repeat.free-wins", 3));
+        return over <= 0 ? 1 : Math.pow(Math.max(0, Math.min(1, cfg("repeat.factor", 0.5))), over);
     }
 
     private List<Long> recentWins(Pair pair) {
@@ -251,7 +292,29 @@ public final class ArenaManager implements Listener {
 
     public void cancelSearch(Player p) {
         if (queue.remove(p.getUniqueId())) Text.send(p, "Gegnersuche beendet.");
+        else if (npcOrders.remove(p.getUniqueId()) != null) Text.send(p, "Kampf gegen den NPC abgesagt.");
         else Text.send(p, "<gray>Du suchst gerade keinen Gegner.");
+    }
+
+    // ------------------------------------------------------------ NPC-Gegner
+
+    public boolean npcsEnabled() {
+        return enabled() && plugin.getConfig().getBoolean("arena.npc.enabled", true);
+    }
+
+    /** Kampf gegen einen NPC mit diesen Einstellungen, sobald die Arena frei ist. */
+    public void fightNpc(Player p, NpcSetup setup) {
+        if (!npcsEnabled()) {
+            Text.send(p, "<red>NPC-Gegner sind auf diesem Server abgeschaltet.");
+            return;
+        }
+        if (!ready(p)) return;
+        queue.remove(p.getUniqueId());
+        npcOrders.put(p.getUniqueId(), setup);
+        if (duel == null && building == null) next();
+        if (npcOrders.containsKey(p.getUniqueId())) {
+            Text.send(p, "Die Arena ist gerade belegt, du kommst danach dran. <gray>Abbrechen: /dc arena abbrechen");
+        }
     }
 
     // ------------------------------------------------------------ Herausforderungen
@@ -367,6 +430,10 @@ public final class ArenaManager implements Listener {
                 }
             }
             case FIGHTING -> {
+                if (d.npc != null && !d.npc.body().isValid()) { // von außen entfernt, z. B. durch einen Befehl
+                    finish(d, null, "<gray>Der NPC ist verschwunden");
+                    return;
+                }
                 for (Player p : players(d)) {
                     if (inside(p.getLocation())) continue;
                     leaveDuel(p, "<gold>" + p.getName() + "</gold> hat die Arena verlassen.");
@@ -388,7 +455,7 @@ public final class ArenaManager implements Listener {
             Pair pair = pairs.removeFirst();
             Player a = Bukkit.getPlayer(pair.a), b = Bukkit.getPlayer(pair.b);
             if (a != null && b != null && blocker(a) == null && blocker(b) == null) {
-                prepare(a, b);
+                prepare(a, b, null);
                 return;
             }
             for (Player p : new Player[]{a, b}) {
@@ -401,7 +468,10 @@ public final class ArenaManager implements Listener {
             if (p != null) Text.send(p, "<gray>Deine Gegnersuche wurde beendet.");
             return true;
         });
-        if (queue.size() < 2) return;
+        if (queue.size() < 2) {
+            nextNpc();
+            return;
+        }
         // Wer am längsten wartet, bekommt den Gegner mit dem ähnlichsten Score
         UUID first = queue.getFirst(), best = null;
         for (UUID id : queue) {
@@ -410,28 +480,46 @@ public final class ArenaManager implements Listener {
         }
         queue.remove(first);
         queue.remove(best);
-        prepare(Bukkit.getPlayer(first), Bukkit.getPlayer(best));
+        prepare(Bukkit.getPlayer(first), Bukkit.getPlayer(best), null);
+    }
+
+    /** Nächsten wartenden Kampf gegen einen NPC starten. */
+    private void nextNpc() {
+        while (!npcOrders.isEmpty()) {
+            var order = npcOrders.pollFirstEntry();
+            Player p = Bukkit.getPlayer(order.getKey());
+            if (p != null && blocker(p) == null) {
+                prepare(p, null, order.getValue());
+                return;
+            }
+            if (p != null) Text.send(p, "<gray>Der Kampf gegen den NPC fällt aus, weil du nicht bereit bist.");
+        }
     }
 
     private int distance(UUID a, UUID b) {
         return Math.abs(scores.score(a) - scores.score(b));
     }
 
-    /** Sorgt dafür, dass die Arena steht (beim ersten Duell wird sie errichtet), und startet dann das Duell. */
-    private void prepare(Player a, Player b) {
-        Pair pair = new Pair(a.getUniqueId(), b.getUniqueId());
+    /**
+     * Sorgt dafür, dass die Arena steht (beim ersten Duell wird sie errichtet), und startet dann das Duell.
+     *
+     * @param b   zweiter Spieler oder null, wenn gegen einen NPC gekämpft wird
+     * @param npc Einstellungen des NPCs, sonst null
+     */
+    private void prepare(Player a, Player b, NpcSetup npc) {
+        Pair pair = new Pair(a.getUniqueId(), b == null ? NPC : b.getUniqueId());
         building = pair;
         StructureManager structures = plugin.structures();
         if (structures.placed(ID) == null) {
-            for (Player p : List.of(a, b)) {
+            for (Player p : b == null ? List.of(a) : List.of(a, b)) {
                 Text.send(p, "<gold>Das erste Duell!</gold> <gray>Die Arena wird errichtet, einen Moment ...");
             }
         }
         structures.ensure(site, () -> {
             building = null;
             Player pa = Bukkit.getPlayer(pair.a), pb = Bukkit.getPlayer(pair.b);
-            if (pa != null && pb != null && blocker(pa) == null && blocker(pb) == null) {
-                begin(pa, pb);
+            if (pa != null && blocker(pa) == null && (npc != null || pb != null && blocker(pb) == null)) {
+                begin(pa, pb, npc);
                 return;
             }
             for (Player p : new Player[]{pa, pb}) {
@@ -446,31 +534,66 @@ public final class ArenaManager implements Listener {
         });
     }
 
-    private void begin(Player a, Player b) {
+    private void begin(Player a, Player b, NpcSetup setup) {
         StructureManager.Placed arena = plugin.structures().placed(ID);
         if (arena == null || arena.spawns().isEmpty()) return;
+        int countdown = Math.max(1, cfg("countdown-seconds", 5)) + 1;
+        if (setup != null) {
+            beginNpc(a, setup, arena, countdown);
+            return;
+        }
         queue.remove(a.getUniqueId());
         queue.remove(b.getUniqueId());
-        duel = new Duel(a.getUniqueId(), a.getLocation(), b.getUniqueId(), b.getLocation(), Math.max(1, cfg("countdown-seconds", 5)) + 1);
+        duel = new Duel(a.getUniqueId(), a.getLocation(), b.getUniqueId(), b.getLocation(), countdown);
         World w = arena.start().getWorld();
         if (Boolean.FALSE.equals(w.getGameRuleValue(GameRules.PVP))) {
             w.setGameRule(GameRules.PVP, true);
             pvpOpened = w;
         }
         for (Player p : List.of(a, b)) {
-            p.closeInventory();
-            p.leaveVehicle();
-            p.teleport(p.equals(a) ? arena.start() : arena.spawns().getFirst());
-            restore(p);
-            p.showBossBar(duel.bar);
+            enter(p, p.equals(a) ? arena.start() : arena.spawns().getFirst());
             Player other = p.equals(a) ? b : a;
             Reward r = reward(p.getUniqueId(), other.getUniqueId());
             Text.send(p, "Duell gegen <gold>" + other.getName() + "</gold> <gray>(Score " + scores.score(other.getUniqueId())
                     + ", deiner " + scores.score(p.getUniqueId()) + ")</gray>. Sieg: <yellow>+" + r.points() + " Punkte</yellow>, <#7ff0dc>"
                     + r.crystals() + " Kristalle</#7ff0dc>, " + r.xp() + " EP.");
-            p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.6f, 1f);
         }
         updateBar(duel);
+    }
+
+    private void beginNpc(Player p, NpcSetup setup, StructureManager.Placed arena, int countdown) {
+        queue.remove(p.getUniqueId());
+        Location spot = arena.spawns().getFirst(), origin = arena.origin();
+        Location back = p.getLocation();
+        p.closeInventory();
+        p.leaveVehicle();
+        p.teleport(arena.start()); // zuerst, damit die Arena geladen ist
+        ArenaGrid grid = new ArenaGrid(spot.getWorld(), origin.getBlockX(), spot.getBlockY(), origin.getBlockZ(),
+                plugin.structures().design(site).half());
+        NpcFighter npc = new NpcFighter(plugin, spot, p, setup, grid);
+        duel = new Duel(p.getUniqueId(), back, npc.body().getUniqueId(), spot, countdown);
+        duel.npc = npc;
+        duel.npcReward = npcReward(p, setup);
+        npc.prepare();
+        enter(p, arena.start());
+        Text.send(p, "Kampf gegen <gold>" + npc.name() + "</gold> <gray>(NPC, " + setup.skill.label + ")</gray>. Sieg: <#7ff0dc>"
+                + duel.npcReward.crystals() + " Kristalle</#7ff0dc>, " + duel.npcReward.xp() + " EP. <gray>Dein Score bleibt gleich.");
+        updateBar(duel);
+    }
+
+    /** Stellt einen Spieler mit vollem Leben an seinen Startplatz. */
+    private void enter(Player p, Location at) {
+        p.closeInventory();
+        p.leaveVehicle();
+        p.teleport(at);
+        restore(p);
+        p.showBossBar(duel.bar);
+        p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.6f, 1f);
+    }
+
+    /** Jeden Tick: der NPC handelt nur, solange gekämpft wird. */
+    public void tickNpc() {
+        if (duel != null && duel.npc != null && duel.state == Duel.State.FIGHTING) duel.npc.tick();
     }
 
     private void fight(Duel d) {
@@ -491,6 +614,7 @@ public final class ArenaManager implements Listener {
     }
 
     private String label(UUID id) {
+        if (duel != null && duel.npc != null && duel.b.equals(id)) return duel.npc.name() + " <gray>(NPC)</gray>";
         Player p = Bukkit.getPlayer(id);
         return (p == null ? "?" : p.getName()) + " <gray>(" + scores.score(id) + ")</gray>";
     }
@@ -533,7 +657,7 @@ public final class ArenaManager implements Listener {
     // ------------------------------------------------------------ Ende
 
     private void timeUp(Duel d) {
-        Player a = Bukkit.getPlayer(d.a), b = Bukkit.getPlayer(d.b);
+        LivingEntity a = fighter(d.a), b = fighter(d.b);
         double ha = a.getHealth() / plugin.dungeon().maxHealthOf(a), hb = b.getHealth() / plugin.dungeon().maxHealthOf(b);
         if (Math.abs(ha - hb) < 0.01) {
             finish(d, null, "<gray>Zeit abgelaufen, beide gleichauf");
@@ -543,12 +667,13 @@ public final class ArenaManager implements Listener {
     }
 
     /** Beendet den Kampf. {@code winner} null = unentschieden, dann ändert sich für niemanden etwas. */
-    private void finish(Duel d, Player winner, String how) {
+    private void finish(Duel d, LivingEntity winner, String how) {
         if (d.state == Duel.State.ENDING) return;
         d.state = Duel.State.ENDING;
         d.timer = ENDING_SECONDS;
         d.bar.color(BossBar.Color.YELLOW);
         for (Player p : players(d)) calm(p);
+        if (d.npc != null) d.npc.stop(winner != null && winner != d.npc.body());
         if (winner == null) {
             for (Player p : players(d)) Titles.show(p, "<yellow>Unentschieden", how, 200, 3000, 500);
             d.bar.name(Text.mm("<yellow>Unentschieden"));
@@ -556,24 +681,26 @@ public final class ArenaManager implements Listener {
         }
         UUID loserId = d.other(winner.getUniqueId());
         Player loser = Bukkit.getPlayer(loserId);
-        String loserName = loser == null ? "?" : loser.getName();
-        d.bar.name(Text.mm("<gold>" + winner.getName() + " gewinnt!"));
-        payOut(winner, loserId, loserName, how);
+        boolean npcLost = d.npc != null && winner instanceof Player;
+        String loserName = npcLost ? d.npc.name() : loser == null ? "?" : loser.getName();
+        String winnerName = winner instanceof Player ? winner.getName() : d.npc.name();
+        d.bar.name(Text.mm("<gold>" + winnerName + " gewinnt!"));
+        if (winner instanceof Player p) payOut(p, npcLost ? NPC : loserId, loserName, npcLost ? d.npcReward : reward(p.getUniqueId(), loserId), how);
         if (loser != null && !d.gone.contains(loserId)) {
             Titles.show(loser, "<red>Besiegt", "<gray>Du verlierst nichts", 200, 3000, 500);
-            Text.send(loser, "<gold>" + winner.getName() + "</gold> hat das Duell gewonnen. <gray>Du verlierst nichts, dein Score bleibt bei "
+            Text.send(loser, "<gold>" + winnerName + "</gold> hat das Duell gewonnen. <gray>Du verlierst nichts, dein Score bleibt bei "
                     + scores.score(loserId) + ".");
             loser.playSound(loser.getLocation(), Sound.ENTITY_WITHER_DEATH, 0.3f, 1.4f);
         }
     }
 
-    private void payOut(Player winner, UUID loserId, String loserName, String how) {
+    private void payOut(Player winner, UUID loserId, String loserName, Reward r, String how) {
         UUID id = winner.getUniqueId();
-        Reward r = reward(id, loserId);
+        boolean npc = NPC.equals(loserId);
         Pair pair = new Pair(id, loserId);
         boolean repeated = recentWins(pair).size() >= Math.max(0, cfg("repeat.free-wins", 3));
         recentWins.computeIfAbsent(pair, k -> new ArrayList<>()).add(System.currentTimeMillis());
-        scores.record(id, winner.getName(), r.points(), loserId, loserName);
+        if (!npc) scores.record(id, winner.getName(), r.points(), loserId, loserName);
         plugin.dungeon().addCrystals(winner, r.crystals());
         plugin.dungeon().addXp(winner, r.xp());
 
@@ -591,11 +718,11 @@ public final class ArenaManager implements Listener {
             }
         }
         Titles.show(winner, "<gold>Sieg!", how, 200, 3000, 500);
-        Text.send(winner, "<gold>Sieg gegen " + loserName + "!</gold> <yellow>+" + r.points() + " Punkte</yellow> <gray>(Score "
-                + scores.score(id) + ", Platz " + scores.rank(id) + ")</gray>, <#7ff0dc>" + r.crystals() + " Kristalle</#7ff0dc>, "
+        Text.send(winner, "<gold>Sieg gegen " + loserName + "!</gold> " + (npc ? "" : "<yellow>+" + r.points() + " Punkte</yellow> <gray>(Score "
+                + scores.score(id) + ", Platz " + scores.rank(id) + ")</gray>, ") + "<#7ff0dc>" + r.crystals() + " Kristalle</#7ff0dc>, "
                 + r.xp() + " EP" + item);
         if (repeated) {
-            Text.send(winner, "<dark_gray>Weniger Belohnung, weil du " + loserName + " in der letzten Zeit schon mehrmals besiegt hast.");
+            Text.send(winner, "<dark_gray>Weniger Belohnung, weil du " + (npc ? "NPCs" : loserName) + " in der letzten Zeit schon mehrmals besiegt hast.");
         }
         winner.playSound(winner.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
         winner.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, winner.getLocation().add(0, 1, 0), 60, 0.6, 1, 0.6, 0.3);
@@ -604,6 +731,7 @@ public final class ArenaManager implements Listener {
     /** Räumt auf und bringt beide dorthin zurück, wo sie vor dem Duell waren. */
     private void end(Duel d) {
         List<Player> present = players(d);
+        if (d.npc != null) d.npc.remove();
         duel = null;
         if (pvpOpened != null) {
             pvpOpened.setGameRule(GameRules.PVP, false);
@@ -629,8 +757,7 @@ public final class ArenaManager implements Listener {
             for (Player o : players(d)) Text.send(o, "<gray>Das Duell ist abgebrochen.");
             end(d);
         } else if (d.state == Duel.State.FIGHTING) {
-            Player winner = Bukkit.getPlayer(d.other(p.getUniqueId()));
-            finish(d, winner, "<gray>" + p.getName() + " hat aufgegeben");
+            finish(d, fighter(d.other(p.getUniqueId())), "<gray>" + p.getName() + " hat aufgegeben");
         }
         if (duel != null && players(d).isEmpty()) end(d);
     }
@@ -648,6 +775,7 @@ public final class ArenaManager implements Listener {
     public void onLeave(Player p) {
         UUID id = p.getUniqueId();
         queue.remove(id);
+        npcOrders.remove(id);
         challenges.remove(id);
         lastCall.remove(id);
         if (inDuel(p)) leaveDuel(p, "<gold>" + p.getName() + "</gold> hat die Arena verlassen.");
@@ -672,6 +800,10 @@ public final class ArenaManager implements Listener {
     /** Vor dem Startsignal und nach dem Kampf keinen Schaden; PvP außerhalb der Duelle bleibt aus, auch wenn die Welt es kurz erlaubt. */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent e) {
+        if (npc(e.getEntity()) != null && duel.state != Duel.State.FIGHTING) {
+            e.setCancelled(true);
+            return;
+        }
         if (!(e.getEntity() instanceof Player p)) return;
         if (locked(p)) {
             e.setCancelled(true);
@@ -686,12 +818,20 @@ public final class ArenaManager implements Listener {
     /** Tödlicher Treffer: niemand stirbt, das Duell ist entschieden. */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onLethal(EntityDamageEvent e) {
-        if (!(e.getEntity() instanceof Player p) || !inDuel(p) || e.getFinalDamage() < p.getHealth()) return;
+        if (!(e.getEntity() instanceof LivingEntity p) || !inDuel(p) || e.getFinalDamage() < p.getHealth()) return;
         e.setCancelled(true);
         if (duel.state != Duel.State.FIGHTING) return; // schon durch einen Zusatztreffer im selben Schlag entschieden
         p.setHealth(1);
-        HudTask.showZero(p, (ENDING_SECONDS + 1) * 1000L);
-        finish(duel, Bukkit.getPlayer(duel.other(p.getUniqueId())), "<gray>" + p.getName() + " ist besiegt");
+        if (p instanceof Player pl) HudTask.showZero(pl, (ENDING_SECONDS + 1) * 1000L);
+        finish(duel, fighter(duel.other(p.getUniqueId())), "<gray>" + (p instanceof Player ? p.getName() : duel.npc.name()) + " ist besiegt");
+    }
+
+    /** NPC an der Schadensberechnung vorbei getötet (z. B. /kill): ohne Wertung. */
+    @EventHandler
+    public void onNpcDeath(EntityDeathEvent e) {
+        if (npc(e.getEntity()) == null) return;
+        e.getDrops().clear();
+        finish(duel, null, "<gray>Der NPC ist verschwunden");
     }
 
     /** Tod an der Schadensberechnung vorbei (z. B. durch ein anderes Plugin): zählt als Niederlage. */

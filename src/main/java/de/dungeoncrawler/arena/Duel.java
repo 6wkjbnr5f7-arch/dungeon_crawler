@@ -19,6 +19,11 @@ final class Duel {
     /** Spieler, die das Duell vorzeitig verlassen haben: sie werden am Ende nicht mehr angefasst. */
     final Set<UUID> gone = new HashSet<>();
 
+    /** Der NPC, wenn {@code b} kein Spieler ist, sonst null. */
+    NpcFighter npc;
+    /** Belohnung für einen Sieg gegen den NPC, zu Beginn festgelegt. */
+    ArenaManager.Reward npcReward;
+
     State state = State.COUNTDOWN;
     int timer;
 

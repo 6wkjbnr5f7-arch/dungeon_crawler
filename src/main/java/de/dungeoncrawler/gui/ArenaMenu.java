@@ -12,7 +12,7 @@ import org.bukkit.inventory.meta.SkullMeta;
 import java.util.ArrayList;
 import java.util.List;
 
-/** PvP-Arena am Kartentisch: eigener Score, Gegnersuche, Herausforderungen und Rangliste. */
+/** PvP-Arena am Kartentisch: eigener Score, Gegnersuche, Herausforderungen, NPC-Gegner und Rangliste. */
 public final class ArenaMenu extends Menu {
     private static final int[] SLOTS = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
 
@@ -80,6 +80,13 @@ public final class ArenaMenu extends Menu {
                 player.closeInventory();
                 if (rival.isOnline()) arena.challenge(player, rival);
                 else deny("Der Spieler ist nicht mehr da.");
+            });
+        }
+        if (arena.npcsEnabled()) {
+            set(40, icon(Material.ARMOR_STAND, "<gold>Gegen einen NPC kämpfen", "<gray>Du bestimmst, wie gut er kämpft",
+                    "<gray>und welche Ausrüstung er trägt.", "", "<gray>Zählt nicht für den Score.", "<yellow>Klicken zum Einstellen"), e -> {
+                click();
+                new NpcMenu(plugin, player, theme, backTitle).open();
             });
         }
         set(49, icon(Material.ARROW, "<gray>Zurück zu den Missionen"), e -> {

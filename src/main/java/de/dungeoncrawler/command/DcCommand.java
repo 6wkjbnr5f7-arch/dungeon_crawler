@@ -98,7 +98,7 @@ public final class DcCommand implements BasicCommand {
         s.sendMessage(Text.mm("<yellow>/dc missionen</yellow> <gray>– Mission auswählen"));
         s.sendMessage(Text.mm("<yellow>/dc kristalle</yellow> <gray>– Kontostand"));
         s.sendMessage(Text.mm("<yellow>/dc verlassen</yellow> <gray>– aktuelle Mission oder Duell verlassen"));
-        s.sendMessage(Text.mm("<yellow>/dc arena</yellow> <gray>– PvP-Arena; auch: suchen, abbrechen, fordern <spieler>, rangliste"));
+        s.sendMessage(Text.mm("<yellow>/dc arena</yellow> <gray>– PvP-Arena; auch: npc, suchen, abbrechen, fordern <spieler>, rangliste"));
         s.sendMessage(Text.mm("<yellow>/dc geschenke</yellow> <gray>– Postfach mit erhaltenen Geschenken"));
         s.sendMessage(Text.mm("<yellow>/dc annehmen</yellow> <gray>/</gray> <yellow>/dc ablehnen</yellow> <gray>– Missions-Einladung beantworten"));
         if (s.hasPermission(ADMIN)) {
@@ -128,6 +128,10 @@ public final class DcCommand implements BasicCommand {
                 Player t = a.length > 2 ? Bukkit.getPlayerExact(a[2]) : null;
                 if (t == null) Text.send(p, "<red>/dc arena fordern <spieler>");
                 else arena.challenge(p, t);
+            });
+            case "npc" -> withDungeonPlayer(s, p -> {
+                if (arena.npcsEnabled()) new de.dungeoncrawler.gui.NpcMenu(plugin, p, Glyphs.GuiTheme.MISSIONS, "Missionen").open();
+                else Text.send(p, "<red>NPC-Gegner sind auf diesem Server abgeschaltet.");
             });
             case "rangliste" -> {
                 Text.send(s, "<gold>Rangliste der PvP-Arena:");
@@ -374,7 +378,7 @@ public final class DcCommand implements BasicCommand {
             out.addAll(PLAYER_SUBS);
             if (admin) out.addAll(ADMIN_SUBS);
         } else if (args[0].equalsIgnoreCase("arena")) {
-            if (args.length == 2) out.addAll(List.of("suchen", "abbrechen", "fordern", "annehmen", "ablehnen", "rangliste"));
+            if (args.length == 2) out.addAll(List.of("npc", "suchen", "abbrechen", "fordern", "annehmen", "ablehnen", "rangliste"));
             else if (args.length == 3 && args[1].equalsIgnoreCase("fordern")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
         } else if (admin) {
             String sub = args[0].toLowerCase(Locale.ROOT);

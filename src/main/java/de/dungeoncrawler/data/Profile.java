@@ -41,6 +41,9 @@ public final class Profile {
     /** Geschenke, die ankamen, während der Spieler offline war (Hinweis beim nächsten Login). */
     public int unseenGifts;
 
+    /** Zuletzt eingestellter NPC-Gegner der Arena (siehe NpcSetup), leer = noch keiner. */
+    public String npcSetup = "";
+
     // Vanilla-Zustand, der beim Betreten der Dungeon-Welt gesichert wird
     public boolean inDungeon;
     public ItemStack[] backupInventory;
@@ -74,6 +77,7 @@ public final class Profile {
         y.set("purchases", purchases);
         y.set("tonics", tonics.isEmpty() ? null : tonics);
         y.set("selected-tonic", selectedTonic);
+        y.set("arena-npc", npcSetup.isEmpty() ? null : npcSetup);
         y.set("gift-paper", giftPaper);
         y.set("gifts-unseen", unseenGifts > 0 ? unseenGifts : null);
         List<Map<String, Object>> giftList = new ArrayList<>();
@@ -112,6 +116,7 @@ public final class Profile {
         ConfigurationSection t = y.getConfigurationSection("tonics");
         if (t != null) for (String k : t.getKeys(false)) if (t.getInt(k) > 0) tonics.put(k, t.getInt(k));
         selectedTonic = y.getString("selected-tonic");
+        npcSetup = y.getString("arena-npc", "");
         giftPaper = y.getString("gift-paper", "rosenrot");
         unseenGifts = y.getInt("gifts-unseen");
         for (Map<?, ?> m : y.getMapList("gifts")) {

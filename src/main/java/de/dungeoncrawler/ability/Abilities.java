@@ -36,7 +36,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
-/** Alle Artefakt-Fähigkeiten. Werte kommen aus artifacts.yml, Schaden skaliert mit der Stärke. */
+/** Alle Artefakt-Fähigkeiten, ausgelöst von Spielern oder Arena-NPCs. Werte kommen aus artifacts.yml, Schaden skaliert mit der Stärke. */
 public final class Abilities {
     private static int abilityDepth;
 
@@ -57,8 +57,8 @@ public final class Abilities {
         return abilityDepth > 0;
     }
 
-    /** Schaden durch Fähigkeiten: zählt als Treffer des Spielers (Kills, Belohnungen). */
-    public static void damage(LivingEntity target, double amount, Player source) {
+    /** Schaden durch Fähigkeiten: zählt als Treffer des Kämpfers (Kills, Belohnungen). */
+    public static void damage(LivingEntity target, double amount, LivingEntity source) {
         if (target.isDead() || amount <= 0) return;
         abilityDepth++;
         try {
@@ -82,19 +82,40 @@ public final class Abilities {
         return out;
     }
 
-    /** Alles, was {@code p} bekämpft: Gegner im Umkreis und im Duell der andere Spieler. */
-    public List<LivingEntity> targetsNear(Location l, double radius, Player p) {
+    /** Alles, was {@code p} bekämpft: Gegner im Umkreis und im Duell den anderen Kämpfer. */
+    public List<LivingEntity> targetsNear(Location l, double radius, LivingEntity p) {
         List<LivingEntity> out = enemiesNear(l, radius);
-        Player rival = plugin.arena().opponent(p);
+        LivingEntity rival = plugin.arena().opponent(p);
         if (rival != null && rival.getWorld().equals(l.getWorld()) && rival.getLocation().distanceSquared(l) <= radius * radius) out.add(rival);
         return out;
+    }
+
+    /** Alle, denen Heilung und Schutz von {@code p} zugutekommen: Spieler im Umkreis außer dem Duellgegner; ein NPC hilft nur sich selbst. */
+    private List<LivingEntity> alliesNear(Location l, double radius, LivingEntity p) {
+        List<LivingEntity> out = new ArrayList<>();
+        for (LivingEntity o : p instanceof Player ? l.getWorld().getPlayers() : List.of(p)) {
+            if (o.isDead() || !o.getWorld().equals(l.getWorld()) || o.getLocation().distanceSquared(l) > radius * radius) continue;
+            if (o instanceof Player pl && !plugin.dungeon().isActive(pl) || o.equals(plugin.arena().opponent(p))) continue;
+            out.add(o);
+        }
+        return out;
+    }
+
+    /** Ist der Auslöser noch da (Spieler online, NPC nicht entfernt)? */
+    private static boolean present(LivingEntity p) {
+        return p instanceof Player pl ? pl.isOnline() : p.isValid();
+    }
+
+    /** Hinweiston: Die Fähigkeit findet gerade kein Ziel. */
+    private static void failed(LivingEntity p) {
+        if (p instanceof Player pl) pl.playSound(pl.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.6f, 1f);
     }
 
     private double playerMult() {
         return plugin.getConfig().getDouble("combat.player-damage-multiplier", 1.6);
     }
 
-    private Location targetPoint(Player p, double range) {
+    private Location targetPoint(LivingEntity p, double range) {
         RayTraceResult r = p.rayTraceBlocks(range);
         if (plugin.arena().inDuel(p)) return arenaPoint(p, r, range);
         if (r != null) return r.getHitPosition().toLocation(p.getWorld());
@@ -103,7 +124,7 @@ public final class Abilities {
     }
 
     /** Zielpunkt in der Arena: immer auf dem Boden, auch wenn der Blick an der unsichtbaren Barriere endet. */
-    private static Location arenaPoint(Player p, RayTraceResult hit, double range) {
+    private static Location arenaPoint(LivingEntity p, RayTraceResult hit, double range) {
         Location eye = p.getEyeLocation();
         double d = hit == null ? range : Math.max(0, hit.getHitPosition().distance(eye.toVector()) - 0.3);
         Location at = eye.add(eye.getDirection().multiply(d));
@@ -121,7 +142,7 @@ public final class Abilities {
     // ------------------------------------------------------------ Auslösen
 
     /** @return true, wenn die Fähigkeit ausgelöst wurde (dann startet die Abklingzeit). */
-    public boolean activate(Player p, Gear g) {
+    public boolean activate(LivingEntity p, Gear g) {
         ConfigurationSection c = plugin.catalog().artifact(g.def.id());
         double pm = g.powerMult();
         return switch (g.def.id()) {
@@ -143,7 +164,7 @@ public final class Abilities {
             case "dornenranke" -> thornVines(p, c, pm);
             case "schattensprung" -> shadowStep(p, c);
             case Totem.ID -> {
-                de.dungeoncrawler.hud.HudTask.notice(p, "<gold>Das Totem wirkt von selbst, sobald du tödlich getroffen wirst.");
+                if (p instanceof Player pl) de.dungeoncrawler.hud.HudTask.notice(pl, "<gold>Das Totem wirkt von selbst, sobald du tödlich getroffen wirst.");
                 yield false;
             }
             default -> {
@@ -153,7 +174,7 @@ public final class Abilities {
         };
     }
 
-    private boolean healCircle(Player p, ConfigurationSection c, double pm) {
+    private boolean healCircle(LivingEntity p, ConfigurationSection c, double pm) {
         Location center = p.getLocation();
         double radius = c.getDouble("radius", 5);
         int seconds = c.getInt("duration-seconds", 6);
@@ -164,15 +185,13 @@ public final class Abilities {
 
             @Override
             public void run() {
-                if (ticks >= seconds * 2 || !p.isOnline()) {
+                if (ticks >= seconds * 2 || !present(p)) {
                     cancel();
                     return;
                 }
                 ticks++;
                 ring(center, radius, Particle.HAPPY_VILLAGER);
-                for (Player other : center.getWorld().getPlayers()) {
-                    if (other.getLocation().distanceSquared(center) > radius * radius || other.isDead()) continue;
-                    if (!plugin.dungeon().isActive(other) || other.equals(plugin.arena().opponent(p))) continue;
+                for (LivingEntity other : alliesNear(center, radius, p)) {
                     double max = plugin.dungeon().maxHealthOf(other);
                     other.setHealth(Math.min(max, other.getHealth() + max * pct / 2));
                     other.getWorld().spawnParticle(Particle.HEART, other.getLocation().add(0, 2, 0), 1, 0.2, 0.1, 0.2);
@@ -182,7 +201,7 @@ public final class Abilities {
         return true;
     }
 
-    private boolean flameWave(Player p, ConfigurationSection c, double pm) {
+    private boolean flameWave(LivingEntity p, ConfigurationSection c, double pm) {
         double range = c.getDouble("range", 7);
         double dmg = c.getDouble("damage", 9) * pm * playerMult();
         int fire = c.getInt("fire-seconds", 3);
@@ -207,7 +226,7 @@ public final class Abilities {
         return true;
     }
 
-    private boolean quake(Player p, ConfigurationSection c, double pm) {
+    private boolean quake(LivingEntity p, ConfigurationSection c, double pm) {
         double radius = c.getDouble("radius", 4.5);
         double dmg = c.getDouble("damage", 6) * pm * playerMult();
         double kb = c.getDouble("knockback", 1.4);
@@ -225,7 +244,7 @@ public final class Abilities {
         return true;
     }
 
-    private boolean dash(Player p, ConfigurationSection c) {
+    private boolean dash(LivingEntity p, ConfigurationSection c) {
         Vector dir = p.getLocation().getDirection().setY(0).normalize().multiply(c.getDouble("dash", 1.6)).setY(0.25);
         p.setVelocity(dir);
         p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, c.getInt("speed-seconds", 5) * 20, 2, false, false, true));
@@ -234,7 +253,7 @@ public final class Abilities {
         return true;
     }
 
-    private boolean arrowRain(Player p, ConfigurationSection c, double pm) {
+    private boolean arrowRain(LivingEntity p, ConfigurationSection c, double pm) {
         Location target = targetPoint(p, 24);
         int count = c.getInt("arrows", 28);
         double radius = c.getDouble("radius", 4);
@@ -245,7 +264,7 @@ public final class Abilities {
 
             @Override
             public void run() {
-                if (spawned >= count || !p.isOnline()) {
+                if (spawned >= count || !present(p)) {
                     cancel();
                     return;
                 }
@@ -265,7 +284,7 @@ public final class Abilities {
         return true;
     }
 
-    private boolean poisonCloud(Player p, ConfigurationSection c, double pm) {
+    private boolean poisonCloud(LivingEntity p, ConfigurationSection c, double pm) {
         Location target = targetPoint(p, 16);
         double radius = c.getDouble("radius", 3.5);
         int seconds = c.getInt("duration-seconds", 6);
@@ -277,7 +296,7 @@ public final class Abilities {
 
             @Override
             public void run() {
-                if (ticks >= seconds * 2 || !p.isOnline()) {
+                if (ticks >= seconds * 2 || !present(p)) {
                     cancel();
                     return;
                 }
@@ -289,13 +308,13 @@ public final class Abilities {
         return true;
     }
 
-    private boolean thunder(Player p, ConfigurationSection c, double pm) {
+    private boolean thunder(LivingEntity p, ConfigurationSection c, double pm) {
         double range = c.getDouble("range", 14);
         int targets = c.getInt("targets", 3);
         double dmg = c.getDouble("damage", 16) * pm * playerMult();
         List<LivingEntity> list = targetsNear(p.getLocation(), range, p);
         if (list.isEmpty()) {
-            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.6f, 1f);
+            failed(p);
             return false; // keine Abklingzeit verschwenden
         }
         list.sort(Comparator.comparingDouble(le -> le.getLocation().distanceSquared(p.getLocation())));
@@ -307,7 +326,7 @@ public final class Abilities {
         return true;
     }
 
-    private boolean wolves(Player p, ConfigurationSection c, double pm) {
+    private boolean wolves(LivingEntity p, ConfigurationSection c, double pm) {
         cleanup(p);
         int count = c.getInt("wolves", 2);
         int seconds = c.getInt("duration-seconds", 25);
@@ -315,8 +334,12 @@ public final class Abilities {
         for (int i = 0; i < count; i++) {
             Location l = p.getLocation().add(ThreadLocalRandom.current().nextDouble(-1.5, 1.5), 0, ThreadLocalRandom.current().nextDouble(-1.5, 1.5));
             Wolf wolf = p.getWorld().spawn(l, Wolf.class, w -> {
-                w.setTamed(true);
-                w.setOwner(p);
+                if (p instanceof Player owner) {
+                    w.setTamed(true);
+                    w.setOwner(owner);
+                } else {
+                    w.setAngry(true); // gezähmt ohne Besitzer (NPC) bliebe er nur sitzen
+                }
                 w.setAdult();
                 w.setPersistent(false);
                 w.getPersistentDataContainer().set(Keys.SUMMON, PersistentDataType.STRING, p.getUniqueId().toString());
@@ -328,7 +351,7 @@ public final class Abilities {
                     w.setHealth(40);
                 }
             });
-            Player rival = plugin.arena().opponent(p);
+            LivingEntity rival = plugin.arena().opponent(p);
             if (rival != null) wolf.setTarget(rival);
             list.add(wolf);
         }
@@ -383,7 +406,7 @@ public final class Abilities {
     }
 
     /** Raureifring: Eissplitter schießen ringförmig nach außen, Gegner frieren ein. */
-    private boolean frostRing(Player p, ConfigurationSection c, double pm) {
+    private boolean frostRing(LivingEntity p, ConfigurationSection c, double pm) {
         double radius = c.getDouble("radius", 5);
         double dmg = c.getDouble("damage", 5) * pm * playerMult();
         int freeze = c.getInt("freeze-seconds", 3);
@@ -416,7 +439,7 @@ public final class Abilities {
     }
 
     /** Klingenwirbel: drei Klingen kreisen um den Spieler und treffen alles im Umkreis. */
-    private boolean bladeWhirl(Player p, ConfigurationSection c, double pm) {
+    private boolean bladeWhirl(LivingEntity p, ConfigurationSection c, double pm) {
         double radius = c.getDouble("radius", 2.8);
         int seconds = c.getInt("duration-seconds", 4);
         double dmg = c.getDouble("damage-per-hit", 3) * pm * playerMult();
@@ -437,7 +460,7 @@ public final class Abilities {
 
             @Override
             public void run() {
-                if (ticks >= seconds * 20 || !p.isOnline() || p.isDead()) {
+                if (ticks >= seconds * 20 || !present(p) || p.isDead()) {
                     cancel();
                     for (BlockDisplay d : blades) {
                         d.remove();
@@ -469,7 +492,7 @@ public final class Abilities {
     }
 
     /** Irrlichtlaterne: eine Laterne schwebt über der Schulter und beschießt den nächsten Gegner. */
-    private boolean wispLantern(Player p, ConfigurationSection c, double pm) {
+    private boolean wispLantern(LivingEntity p, ConfigurationSection c, double pm) {
         int seconds = c.getInt("duration-seconds", 10);
         double range = c.getDouble("range", 10);
         double dmg = c.getDouble("damage", 5) * pm * playerMult();
@@ -484,7 +507,7 @@ public final class Abilities {
 
             @Override
             public void run() {
-                if (ticks >= seconds * 20 || !p.isOnline() || p.isDead()) {
+                if (ticks >= seconds * 20 || !present(p) || p.isDead()) {
                     cancel();
                     for (BlockDisplay d : parts) {
                         d.getWorld().spawnParticle(Particle.SOUL, d.getLocation().add(0.8, 2.3, 0), 8, 0.2, 0.2, 0.2, 0.02);
@@ -532,7 +555,7 @@ public final class Abilities {
     }
 
     /** Bollwerkglocke: eine Glocke aus Licht senkt sich über die Gruppe und dämpft Schaden. */
-    private boolean bulwarkBell(Player p, ConfigurationSection c) {
+    private boolean bulwarkBell(LivingEntity p, ConfigurationSection c) {
         double radius = c.getDouble("radius", 6);
         int seconds = c.getInt("duration-seconds", 6);
         double factor = Math.max(0.05, 1 - c.getDouble("damage-reduction-percent", 40) / 100.0);
@@ -556,9 +579,7 @@ public final class Abilities {
         }, 2L);
         removeLater(parts, seconds * 20L);
         long until = System.currentTimeMillis() + seconds * 1000L;
-        for (Player other : center.getWorld().getPlayers()) {
-            if (other.getLocation().distanceSquared(center) > radius * radius || !plugin.dungeon().isActive(other)
-                    || other.equals(plugin.arena().opponent(p))) continue;
+        for (LivingEntity other : alliesNear(center, radius, p)) {
             shields.put(other.getUniqueId(), new double[]{until, factor});
             other.getWorld().spawnParticle(Particle.WAX_ON, other.getLocation().add(0, 1, 0), 10, 0.4, 0.6, 0.4, 0);
         }
@@ -568,7 +589,7 @@ public final class Abilities {
     }
 
     /** Faktor auf erlittenen Schaden durch die Bollwerkglocke (1 = kein Schutz). */
-    public double shieldFactor(Player p) {
+    public double shieldFactor(LivingEntity p) {
         double[] s = shields.get(p.getUniqueId());
         if (s == null) return 1;
         if (s[0] < System.currentTimeMillis()) {
@@ -579,7 +600,7 @@ public final class Abilities {
     }
 
     /** Sternenanker: ein Anker stürzt herab, zieht Gegner zusammen und schlägt ein. */
-    private boolean starAnchor(Player p, ConfigurationSection c, double pm) {
+    private boolean starAnchor(LivingEntity p, ConfigurationSection c, double pm) {
         Location target = targetPoint(p, 20);
         double radius = c.getDouble("radius", 6);
         double pull = c.getDouble("pull", 0.9);
@@ -604,7 +625,7 @@ public final class Abilities {
             for (BlockDisplay d : parts) if (d.isValid()) d.teleport(ground);
         }, 2L);
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-            if (!p.isOnline()) return;
+            if (!present(p)) return;
             World w = target.getWorld();
             w.playSound(target, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.7f);
             w.playSound(target, Sound.BLOCK_ANVIL_LAND, 1f, 0.5f);
@@ -623,7 +644,7 @@ public final class Abilities {
     // ------------------------------------------------------------ Artefakte (1.3.0)
 
     /** Zeitsanduhr: eine schwebende Sanduhr verlangsamt alle Gegner in der Zone stark. */
-    private boolean hourglass(Player p, ConfigurationSection c) {
+    private boolean hourglass(LivingEntity p, ConfigurationSection c) {
         double radius = c.getDouble("radius", 7);
         int seconds = c.getInt("duration-seconds", 5);
         int amp = Math.max(0, (int) Math.round(c.getDouble("slow-percent", 70) / 15.0) - 1);
@@ -652,7 +673,7 @@ public final class Abilities {
 
             @Override
             public void run() {
-                if (ticks >= ticksTotal || !p.isOnline()) {
+                if (ticks >= ticksTotal || !present(p)) {
                     cancel();
                     for (BlockDisplay d : parts) {
                         d.remove();
@@ -676,7 +697,7 @@ public final class Abilities {
     }
 
     /** Glutmeteor: ein glühender Brocken stürzt auf den Zielpunkt. */
-    private boolean meteor(Player p, ConfigurationSection c, double pm) {
+    private boolean meteor(LivingEntity p, ConfigurationSection c, double pm) {
         Location target = targetPoint(p, 22);
         double radius = c.getDouble("radius", 3.5);
         double dmg = c.getDouble("damage", 18) * pm * playerMult();
@@ -727,7 +748,7 @@ public final class Abilities {
     }
 
     /** Dornenranke: Ranken schießen in Blickrichtung aus dem Boden und halten Gegner fest. */
-    private boolean thornVines(Player p, ConfigurationSection c, double pm) {
+    private boolean thornVines(LivingEntity p, ConfigurationSection c, double pm) {
         double range = c.getDouble("range", 9);
         double dmg = c.getDouble("damage", 6) * pm * playerMult();
         int root = (int) Math.round(c.getDouble("root-seconds", 2.5) * 20);
@@ -740,7 +761,7 @@ public final class Abilities {
         for (int i = 1; i <= steps; i++) {
             final int step = i;
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
-                if (!p.isOnline()) return;
+                if (!present(p)) return;
                 Location at = origin.clone().add(dir.clone().multiply(step * 1.2));
                 at.setYaw(ThreadLocalRandom.current().nextFloat() * 360);
                 BlockDisplay stem = fx(at, Material.MOSS_BLOCK, box(0, -0.3f, 0, 0.35f, 0.1f, 0.35f), false);
@@ -759,8 +780,8 @@ public final class Abilities {
                     damage(le, dmg, p);
                     le.setVelocity(new Vector(0, 0, 0));
                     le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, root, 9, false, true));
-                    // Hält Monster am Boden; Spieler würde es beim Springen hochschleudern
-                    if (!(le instanceof Player)) le.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, root, 128, false, false));
+                    // Hält Monster am Boden; Spieler und NPCs würde es beim Springen hochschleudern
+                    if (le instanceof Enemy) le.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, root, 128, false, false));
                     le.getWorld().spawnParticle(Particle.SPORE_BLOSSOM_AIR, le.getLocation().add(0, 1, 0), 6, 0.3, 0.4, 0.3, 0);
                 }
             }, i * 2L);
@@ -778,7 +799,7 @@ public final class Abilities {
     }
 
     /** Schattensprung: Sprung nach vorne, an der alten Stelle bleibt ein Schatten, der Gegner ablenkt. */
-    private boolean shadowStep(Player p, ConfigurationSection c) {
+    private boolean shadowStep(LivingEntity p, ConfigurationSection c) {
         double distance = c.getDouble("distance", 7);
         int seconds = c.getInt("decoy-seconds", 4);
         Location from = p.getLocation();
@@ -796,7 +817,7 @@ public final class Abilities {
             }
         }
         if (dest == null) {
-            p.playSound(from, Sound.ENTITY_VILLAGER_NO, 0.6f, 1f);
+            failed(p);
             return false;
         }
         // Schatten als Köder (unverwundbarer Rüstungsständer in dunkler Rüstung)
@@ -870,8 +891,8 @@ public final class Abilities {
         }
     }
 
-    /** Entfernt beschworene Wölfe eines Spielers. */
-    public void cleanup(Player p) {
+    /** Entfernt Schild und beschworene Wölfe eines Kämpfers. */
+    public void cleanup(LivingEntity p) {
         shields.remove(p.getUniqueId());
         List<Entity> list = summons.remove(p.getUniqueId());
         if (list == null) return;
