@@ -5,6 +5,7 @@ import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.core.Keys;
 import de.dungeoncrawler.data.Profile;
 import de.dungeoncrawler.gear.GearType;
+import de.dungeoncrawler.mission.mechanic.Mechanics;
 import de.dungeoncrawler.util.Serial;
 import de.dungeoncrawler.util.Text;
 import net.kyori.adventure.bossbar.BossBar;
@@ -68,10 +69,16 @@ public final class MissionManager implements Listener {
     private final Map<UUID, MissionRun> invites = new HashMap<>();
     /** Spieler, deren Mission gerade auf den Bau ihrer Struktur wartet. */
     private final java.util.Set<UUID> waitingForBuild = new java.util.HashSet<>();
+    private final Mechanics mechanics;
     private YamlConfiguration yml;
 
     public MissionManager(DungeonCrawler plugin) {
         this.plugin = plugin;
+        this.mechanics = new Mechanics(plugin);
+    }
+
+    public Mechanics mechanics() {
+        return mechanics;
     }
 
     // ------------------------------------------------------------ Laden / Speichern
@@ -123,7 +130,13 @@ public final class MissionManager implements Listener {
         return new MissionDef(id, s.getString("name", id), icon == null ? Material.MAP : icon,
                 s.getStringList("description"), Serial.location(s.getString("start", "")), spawns,
                 s.getInt("lives", 3), s.getInt("power", 1), s.getInt("reward-crystals", 100),
-                s.getInt("reward-items", 1), waves, s.getString("structure", ""));
+                s.getInt("reward-items", 1), waves, s.getString("structure", ""), mechanic(id, s.getString("mechanic", "")));
+    }
+
+    private String mechanic(String mission, String id) {
+        if (id.isBlank() || Mechanics.known(id)) return id;
+        plugin.getLogger().warning("missions.yml: Unbekannte Besonderheit bei '" + mission + "': " + id);
+        return "";
     }
 
     /** Spezialgegner-ID (klein) oder Vanilla-Typ (groß); null wenn unbekannt. */
@@ -299,6 +312,7 @@ public final class MissionManager implements Listener {
         }
         if (!nearby.isEmpty()) run.timer = INVITE_SECONDS;
         runs.add(run);
+        mechanics.start(run);
         join(run, leader);
         for (Player p : nearby) invite(run, leader, p);
         if (!nearby.isEmpty()) {
@@ -318,6 +332,7 @@ public final class MissionManager implements Listener {
         p.showBossBar(run.bar);
         de.dungeoncrawler.util.Titles.show(p, "<gold>" + run.def.name(), run.difficulty.name() + " <gray>· " + run.players.size() + " Spieler", 300, 2500, 500);
         p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.6f, 1f);
+        mechanics.intro(run, p);
     }
 
     // ------------------------------------------------------------ Einladungen
@@ -516,8 +531,20 @@ public final class MissionManager implements Listener {
         updateBar(run, null);
     }
 
-    private void spawnMob(MissionRun run, String id, boolean boss) {
-        Location l = spawnPoint(run);
+    /** Zusätzlicher Gegner durch die Besonderheit einer Mission: gehört zur Welle, lässt aber nichts fallen. */
+    public LivingEntity spawnExtra(MissionRun run, String id, Location l, double health) {
+        if (run.state != MissionRun.State.FIGHTING || !(spawnMob(run, id, false, l) instanceof LivingEntity e)) return null;
+        e.getPersistentDataContainer().set(Keys.NOLOOT, PersistentDataType.STRING, "1");
+        e.setHealth(Math.max(1, e.getHealth() * health));
+        run.waveTotal = Math.max(run.waveTotal, run.mobs.size());
+        return e;
+    }
+
+    private Entity spawnMob(MissionRun run, String id, boolean boss) {
+        return spawnMob(run, id, boss, spawnPoint(run));
+    }
+
+    private Entity spawnMob(MissionRun run, String id, boolean boss, Location l) {
         if (plugin.mobs().has(id)) {
             // Spezialgegner/Boss: eigene Grundwerte, nur Schwierigkeit und Missionsstärke kommen dazu
             double hpMult = run.difficulty.mobHealth() * (1 + run.def.power() * 0.04) * (1 + 0.5 * (run.players.size() - 1) * (boss ? 1 : 0));
@@ -535,11 +562,11 @@ public final class MissionManager implements Listener {
             if (am.entity instanceof Mob mob) mob.setTarget(nearest(players(run), am.entity.getLocation()));
             l.getWorld().spawnParticle(Particle.LARGE_SMOKE, l.clone().add(0, 0.5, 0), 10, 0.3, 0.5, 0.3, 0.02);
             run.mobs.add(am.entity.getUniqueId());
-            return;
+            return am.entity;
         }
         EntityType type = EntityType.valueOf(id);
         Class<? extends Entity> cls = type.getEntityClass();
-        if (cls == null) return;
+        if (cls == null) return null;
         double hpMult = run.difficulty.mobHealth() * (1 + run.def.power() * 0.04) * (boss ? 6 : 1);
         double dmgMult = run.difficulty.mobDamage() * (1 + run.def.power() * 0.03) * (boss ? 1.5 : 1);
         Entity ent = l.getWorld().spawn(l, cls, e -> {
@@ -578,6 +605,7 @@ public final class MissionManager implements Listener {
         }
         l.getWorld().spawnParticle(Particle.LARGE_SMOKE, l.clone().add(0, 0.5, 0), 10, 0.3, 0.5, 0.3, 0.02);
         run.mobs.add(ent.getUniqueId());
+        return ent;
     }
 
     /** Beschwörung eines Gegners zählt zur laufenden Welle. */
@@ -688,6 +716,7 @@ public final class MissionManager implements Listener {
 
     private void end(MissionRun run) {
         runs.remove(run);
+        mechanics.end(run);
         expireInvites(run);
         removeMobs(run);
         Location camp = plugin.dungeon().camp();
@@ -722,6 +751,7 @@ public final class MissionManager implements Listener {
         invites.remove(p.getUniqueId());
         MissionRun run = byPlayer.remove(p.getUniqueId());
         if (run == null) return;
+        mechanics.leave(run, p);
         run.players.remove(p.getUniqueId());
         p.hideBossBar(run.bar);
         for (Player other : players(run)) Text.send(other, "<gray>" + p.getName() + " hat die Mission verlassen.");

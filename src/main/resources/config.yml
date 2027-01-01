@@ -139,6 +139,17 @@ difficulties:
     power-bonus: 12
 
 # ------------------------------------------------------------
+# Besonderheiten der Missionen (z. B. die große Uhr der Uhrwerkhallen oder die Flut im Gezeitentempel)
+# Welche Mission welche hat, steht am Kartentisch. Einzeln ändern: mechanic: <id> in missions.yml
+# ------------------------------------------------------------
+mechanics:
+  enabled: true
+  # Faktor auf den Schaden der Besonderheiten an Spielern
+  damage-multiplier: 1.0
+  # Faktor auf die Pausen zwischen den Ereignissen (größer = seltener)
+  interval-multiplier: 1.0
+
+# ------------------------------------------------------------
 # PvP-Arena (Duelle eins gegen eins, Zugang über den Kartentisch)
 # Wer verliert, verliert nichts. Der Sieg bringt Punkte, Kristalle, Erfahrung und manchmal ein Item, alles
 # gewichtet nach dem Score-Unterschied. Die Arena entsteht beim ersten Duell von selbst in der Dungeon-Welt.

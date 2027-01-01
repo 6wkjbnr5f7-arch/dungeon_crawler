@@ -185,7 +185,7 @@ public final class Kristallkluft {
             sound(c, Sound.BLOCK_BEACON_POWER_SELECT, 2f, 1.4f);
             Fx.telegraphCircle(plugin(), c, 5, 22, PRISM, am::alive, () -> {
                 sound(c, Sound.BLOCK_GLASS_BREAK, 2f, 0.6f);
-                c.getWorld().spawnParticle(Particle.FLASH, c.clone().add(0, 1, 0), 1);
+                c.getWorld().spawnParticle(Particle.FLASH, c.clone().add(0, 1, 0), 1, 0, 0, 0, 0, Color.WHITE);
                 for (int k = 0; k < 10; k++) {
                     Fx.growBlock(plugin(), Kit.around(c, rnd().nextDouble(1, 4.8), k * 0.63), Material.AMETHYST_BLOCK, 0.4f, 1.6f, 0.4f, 24, true);
                 }

@@ -223,7 +223,7 @@ public final class Sonnengrab {
                 Location c = Kit.around(l, 3 + rnd().nextDouble(4), Math.PI * 2 * i / 8);
                 Fx.telegraphCircle(plugin(), c, 1.6, 30 + i * 3, SUN, () -> true, () -> {});
                 Fx.lob(plugin(), from, c, Material.GOLD_BLOCK, 30 + i * 3, 4, () -> true, () -> {
-                    c.getWorld().spawnParticle(Particle.FLASH, c.clone().add(0, 0.5, 0), 1);
+                    c.getWorld().spawnParticle(Particle.FLASH, c.clone().add(0, 0.5, 0), 1, 0, 0, 0, 0, Color.WHITE);
                     for (Player p : Fx.players(c, 1.6)) {
                         p.setNoDamageTicks(0);
                         p.damage(5);

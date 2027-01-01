@@ -230,12 +230,13 @@ public final class CustomMobs implements Listener {
                     }
                 }
             }
+            if (am.bar != null && am.age % 5 == 0) updateBar(am);
+            if (plugin.missions().mechanics().stunned(am.entity.getUniqueId())) continue;
             try {
                 am.type.tick(am);
             } catch (Exception ex) {
                 plugin.getLogger().warning("Fehler in Gegner " + am.type.id + ": " + ex);
             }
-            if (am.bar != null && am.age % 5 == 0) updateBar(am);
         }
     }
 
