@@ -145,6 +145,10 @@ public final class ShopManager implements Listener {
             case MISSIONS -> new MissionMenu(plugin, p, def.theme(), def.title()).open();
             case POTIONS -> new PotionMenu(plugin, p, def).open();
             case GIFTS -> new de.dungeoncrawler.gui.GiftMenu(plugin, p, def.title(), false).open();
+            case QUESTS -> {
+                if (plugin.quests().enabled()) new de.dungeoncrawler.gui.QuestMenu(plugin, p).open();
+                else Text.send(p, "<red>Quests sind auf diesem Server abgeschaltet.");
+            }
         }
     }
 

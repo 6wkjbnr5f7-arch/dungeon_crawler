@@ -26,13 +26,14 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 | **Missionen** | 15 Missionen, am Kartentisch von leicht nach schwer sortiert. Neu in 1.6.0 sind drei Einstiegsmissionen, die leichter sind als alle bisherigen: *Verlassener Hof* (Stärke 1, Zombies und ein Anführer-Zombie), *Pilzgrotte* (Stärke 2, Spinnen und Schleime, kein Boss) und *Räuberlager* (Stärke 2, Plünderer mit einem Räuberhauptmann). Je drei kurze Wellen, wenige Spezialgegner. Neu in 1.5.0: Glutschlund, Sturmspitze, Gezeitentempel, Sonnengrab, Kristallkluft, Nebelhafen. Wellen mit Monstern, meist eine Bosswelle, 3 gemeinsame Leben für die Gruppe (statt zu sterben, wird man zurückgesetzt). Drei Schwierigkeitsgrade, Belohnung in Kristallen, Erfahrung und Items. Spieler im Umkreis von 10 Blöcken bekommen eine Einladung im Chat (Annehmen/Ablehnen, 20 Sekunden) und werden nicht mehr automatisch mitgezogen. |
 | **Missions-Strukturen** | Neu in 1.4.0: Jede Mission hat eine eigene Struktur aus normalen Blöcken. Sie entsteht beim **ersten Start** der Mission in der Dungeon-Welt (rund 200 Blöcke vom Lager entfernt, möglichst trockenes und flaches Gelände) und wird danach immer wiederverwendet. Der Startpunkt liegt in der Struktur, die Gegner erscheinen an festen Punkten darin. *Stollenhalle* (Verfallene Mine: Abbauhalle mit Stützbalken, Erzadern, Gleis, Geröll und Förderkorb), *Pfahlwacht* (Sumpfwacht: Moorlager hinter einer Mangroven-Palisade mit Tümpeln, Wachturm auf Stelzen und Bohlensteg), *Eishof* (Frostzitadelle: Burghof aus Packeis mit Ecktürmen, Zinnen, gefrorenem Brunnen und Torhaus), *Netzhain* (Nebelforst: Lichtung zwischen Riesenbäumen mit Netzdach, Steinkreis, Eikokons und Jägerunterstand), *Gruftsaal* (Vergessene Gruft: Gewölbe mit Pfeilern, Grabnischen, Sarkophagen, Altar und vergitterter Treppe), *Zahnwerkhalle* (Uhrwerkhallen: Kupferhalle mit Zifferblatt im Boden, Zahnrädern an den Wänden, Rohren und Wartungsbühne). Neu in 1.5.0: *Aschekessel* (Glutschlund: Vulkankessel mit Lavagraben, Brücken und Essen), *Windkanzel* (Sturmspitze: Bergkanzel mit Säulenring, Wimpeln und Glockenwarte), *Flutsaal* (Gezeitentempel: Prismarinsaal mit Wasserbecken und Gezeitenaltar), *Sonnenhof* (Sonnengrab: Grabhof mit Sonnenscheibe, Obelisken und Grabkammer), *Splitterkrater* (Kristallkluft: aufgebrochener Geode mit Kristalltürmen), *Wrackhafen* (Nebelhafen: Holzsteg mit gestrandetem Geisterschiff). Neu in 1.6.0: *Gehöft* (Verlassener Hof: umzäunter Bauernhof mit Scheune, Feldern, Brunnen und Vogelscheuche), *Pilzhöhle* (Pilzgrotte: Höhle mit Riesenpilzen, Tropfsteinen und Sporentümpel), *Zeltlager* (Räuberlager: Palisade mit Stoffzelten, Lagerfeuer, Zielscheiben und Wachturm). Seit 1.6.0 ist jede Struktur um neue Bereiche rund um den bisherigen Kern erweitert (rund 55 statt 35 Blöcke Kantenlänge), siehe Änderungen. Eine unsichtbare Barriere (Wand am Rand, Decke darüber) hält alle im Missionsgebiet; abschaltbar mit `structures.barrier: false`. Eigene Missionen bekommen einen schlichten *Steinring*. Unsichtbare Lichtblöcke verhindern, dass darin von selbst Monster entstehen. Einstellungen in `config.yml → structures`, Bauplan pro Mission mit `structure:` in `missions.yml` (`none` = alter Startpunkt). |
 | **PvP-Arena** | Duelle eins gegen eins, erreichbar über den Kartentisch (Schwert-Symbol) oder `/dc arena`: Gegner suchen oder einen Mitspieler direkt herausfordern. Gekämpft wird mit der eigenen Ausrüstung, beide starten mit vollem Leben und ohne Abklingzeiten. **Wer verliert, verliert nichts**, auch keine Score-Punkte. Der Sieger bekommt Punkte, Kristalle, Erfahrung und mit etwas Glück ein Item, gewichtet nach dem Score-Unterschied (siehe *PvP-Arena*). Mit Rangliste. Ohne Mitspieler geht es gegen einen NPC in Spielerform, dessen Können und Ausrüstung du im Menü einstellst. |
+| **Quests** | Jeden Tag 3 und jede Woche 2 zufällige Aufgaben, dazu 15 einmalige Abenteuer (eine Quest pro Mission) und 15 Meilensteine. Belohnung: Kristalle, Erfahrung, Verzauberungspunkte und Items. Siehe *Quests*. |
 | **Bosse & Spezialgegner** | 10 eigene Bosse mit mehreren Phasen und 22 Elite-Gegner, gebaut aus Block-Displays (keine eigenen Texturen nötig). Gefährliche Angriffe werden vorher am Boden angezeigt. Details siehe unten. |
 | **Bedrock-Spieler** | Wer über Geyser verbunden ist, sieht eigene Item-Bilder, Rüstungen, Bosse und Effekte und kann alles bedienen. Details unter *Bedrock-Spieler*. |
 | **Datensicherheit** | Das normale Inventar wird beim Betreten gesichert und beim Verlassen wiederhergestellt, auch nach einem Absturz oder Logout. |
 
 ## Installation
 
-1. `DungeonCrawler-1.10.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.11.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -65,6 +66,7 @@ Läuft Geyser auf einem Proxy, erkennt das Plugin Bedrock-Spieler nur über Floo
 /dc shop setzen kartentisch
 /dc shop setzen trankhaendler
 /dc shop setzen geschenkladen
+/dc shop setzen questgeberin
 /dc bauen                Baumodus wieder aus
 ```
 
@@ -84,6 +86,7 @@ Spieler öffnen die Missionen am Kartentisch oder mit `/dc missionen`.
 | `/dc kristalle` | Kontostand, Stufe, Punkte |
 | `/dc verlassen` | Laufende Mission verlassen oder im Duell aufgeben |
 | `/dc arena` | PvP-Arena öffnen; auch `/dc arena npc\|suchen\|abbrechen\|fordern <spieler>\|annehmen\|ablehnen\|rangliste` |
+| `/dc quests` | Quests ansehen und Belohnungen abholen |
 | `/dc geschenke` | Postfach mit erhaltenen Geschenken |
 | `/dc annehmen` / `/dc ablehnen` | Missions-Einladung annehmen oder ablehnen (auch per Klick im Chat) |
 | `/dc bedrock` | Zeigt, ob Geyser und Floodgate erkannt sind und was angemeldet wurde (Admin) |
@@ -92,6 +95,7 @@ Spieler öffnen die Missionen am Kartentisch oder mit `/dc missionen`.
 | `/dc mission liste\|neu\|start-setzen\|spawn-hinzu\|spawns-leeren\|starten <id>` | Missionen verwalten |
 | `/dc mission struktur-hier\|struktur-neu\|struktur-tp\|struktur-vergessen <id>` | Missions-Struktur an der eigenen Position bauen, an derselben Stelle neu bauen, hinteleportieren, vergessen (beim nächsten Start entsteht eine neue; die alten Blöcke bleiben). Geht auch mit der Arena, ID `pvp-arena` |
 | `/dc gegner liste` · `/dc gegner spawnen <id> [anzahl]` · `/dc gegner entfernen [radius]` | Bosse/Spezialgegner testen |
+| `/dc quests neu <spieler>` · `/dc quests fertig <spieler> <id>` | Quests neu auswürfeln bzw. als geschafft setzen (Admin) |
 | `/dc kristalle-geben <spieler> <menge>` · `/dc item <spieler> <id> [stärke]` · `/dc punkte <spieler> <n>` | Zum Testen |
 
 Berechtigungen: `dungeoncrawler.play` (Standard: alle), `dungeoncrawler.admin` (Standard: OP).
@@ -127,6 +131,23 @@ Im Arena-Menü (oder mit `/dc arena npc`) stellst du einen NPC-Gegner in Spieler
 Der NPC kämpft nach denselben Regeln wie ein Spieler: gleiche Schadensberechnung, gleiche Abklingzeiten, Heiltrank inklusive. Er findet um die Deckung herum und wechselt zwischen Nah- und Fernkampf. Das Totem der Wiederkehr steht für NPCs nicht zur Wahl.
 
 Kämpfe gegen NPCs ändern den Score nicht. Ein Sieg bringt Kristalle, Erfahrung und eine kleine Chance auf ein Item, je nach Können des NPCs und seiner Ausrüstung im Vergleich zu deiner. Gegen einen erfahrenen NPC mit gleich starker, vollständiger Ausrüstung ist es rund 40 % der Belohnung eines Duells. Ab dem vierten Sieg innerhalb einer Stunde halbiert sie sich mit jedem weiteren. Einstellungen: `config.yml → arena → npc`.
+
+## Quests
+
+Zu finden am Kartentisch (Buch), im Ausrüstungsmenü, bei der Questgeberin Runa oder mit `/dc quests`. Fortschritt zählt von selbst. Ist eine Quest geschafft, kommt eine Nachricht, und die Belohnung lässt sich im Menü abholen.
+
+| Art | Wie viele | Belohnung |
+|---|---|---|
+| **Täglich** | 3 zufällige aus 17, neu um 4 Uhr | Kristalle und Erfahrung |
+| **Wöchentlich** | 2 zufällige aus 8, neu am Montag | mehr davon, dazu Verzauberungspunkte und ein zufälliges Item |
+| **Abenteuer** | 15, eine pro Mission, einmalig | dazu ein Verzauberungspunkt und ein festes, zur Mission passendes Item |
+| **Meilensteine** | 15 große Ziele, einmalig | bis zu 1000 Kristalle und 5 Verzauberungspunkte |
+
+- Ziele sind zum Beispiel: Gegner, Spezialgegner oder Bosse besiegen (auch nur im Nahkampf, mit Bogen oder mit Artefakten), Missionen schaffen (auch ohne Lebensverlust oder auf Schwer), Kristalle aufsammeln, Kämpfe in der Arena gewinnen.
+- In Missionen zählt jeder besiegte Gegner für die ganze Gruppe. Verlangt eine Quest eine bestimmte Waffe, zählt nur der eigene letzte Treffer. Beschworene Helfer ohne Beute zählen nicht.
+- Kristalle und Erfahrung täglicher und wöchentlicher Quests steigen mit der Stufe (4 % pro Stufe).
+- Ist das Lager voll, bleibt eine Belohnung mit Item liegen. Nicht abgeholte Belohnungen verfallen beim Wechsel nicht, sondern werden automatisch gutgeschrieben (bei vollem Lager 25 Kristalle statt des Items).
+- Missionen und Siege aus der Zeit vor 1.11.0 zählen nicht mit.
 
 ## Bosse & Spezialgegner
 
@@ -184,6 +205,7 @@ Ausprobieren ohne Mission: `/dc gegner spawnen kryos`, wegräumen mit `/dc gegne
 | `shops.yml` | Händler (Name, Beruf, Sortiment, Preise), Tränke des Trank-Händlers und Einstellungen des Geschenkladens (`gift-settings`) |
 | `loot.yml` | Waffen-Drops: Drop-Tabellen pro Gegner und Gegnerklasse (normal, Spezialgegner, Boss) |
 | `missions.yml` | Missionen, Wellen, Bosse, Belohnungen. Bestehende Dateien werden beim Update einmalig auf die neuen Bosse umgestellt (`format: 2`), eigene Missionen bleiben unverändert. |
+| `quests.yml` | Quests: Ziele, Mengen, Belohnungen, Anzahl pro Tag und Woche, Uhrzeit des Wechsels |
 | `mobs.yml` | Werte der Bosse und Spezialgegner |
 
 In allen Dateien stehen Einträge gleicher Art gemeinsam unter einer Überschrift (alle Bosse unter *Bosse*, alle Nahkampfwaffen unter *Nahkampf*, darin nach Seltenheit), egal in welcher Version sie dazukamen. Neue Einträge aus einem Update ergänzt das Plugin direkt in ihrer Gruppe, nicht am Ende der Datei.
@@ -242,10 +264,12 @@ mvn package
 - **1.8.0:** auf Paper 26.3 (Build 273) mit Geyser 2.12.2 und Floodgate 2.2.5 gestartet und mit zwei simulierten Bedrock-Spielern geprüft: Beitritt, eigene Items und Rüstung, Anzeige, Menüs, Artefakt, Heiltrank, alle 32 Bosse und Spezialgegner erscheinen und verschwinden sauber (die laufende Animation am Ambossfürsten), Weltwechsel, Missionsstart und Einladungsfenster. Auch ohne Geyser bzw. nur mit Floodgate startet das Plugin. **Nicht** geprüft ist das Aussehen in einer echten Bedrock-App.
 - **1.9.0:** auf Paper 26.3 (Build 273) mit drei simulierten Java-Spielern geprüft: Menü, Herausforderung, Gegnersuche, Bau der Arena, Schwert, Pfeil und alle Artefakte im Duell, Sieg, Gewichtung, Aufgeben, Logout, Weltwechsel, Zeitablauf, Unentschieden, Sperre neben Missionen und das Ergänzen einer `config.yml` von 1.8.0. **Nicht** geprüft sind Bedrock-Spieler im Duell und die Balance zwischen echten Spielern.
 - **1.10.0:** auf Paper 26.3 (Build 273) mit simulierten Java-Spielern geprüft: Einstellungsmenü, NPC-Kämpfe in allen fünf Stufen, jedes Artefakt und jeder Trank durch den NPC, Wege um die Deckung, Sieg, Niederlage, Aufgeben, Logout, Warteschlange und das Ergänzen einer `config.yml` von 1.9.0. Die Duelle zwischen Spielern wurden vollständig erneut geprüft. **Nicht** geprüft sind das Aussehen der NPCs in einem echten Client und Kämpfe gegen NPCs auf Bedrock.
+- **1.11.0:** auf Paper 26.3 (Build 273) mit zwei simulierten Java-Spielern geprüft: Quest-Menüs, Questgeberin, Zählen von Nahkampf, Bogen und Artefakten, eine ganze Mission zu zweit, Arena-Sieg gegen einen NPC, Kristalle, Abholen (auch mit vollem Lager), Tageswechsel, Neuverbinden, Reload und das Ergänzen einer `shops.yml` von 1.10.0. **Nicht** geprüft sind Bedrock-Spieler, das Aussehen in einem echten Client und die Höhe der Belohnungen im laufenden Spiel.
 - **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.
 
 ## Änderungen
 
+- **1.11.0:** Quests mit Belohnungen: täglich, wöchentlich, Abenteuer für jede Mission und Meilensteine. Neu sind `/dc quests`, die Händlerin *Botin Runa* (`/dc shop setzen questgeberin`, wird in vorhandener `shops.yml` ergänzt) und die Datei `quests.yml`.
 - **1.10.0:** NPC-Gegner in Spielerform für die PvP-Arena. Können und Ausrüstung samt Artefakten, Tränken, Stärke und Verzauberungen stellst du in einem Menü ein. Der NPC setzt alles selbst ein. Neu sind `/dc arena npc` und der Block `npc` unter `arena` in `config.yml` (wird in vorhandenen Dateien automatisch ergänzt).
 - **1.9.0:** PvP-Arena mit Score-System, erreichbar über den Kartentisch oder `/dc arena`: Duelle eins gegen eins mit Gegnersuche, Herausforderungen und Rangliste. Siege gegen Spieler mit höherem Score bringen mehr Punkte und eine bessere Belohnung, Verlierer verlieren nichts. Neu sind die Arena *Klingenrund* und der Abschnitt `arena` in `config.yml` (wird in vorhandenen Dateien automatisch ergänzt). Außerhalb der Duelle bleibt PvP im Dungeon aus.
 - **1.8.0:** Bedrock-Spieler (über Geyser und Floodgate) können mitspielen: eigenes Bedrock-Pack mit allen Item-Bildern und Rüstungen, Bosse, Effekte und Geschenke-Deko als Block-Modelle, lesbare Anzeige und Menüs, Einladungen als Fenster. Dritter Trank und Zerlegen sind ohne Taste F bzw. Sondertasten erreichbar. Neu sind `/dc bedrock` und der Abschnitt `bedrock` in `config.yml`. Für Java-Spieler ändert sich nichts, außer dass Helm, Hose und Stiefel eigene Item-Bilder haben.

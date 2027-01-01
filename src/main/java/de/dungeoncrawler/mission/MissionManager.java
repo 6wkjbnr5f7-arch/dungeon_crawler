@@ -218,6 +218,12 @@ public final class MissionManager implements Listener {
         return 0;
     }
 
+    /** Spieler im Durchgang mit dieser ID (steht als Keys.RUN an den Gegnern); leer, wenn es ihn nicht gibt. */
+    public List<Player> playersOf(String runId) {
+        if (runId != null) for (MissionRun run : runs) if (run.id.toString().equals(runId)) return players(run);
+        return List.of();
+    }
+
     /** Läuft gerade ein Durchgang dieser Mission? */
     public boolean running(String missionId) {
         for (MissionRun r : runs) if (r.def.id().equals(missionId)) return true;
@@ -657,6 +663,7 @@ public final class MissionManager implements Listener {
             p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 60, 0.6, 1, 0.6, 0.3);
             Text.send(p, "<gold>Belohnung:</gold> " + crystals + " Kristalle, " + xp + " EP"
                     + (got.isEmpty() ? "" : ", " + String.join(", ", got)) + " <dark_gray>(Lager)");
+            plugin.quests().onMission(p, run);
         }
         updateBar(run, "<green>Geschafft! Rückkehr ins Lager ...");
     }

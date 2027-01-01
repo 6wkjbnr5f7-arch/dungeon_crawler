@@ -1,0 +1,536 @@
+# ============================================================
+#  Quests. Übersicht im Spiel: /dc quests, am Kartentisch, im Ausrüstungsmenü oder bei der Questgeberin
+#  (/dc shop setzen questgeberin). Ist eine Quest geschafft, holt man die Belohnung dort ab.
+#
+#  group:   DAILY     tägliche Quest: jeder Spieler bekommt jeden Tag eine zufällige Auswahl
+#           WEEKLY    wöchentliche Quest: neue Auswahl jeden Montag
+#           STORY     Abenteuer: einmalig, immer offen
+#           MILESTONE Meilenstein: einmalig, immer offen, zählt über lange Zeit
+#  goal:    KILL      Gegner besiegen. In Missionen zählt jeder besiegte Gegner für die ganze Gruppe.
+#             target: any | elite (Spezialgegner) | boss | Monstertyp (ZOMBIE) | ID aus mobs.yml (kryos), auch als Liste
+#             weapon: MELEE | RANGED | ARTIFACT (optional; zählt dann nur für den, der den letzten Treffer setzt)
+#           MISSION   Missionen schaffen
+#             target: Missions-ID oder Liste (ohne Angabe: jede Mission)
+#             difficulty: mindestens dieser Schwierigkeitsgrad (IDs aus config.yml, optional)
+#             flawless: true = die Gruppe darf kein Leben verlieren
+#           CRYSTALS  Kristalle aufsammeln
+#           ARENA     Kämpfe in der PvP-Arena gewinnen (target: player oder npc, ohne Angabe beides)
+#  amount:  wie oft bzw. wie viele
+#  level / max-level: tägliche und wöchentliche Quests kommen nur für Spieler dieser Stufen in die Auswahl
+#  reward:  crystals, xp, points (Verzauberungspunkte), item (random = zufälliges Item, sonst eine ID aus items.yml)
+#  enabled: false = Quest abschalten (gelöschte Quests ergänzt ein Neustart wieder)
+# ============================================================
+settings:
+  enabled: true
+  # So viele Quests gleichzeitig (jeweils höchstens 5)
+  daily-count: 3
+  weekly-count: 2
+  # Uhrzeit (Stunde, Serverzeit), zu der ein neuer Quest-Tag beginnt; Wochen-Quests wechseln montags
+  reset-hour: 4
+  # Kristalle und Erfahrung der täglichen und wöchentlichen Quests steigen pro Stufe des Spielers um diesen Anteil
+  level-bonus: 0.04
+
+quests:
+  # --- Täglich
+  monsterjagd:
+    name: 'Monsterjagd'
+    icon: IRON_SWORD
+    description: 'Besiege 30 Gegner.'
+    group: DAILY
+    goal: KILL
+    target: any
+    amount: 30
+    reward: {crystals: 50, xp: 40}
+  grossreinemachen:
+    name: 'Großreinemachen'
+    icon: BRUSH
+    description: 'Besiege 60 Gegner.'
+    group: DAILY
+    goal: KILL
+    target: any
+    amount: 60
+    level: 5
+    reward: {crystals: 85, xp: 70}
+  untotenplage:
+    name: 'Untotenplage'
+    icon: ROTTEN_FLESH
+    description: 'Besiege 15 Zombies, Wüstenzombies oder Ertrunkene.'
+    group: DAILY
+    goal: KILL
+    target: [ZOMBIE, HUSK, DROWNED, ZOMBIE_VILLAGER]
+    amount: 15
+    reward: {crystals: 45, xp: 40}
+  klappergestelle:
+    name: 'Klappergestelle'
+    icon: BONE
+    description: 'Besiege 8 Skelette aller Art.'
+    group: DAILY
+    goal: KILL
+    target: [SKELETON, STRAY, BOGGED, WITHER_SKELETON]
+    amount: 8
+    level: 2
+    reward: {crystals: 50, xp: 40}
+  achtbeiner:
+    name: 'Achtbeiner'
+    icon: STRING
+    description: 'Besiege 6 Spinnen.'
+    group: DAILY
+    goal: KILL
+    target: [SPIDER, CAVE_SPIDER, nebelweber]
+    amount: 6
+    reward: {crystals: 45, xp: 40}
+  kopfgeld:
+    name: 'Kopfgeld'
+    icon: CROSSBOW
+    description: 'Besiege 5 Plünderer, Diener oder Magier.'
+    group: DAILY
+    goal: KILL
+    target: [PILLAGER, VINDICATOR, EVOKER]
+    amount: 5
+    level: 2
+    reward: {crystals: 55, xp: 45}
+  klingentanz:
+    name: 'Klingentanz'
+    icon: GOLDEN_SWORD
+    description: 'Besiege 20 Gegner im Nahkampf.'
+    group: DAILY
+    goal: KILL
+    target: any
+    weapon: MELEE
+    amount: 20
+    reward: {crystals: 50, xp: 40}
+  scharfes-auge:
+    name: 'Scharfes Auge'
+    icon: BOW
+    description: 'Besiege 12 Gegner mit Bogen oder Armbrust.'
+    group: DAILY
+    goal: KILL
+    target: any
+    weapon: RANGED
+    amount: 12
+    reward: {crystals: 55, xp: 45}
+  runenmacht:
+    name: 'Runenmacht'
+    icon: ECHO_SHARD
+    description: 'Besiege 8 Gegner mit Artefakten.'
+    group: DAILY
+    goal: KILL
+    target: any
+    weapon: ARTIFACT
+    amount: 8
+    level: 2
+    reward: {crystals: 60, xp: 45}
+  besondere-beute:
+    name: 'Besondere Beute'
+    icon: ENDER_EYE
+    description: 'Besiege 3 Spezialgegner.'
+    group: DAILY
+    goal: KILL
+    target: elite
+    amount: 3
+    level: 3
+    reward: {crystals: 70, xp: 55}
+  chefsache:
+    name: 'Chefsache'
+    icon: WITHER_SKELETON_SKULL
+    description: 'Besiege einen Boss.'
+    group: DAILY
+    goal: KILL
+    target: boss
+    amount: 1
+    reward: {crystals: 65, xp: 50}
+  auf-achse:
+    name: 'Auf Achse'
+    icon: MAP
+    description: 'Schaffe eine Mission.'
+    group: DAILY
+    goal: MISSION
+    amount: 1
+    reward: {crystals: 50, xp: 40}
+  doppelschicht:
+    name: 'Doppelschicht'
+    icon: LANTERN
+    description: 'Schaffe zwei Missionen.'
+    group: DAILY
+    goal: MISSION
+    amount: 2
+    level: 3
+    reward: {crystals: 90, xp: 70}
+  unversehrt:
+    name: 'Unversehrt'
+    icon: GOLDEN_APPLE
+    description: 'Schaffe eine Mission, ohne ein Leben zu verlieren.'
+    group: DAILY
+    goal: MISSION
+    flawless: true
+    amount: 1
+    reward: {crystals: 75, xp: 55}
+  harter-gang:
+    name: 'Harter Gang'
+    icon: NETHERITE_SCRAP
+    description: 'Schaffe eine Mission auf Schwer oder Albtraum.'
+    group: DAILY
+    goal: MISSION
+    difficulty: schwer
+    amount: 1
+    level: 6
+    reward: {crystals: 100, xp: 75}
+  kristallsucher:
+    name: 'Kristallsucher'
+    icon: AMETHYST_SHARD
+    description: 'Sammle 40 Kristalle auf.'
+    group: DAILY
+    goal: CRYSTALS
+    amount: 40
+    reward: {crystals: 45, xp: 40}
+  arenaluft:
+    name: 'Arenaluft'
+    icon: SHIELD
+    description: 'Gewinne einen Kampf in der Arena.'
+    group: DAILY
+    goal: ARENA
+    amount: 1
+    level: 2
+    reward: {crystals: 50, xp: 40}
+
+  # --- Wöchentlich
+  grosse-jagd:
+    name: 'Die große Jagd'
+    icon: DIAMOND_SWORD
+    description: 'Besiege 250 Gegner.'
+    group: WEEKLY
+    goal: KILL
+    target: any
+    amount: 250
+    reward: {crystals: 250, xp: 220, points: 1, item: random}
+  elitejaeger:
+    name: 'Elitejäger'
+    icon: SPYGLASS
+    description: 'Besiege 20 Spezialgegner.'
+    group: WEEKLY
+    goal: KILL
+    target: elite
+    amount: 20
+    level: 4
+    reward: {crystals: 280, xp: 240, points: 1, item: random}
+  koenigsstuerzer:
+    name: 'Königsstürzer'
+    icon: GOLDEN_HELMET
+    description: 'Besiege 5 Bosse.'
+    group: WEEKLY
+    goal: KILL
+    target: boss
+    amount: 5
+    reward: {crystals: 260, xp: 220, points: 1, item: random}
+  dauerlauf:
+    name: 'Dauerlauf'
+    icon: LEATHER_BOOTS
+    description: 'Schaffe 8 Missionen.'
+    group: WEEKLY
+    goal: MISSION
+    amount: 8
+    reward: {crystals: 300, xp: 250, points: 1, item: random}
+  makellose-woche:
+    name: 'Makellose Woche'
+    icon: DIAMOND
+    description: 'Schaffe 3 Missionen, ohne ein Leben zu verlieren.'
+    group: WEEKLY
+    goal: MISSION
+    flawless: true
+    amount: 3
+    reward: {crystals: 260, xp: 220, points: 1, item: random}
+  schwere-stiefel:
+    name: 'Schwere Stiefel'
+    icon: NETHERITE_BOOTS
+    description: 'Schaffe 4 Missionen auf Schwer oder Albtraum.'
+    group: WEEKLY
+    goal: MISSION
+    difficulty: schwer
+    amount: 4
+    level: 8
+    reward: {crystals: 350, xp: 280, points: 2, item: random}
+  hortbildung:
+    name: 'Hortbildung'
+    icon: CHEST
+    description: 'Sammle 300 Kristalle auf.'
+    group: WEEKLY
+    goal: CRYSTALS
+    amount: 300
+    reward: {crystals: 240, xp: 200, points: 1, item: random}
+  arenawoche:
+    name: 'Arenawoche'
+    icon: IRON_CHESTPLATE
+    description: 'Gewinne 5 Kämpfe in der Arena.'
+    group: WEEKLY
+    goal: ARENA
+    amount: 5
+    level: 3
+    reward: {crystals: 240, xp: 200, points: 1, item: random}
+
+  # --- Abenteuer (in der Reihenfolge der Missionen)
+  der-hahn-kraeht-wieder:
+    name: 'Der Hahn kräht wieder'
+    icon: HAY_BLOCK
+    description: 'Schaffe die Mission „Verlassener Hof“.'
+    group: STORY
+    goal: MISSION
+    target: verlassener-hof
+    amount: 1
+    reward: {crystals: 50, xp: 60, points: 1, item: holzfaelleraxt}
+  pilzsammler:
+    name: 'Pilzsammler'
+    icon: RED_MUSHROOM
+    description: 'Schaffe die Mission „Pilzgrotte“.'
+    group: STORY
+    goal: MISSION
+    target: pilzgrotte
+    amount: 1
+    reward: {crystals: 60, xp: 70, points: 1, item: pilgerkutte}
+  beute-der-raeuber:
+    name: 'Beute der Räuber'
+    icon: CROSSBOW
+    description: 'Schaffe die Mission „Räuberlager“.'
+    group: STORY
+    goal: MISSION
+    target: raeuberlager
+    amount: 1
+    reward: {crystals: 80, xp: 80, points: 1, item: dornenbogen}
+  licht-im-stollen:
+    name: 'Licht im Stollen'
+    icon: IRON_PICKAXE
+    description: 'Schaffe die Mission „Verfallene Mine“.'
+    group: STORY
+    goal: MISSION
+    target: verfallene-mine
+    amount: 1
+    reward: {crystals: 100, xp: 100, points: 1, item: felsbrecher}
+  fadenriss:
+    name: 'Fadenriss'
+    icon: SPIDER_EYE
+    description: 'Schaffe die Mission „Nebelforst“.'
+    group: STORY
+    goal: MISSION
+    target: nebelforst
+    amount: 1
+    reward: {crystals: 130, xp: 120, points: 1, item: nebelklinge}
+  morgen-ueber-dem-moor:
+    name: 'Morgen über dem Moor'
+    icon: LILY_PAD
+    description: 'Schaffe die Mission „Sumpfwacht“.'
+    group: STORY
+    goal: MISSION
+    target: sumpfwacht
+    amount: 1
+    reward: {crystals: 150, xp: 140, points: 1, item: wurzelstab}
+  ruhet-in-frieden:
+    name: 'Ruhet in Frieden'
+    icon: SKELETON_SKULL
+    description: 'Schaffe die Mission „Vergessene Gruft“.'
+    group: STORY
+    goal: MISSION
+    target: vergessene-gruft
+    amount: 1
+    reward: {crystals: 180, xp: 160, points: 1, item: richtbeil}
+  feuerprobe:
+    name: 'Feuerprobe'
+    icon: MAGMA_BLOCK
+    description: 'Schaffe die Mission „Glutschlund“.'
+    group: STORY
+    goal: MISSION
+    target: glutschlund
+    amount: 1
+    reward: {crystals: 210, xp: 180, points: 1, item: glutmeteor}
+  eisbrecher:
+    name: 'Eisbrecher'
+    icon: BLUE_ICE
+    description: 'Schaffe die Mission „Frostzitadelle“.'
+    group: STORY
+    goal: MISSION
+    target: frostzitadelle
+    amount: 1
+    reward: {crystals: 240, xp: 200, points: 1, item: frostklinge}
+  gipfelstuermer:
+    name: 'Gipfelstürmer'
+    icon: FEATHER
+    description: 'Schaffe die Mission „Sturmspitze“.'
+    group: STORY
+    goal: MISSION
+    target: sturmspitze
+    amount: 1
+    reward: {crystals: 250, xp: 220, points: 1, item: sturmbogen}
+  die-zeit-steht-still:
+    name: 'Die Zeit steht still'
+    icon: COPPER_BLOCK
+    description: 'Schaffe die Mission „Uhrwerkhallen“.'
+    group: STORY
+    goal: MISSION
+    target: uhrwerkhallen
+    amount: 1
+    reward: {crystals: 300, xp: 250, points: 1, item: zahnradhammer}
+  ebbe-und-flut:
+    name: 'Ebbe und Flut'
+    icon: PRISMARINE_SHARD
+    description: 'Schaffe die Mission „Gezeitentempel“.'
+    group: STORY
+    goal: MISSION
+    target: gezeitentempel
+    amount: 1
+    reward: {crystals: 320, xp: 270, points: 1, item: sirenenbogen}
+  sonnenuntergang:
+    name: 'Sonnenuntergang'
+    icon: GOLD_BLOCK
+    description: 'Schaffe die Mission „Sonnengrab“.'
+    group: STORY
+    goal: MISSION
+    target: sonnengrab
+    amount: 1
+    reward: {crystals: 350, xp: 300, points: 1, item: zeitsanduhr}
+  scherben-bringen-glueck:
+    name: 'Scherben bringen Glück'
+    icon: AMETHYST_SHARD
+    description: 'Schaffe die Mission „Kristallkluft“.'
+    group: STORY
+    goal: MISSION
+    target: kristallkluft
+    amount: 1
+    reward: {crystals: 400, xp: 330, points: 1, item: kristallweste}
+  letzte-heuer:
+    name: 'Letzte Heuer'
+    icon: BELL
+    description: 'Schaffe die Mission „Nebelhafen“.'
+    group: STORY
+    goal: MISSION
+    target: nebelhafen
+    amount: 1
+    reward: {crystals: 450, xp: 400, points: 1, item: sternenanker}
+
+  # --- Meilensteine
+  jaeger-1:
+    name: 'Jäger'
+    icon: STONE_SWORD
+    description: 'Besiege 100 Gegner.'
+    group: MILESTONE
+    goal: KILL
+    target: any
+    amount: 100
+    reward: {crystals: 100, xp: 80, points: 1}
+  jaeger-2:
+    name: 'Erfahrener Jäger'
+    icon: IRON_SWORD
+    description: 'Besiege 500 Gegner.'
+    group: MILESTONE
+    goal: KILL
+    target: any
+    amount: 500
+    reward: {crystals: 300, xp: 250, points: 2, item: random}
+  jaeger-3:
+    name: 'Legende der Jagd'
+    icon: NETHERITE_SWORD
+    description: 'Besiege 2500 Gegner.'
+    group: MILESTONE
+    goal: KILL
+    target: any
+    amount: 2500
+    reward: {crystals: 1000, xp: 800, points: 5, item: random}
+  spezialist-1:
+    name: 'Spezialist'
+    icon: ENDER_EYE
+    description: 'Besiege 25 Spezialgegner.'
+    group: MILESTONE
+    goal: KILL
+    target: elite
+    amount: 25
+    reward: {crystals: 150, xp: 120, points: 1}
+  spezialist-2:
+    name: 'Meisterspezialist'
+    icon: SPYGLASS
+    description: 'Besiege 150 Spezialgegner.'
+    group: MILESTONE
+    goal: KILL
+    target: elite
+    amount: 150
+    reward: {crystals: 600, xp: 500, points: 3, item: random}
+  bossbezwinger-1:
+    name: 'Bossbezwinger'
+    icon: WITHER_SKELETON_SKULL
+    description: 'Besiege 10 Bosse.'
+    group: MILESTONE
+    goal: KILL
+    target: boss
+    amount: 10
+    reward: {crystals: 200, xp: 160, points: 1, item: random}
+  bossbezwinger-2:
+    name: 'Schrecken der Bosse'
+    icon: DRAGON_HEAD
+    description: 'Besiege 75 Bosse.'
+    group: MILESTONE
+    goal: KILL
+    target: boss
+    amount: 75
+    reward: {crystals: 900, xp: 700, points: 4, item: random}
+  abenteurer-1:
+    name: 'Abenteurer'
+    icon: MAP
+    description: 'Schaffe 10 Missionen.'
+    group: MILESTONE
+    goal: MISSION
+    amount: 10
+    reward: {crystals: 200, xp: 160, points: 1, item: random}
+  abenteurer-2:
+    name: 'Weltenwanderer'
+    icon: FILLED_MAP
+    description: 'Schaffe 75 Missionen.'
+    group: MILESTONE
+    goal: MISSION
+    amount: 75
+    reward: {crystals: 900, xp: 700, points: 4, item: random}
+  unberuehrbar:
+    name: 'Unberührbar'
+    icon: GOLDEN_APPLE
+    description: 'Schaffe 15 Missionen, ohne ein Leben zu verlieren.'
+    group: MILESTONE
+    goal: MISSION
+    flawless: true
+    amount: 15
+    reward: {crystals: 500, xp: 400, points: 2, item: random}
+  albtraumwandler:
+    name: 'Albtraumwandler'
+    icon: PHANTOM_MEMBRANE
+    description: 'Schaffe 5 Missionen auf Albtraum.'
+    group: MILESTONE
+    goal: MISSION
+    difficulty: albtraum
+    amount: 5
+    reward: {crystals: 700, xp: 500, points: 3, item: random}
+  schatzmeister-1:
+    name: 'Sammler'
+    icon: AMETHYST_SHARD
+    description: 'Sammle 500 Kristalle auf.'
+    group: MILESTONE
+    goal: CRYSTALS
+    amount: 500
+    reward: {crystals: 150, xp: 120, points: 1}
+  schatzmeister-2:
+    name: 'Schatzmeister'
+    icon: AMETHYST_CLUSTER
+    description: 'Sammle 5000 Kristalle auf.'
+    group: MILESTONE
+    goal: CRYSTALS
+    amount: 5000
+    reward: {crystals: 800, xp: 600, points: 3, item: random}
+  gladiator-1:
+    name: 'Gladiator'
+    icon: SHIELD
+    description: 'Gewinne 10 Kämpfe in der Arena.'
+    group: MILESTONE
+    goal: ARENA
+    amount: 10
+    reward: {crystals: 200, xp: 160, points: 1, item: random}
+  gladiator-2:
+    name: 'Liebling der Menge'
+    icon: GOLDEN_CHESTPLATE
+    description: 'Gewinne 50 Kämpfe in der Arena.'
+    group: MILESTONE
+    goal: ARENA
+    amount: 50
+    reward: {crystals: 700, xp: 500, points: 3, item: random}

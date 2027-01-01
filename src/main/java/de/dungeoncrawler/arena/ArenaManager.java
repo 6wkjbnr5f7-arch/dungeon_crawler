@@ -725,6 +725,7 @@ public final class ArenaManager implements Listener {
             Text.send(winner, "<dark_gray>Weniger Belohnung, weil du " + (npc ? "NPCs" : loserName) + " in der letzten Zeit schon mehrmals besiegt hast.");
         }
         winner.playSound(winner.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1f);
+        plugin.quests().onArenaWin(winner, npc);
         winner.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, winner.getLocation().add(0, 1, 0), 60, 0.6, 1, 0.6, 0.3);
     }
 
