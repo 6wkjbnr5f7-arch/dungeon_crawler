@@ -49,7 +49,7 @@ public final class Sturmspitze {
             }
         }
         o.getWorld().playSound(o, Sound.ENTITY_BREEZE_WIND_BURST, 1.5f, 0.8f);
-        for (Player p : Fx.players(o, r)) {
+        for (LivingEntity p : Fx.foes(am, o, r)) {
             if (!Fx.inCone(o, dir, p.getLocation(), r, deg)) continue;
             if (dmg > 0) Fx.hurt(p, dmg, am.entity);
             Fx.knock(p, o, push, 0.55);
@@ -128,13 +128,13 @@ public final class Sturmspitze {
                 am.phase = 2;
                 am.model.setBlock("schwinge", Material.BLUE_WOOL);
                 am.model.setBlock("schopf", Material.BLUE_WOOL);
-                for (Player p : near(am, 40)) Titles.show(p, "<aqua>Der Sturm erwacht!", "<gray>Kaskarr ruft seine Federlinge", 200, 1500, 400);
+                for (Player p : viewers(am, 40)) Titles.show(p, "<aqua>Der Sturm erwacht!", "<gray>Kaskarr ruft seine Federlinge", 200, 1500, 400);
                 for (int i = 0; i < 3; i++) mobs.summon(am, "federling", Kit.around(l, 3, i * 2.1).add(0, 1.5, 0), null);
                 am.cooldown = 30;
                 return;
             }
             if (am.busy || --am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null) return;
             double d = dist(am, t);
             int roll = rnd().nextInt(100);
@@ -144,7 +144,7 @@ public final class Sturmspitze {
             else feathers(am);
         }
 
-        private void wings(ActiveMob am, Player t) {
+        private void wings(ActiveMob am, LivingEntity t) {
             freeze(am, true);
             Vector dir = Kit.face(am, t.getLocation());
             Location o = am.entity.getLocation();
@@ -159,7 +159,7 @@ public final class Sturmspitze {
             });
         }
 
-        private void dive(ActiveMob am, Player t) {
+        private void dive(ActiveMob am, LivingEntity t) {
             freeze(am, true);
             Vector dir = Kit.face(am, t.getLocation());
             Location o = am.entity.getLocation();
@@ -185,7 +185,7 @@ public final class Sturmspitze {
                         at.setDirection(dir);
                         if (at.clone().add(0, 0.5, 0).getBlock().isPassable()) am.entity.teleport(at);
                         at.getWorld().spawnParticle(Particle.CLOUD, at.clone().add(0, 1, 0), 3, 0.4, 0.3, 0.4, 0.02);
-                        for (Player p : Fx.players(at, 1.8)) {
+                        for (LivingEntity p : Fx.foes(am, at, 1.8)) {
                             if (once.add(p.getUniqueId())) {
                                 hit(am, p, 10);
                                 Fx.knock(p, at, 1.0, 0.6);
@@ -205,14 +205,14 @@ public final class Sturmspitze {
             Location from = am.entity.getLocation().add(0, 4, 0);
             sound(from, Sound.ENTITY_PHANTOM_FLAP, 2f, 1.2f);
             int wind = 24;
-            for (Player p : near(am, 24)) {
+            for (LivingEntity p : near(am, 24)) {
                 int n = am.phase >= 2 ? 3 : 2;
                 for (int i = 0; i < n; i++) {
                     Location c = i == 0 ? p.getLocation() : Kit.around(p.getLocation(), rnd().nextDouble(2, 4), rnd().nextDouble(Math.PI * 2));
                     Fx.telegraphCircle(plugin(), c, 1.6, wind + i * 4, WIND, am::alive, () -> {});
                     Fx.lob(plugin(), from, c, Material.WHITE_WOOL, wind + i * 4, 3, am::alive, () -> {
                         c.getWorld().spawnParticle(Particle.CLOUD, c.clone().add(0, 0.3, 0), 12, 0.6, 0.1, 0.6, 0.02);
-                        for (Player pl : Fx.players(c, 1.6)) hit(am, pl, 6);
+                        for (LivingEntity pl : Fx.foes(am, c, 1.6)) hit(am, pl, 6);
                     });
                 }
             }
@@ -228,7 +228,7 @@ public final class Sturmspitze {
         private void tornado(ActiveMob am) {
             freeze(am, true);
             Location c = am.entity.getLocation();
-            for (Player p : near(am, 30)) HudTask.notice(p, "<aqua>Wirbelsturm! Lauf gegen den Wind aus dem blauen Kreis.");
+            for (Player p : viewers(am, 30)) HudTask.notice(p, "<aqua>Wirbelsturm! Lauf gegen den Wind aus dem blauen Kreis.");
             sound(c, Sound.ITEM_ELYTRA_FLYING, 2f, 0.6f);
             new BukkitRunnable() {
                 int t;
@@ -244,7 +244,7 @@ public final class Sturmspitze {
                         double r = 1 + (t % 20) * 0.3;
                         c.getWorld().spawnParticle(Particle.CLOUD, c.clone().add(Math.cos(a) * r, 0.5 + i * 0.6, Math.sin(a) * r), 1, 0, 0, 0, 0);
                     }
-                    for (Player p : Fx.players(c, 12)) {
+                    for (LivingEntity p : Fx.foes(am, c, 12)) {
                         Vector pull = c.toVector().subtract(p.getLocation().toVector()).setY(0);
                         if (pull.lengthSquared() > 1) p.setVelocity(p.getVelocity().add(pull.normalize().multiply(0.09)));
                     }
@@ -254,7 +254,7 @@ public final class Sturmspitze {
             Fx.telegraphCircle(plugin(), c, 4, 60, STORM, am::alive, () -> {
                 sound(c, Sound.ENTITY_BREEZE_WIND_BURST, 2f, 0.5f);
                 c.getWorld().spawnParticle(Particle.GUST_EMITTER_LARGE, c.clone().add(0, 1, 0), 1);
-                for (Player p : Fx.players(c, 4)) {
+                for (LivingEntity p : Fx.foes(am, c, 4)) {
                     hit(am, p, 12);
                     Fx.knock(p, c, 1.4, 0.9);
                 }
@@ -273,7 +273,7 @@ public final class Sturmspitze {
             Fx.telegraphCircle(plugin(), l, 9, 30, STORM, () -> true, () -> {
                 l.getWorld().spawnParticle(Particle.GUST_EMITTER_LARGE, l.clone().add(0, 1, 0), 3, 1, 0.5, 1, 0);
                 sound(l, Sound.ENTITY_BREEZE_WIND_BURST, 2f, 0.4f);
-                for (Player p : Fx.players(l, 9)) {
+                for (LivingEntity p : Fx.foes(am, l, 9)) {
                     p.setNoDamageTicks(0);
                     p.damage(5);
                     Fx.knock(p, l, 2.2, 1.0);
@@ -365,7 +365,7 @@ public final class Sturmspitze {
             Kit.walk(am, 20, null);
             if (am.age % 10 == 0) am.entity.getWorld().spawnParticle(Particle.CLOUD, am.entity.getLocation().add(0, 0.2, 0), 1, 0.3, 0, 0.3, 0.01);
             if (--am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 7) {
                 am.cooldown = 15;
                 return;
@@ -425,7 +425,7 @@ public final class Sturmspitze {
             Kit.walk(am, 14, null);
             if (am.age % 8 == 0) am.entity.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, am.entity.getLocation().add(-0.4, 2, 0.2), 2, 0.1, 0.1, 0.1, 0.02);
             if (--am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 20) {
                 am.cooldown = 20;
                 return;
@@ -448,7 +448,7 @@ public final class Sturmspitze {
             Fx.line(am.entity.getLocation().add(-0.4, 2, 0), c.clone().add(0, 1, 0), STORM, 0.8);
             Fx.telegraphCircle(plugin(), c, 1.8, 24, STORM, am::alive, () -> {
                 c.getWorld().strikeLightningEffect(c);
-                for (Player p : Fx.players(c, 1.8)) hit(am, p, 6);
+                for (LivingEntity p : Fx.foes(am, c, 1.8)) hit(am, p, 6);
             });
         }
     }

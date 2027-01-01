@@ -58,33 +58,46 @@ public final class NpcSetup {
 
     /** Einstellung aus dem Profil; ohne gespeicherte eine einfache, passend zur Stärke des Spielers. */
     public static NpcSetup load(DungeonCrawler plugin, Profile prof) {
-        NpcSetup s = new NpcSetup();
-        String[] f = prof.npcSetup.split(";", -1);
-        if (f.length != 9) {
+        NpcSetup s = parse(prof.npcSetup);
+        if (s == null) {
+            s = new NpcSetup();
             s.apply(plugin, prof, Preset.EINFACH);
-            return s;
         }
+        s.dropUnknown(plugin);
+        return s;
+    }
+
+    private static NpcSetup parse(String line) {
+        NpcSetup s = new NpcSetup();
+        String[] f = line.split(";", -1);
+        if (f.length != 9) return null;
         try {
             s.skill = NpcSkill.at(Integer.parseInt(f[0]));
             s.mirror = Boolean.parseBoolean(f[1]);
             s.power = Math.clamp(Integer.parseInt(f[2]), 1, MAX_POWER);
             s.enchant = Math.clamp(Integer.parseInt(f[3]), 0, Ench.MAX_LEVEL);
         } catch (NumberFormatException e) {
-            s.apply(plugin, prof, Preset.EINFACH);
-            return s;
+            return null;
         }
         s.melee = f[4];
         s.ranged = f[5];
         s.armor = f[6];
         fill(s.artifacts, f[7]);
         fill(s.tonics, f[8]);
-        s.dropUnknown(plugin);
         return s;
     }
 
-    public void save(Profile prof) {
-        prof.npcSetup = String.join(";", String.valueOf(skill.ordinal()), String.valueOf(mirror), String.valueOf(power),
+    private String line() {
+        return String.join(";", String.valueOf(skill.ordinal()), String.valueOf(mirror), String.valueOf(power),
                 String.valueOf(enchant), melee, ranged, armor, String.join(",", artifacts), String.join(",", tonics));
+    }
+
+    public NpcSetup copy() {
+        return parse(line());
+    }
+
+    public void save(Profile prof) {
+        prof.npcSetup = line();
         prof.dirty = true;
     }
 

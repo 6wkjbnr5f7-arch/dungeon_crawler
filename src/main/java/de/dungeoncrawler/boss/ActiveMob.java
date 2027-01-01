@@ -23,6 +23,8 @@ public final class ActiveMob {
     /** Missionsdurchgang (oder null außerhalb von Missionen). */
     public String runId;
     public double dmgMult = 1;
+    /** Kämpft in einem Arena-Team (auch Beschwörungen eines Teammitglieds). */
+    public boolean arena;
 
     public int age;
     public int cooldown = 60;
@@ -45,8 +47,9 @@ public final class ActiveMob {
         return a == null ? 1 : entity.getHealth() / a.getValue();
     }
 
-    public Player target() {
-        if (entity instanceof Mob m && m.getTarget() instanceof Player p && p.isValid() && !p.isDead()) return p;
+    /** Ziel, auf das er seine Fähigkeiten richtet: ein Spieler, in der Arena jeder aus dem gegnerischen Team. */
+    public LivingEntity target() {
+        if (entity instanceof Mob m && m.getTarget() instanceof LivingEntity p && (p instanceof Player || arena) && p.isValid() && !p.isDead()) return p;
         return null;
     }
 

@@ -5,8 +5,6 @@ import de.dungeoncrawler.boss.BlockModel;
 import de.dungeoncrawler.boss.CustomMobs;
 import de.dungeoncrawler.boss.Fx;
 import de.dungeoncrawler.boss.MobType;
-import de.dungeoncrawler.util.Text;
-import net.kyori.adventure.title.Title;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -75,7 +73,7 @@ public final class Moorkoenigin extends MobType {
         if (am.phase == 1 && hf < 0.5) {
             am.phase = 2;
             am.entity.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, PotionEffect.INFINITE_DURATION, 0, false, false));
-            for (Player p : near(am, 40)) {
+            for (Player p : viewers(am, 40)) {
                 de.dungeoncrawler.util.Titles.show(p, "<dark_green>Die Königin zürnt!", "<gray>Welche ist die echte?");
             }
             if (!am.busy) {
@@ -84,7 +82,7 @@ public final class Moorkoenigin extends MobType {
             }
         }
         if (am.busy || --am.cooldown > 0) return;
-        Player t = am.target();
+        LivingEntity t = am.target();
         if (t == null) return;
         int roll = rnd().nextInt(100);
         if (am.phase >= 2 && roll < 25) poisonRain(am);
@@ -99,7 +97,7 @@ public final class Moorkoenigin extends MobType {
         freeze(am, true);
         sound(am.entity.getLocation(), Sound.ENTITY_EVOKER_PREPARE_ATTACK, 1.2f, 0.7f);
         int wind = am.phase >= 2 ? 18 : 25;
-        for (Player p : near(am, 22)) {
+        for (LivingEntity p : near(am, 22)) {
             Location c = p.getLocation();
             Fx.telegraphCircle(plugin(), c, 1.8, wind, Fx.GREEN, am::alive, () -> {
                 sound(c, Sound.BLOCK_ROOTS_BREAK, 1.5f, 0.6f);
@@ -107,7 +105,7 @@ public final class Moorkoenigin extends MobType {
                     Location r = c.clone().add(rnd().nextDouble(-1.2, 1.2), -0.2, rnd().nextDouble(-1.2, 1.2));
                     Fx.growBlock(plugin(), r, Material.MANGROVE_ROOTS, 0.45f, rnd().nextFloat(1.2f, 2.2f), 0.45f, 60, false);
                 }
-                for (Player pl : Fx.players(c, 1.8)) {
+                for (LivingEntity pl : Fx.foes(am, c, 1.8)) {
                     hit(am, pl, 5);
                     pl.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 3, false, true, true));
                 }
@@ -125,7 +123,7 @@ public final class Moorkoenigin extends MobType {
         Location c = am.entity.getLocation();
         double max = 9;
         Fx.telegraphCircle(plugin(), c, max, 20, Fx.BROWN, am::alive, () -> {
-            List<Player> hitList = new ArrayList<>();
+            List<LivingEntity> hitList = new ArrayList<>();
             sound(c, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1.5f, 0.5f);
             new BukkitRunnable() {
                 double r = 0.5;
@@ -142,7 +140,7 @@ public final class Moorkoenigin extends MobType {
                         Location p = c.clone().add(Math.cos(a) * r, 0.2, Math.sin(a) * r);
                         p.getWorld().spawnParticle(Particle.BLOCK, p, 2, 0.1, 0.1, 0.1, 0, Material.MUD.createBlockData());
                     }
-                    for (Player p : Fx.players(c, r)) {
+                    for (LivingEntity p : Fx.foes(am, c, r)) {
                         if (hitList.contains(p) || p.getLocation().distance(c) < r - 1.2) continue;
                         hitList.add(p);
                         hit(am, p, 4);
@@ -200,7 +198,7 @@ public final class Moorkoenigin extends MobType {
     private void poisonRain(ActiveMob am) {
         freeze(am, true);
         am.entity.getWorld().playSound(am.entity.getLocation(), Sound.ENTITY_WITCH_THROW, 1.5f, 0.5f);
-        for (Player p : near(am, 25)) {
+        for (LivingEntity p : near(am, 25)) {
             for (int i = 0; i < 3; i++) {
                 Location c = ground(p.getLocation().add(rnd().nextDouble(-4, 4), 0, rnd().nextDouble(-4, 4)));
                 if (i == 0) c = p.getLocation();
@@ -209,7 +207,7 @@ public final class Moorkoenigin extends MobType {
                     target.getWorld().spawnParticle(Particle.FALLING_SPORE_BLOSSOM, target.clone().add(0, 3, 0), 40, 1.2, 0.5, 1.2, 0);
                     target.getWorld().spawnParticle(Particle.WITCH, target.clone().add(0, 0.5, 0), 40, 1.2, 0.3, 1.2, 0);
                     sound(target, Sound.ENTITY_SPLASH_POTION_BREAK, 1f, 0.7f);
-                    for (Player pl : Fx.players(target, 2.2)) {
+                    for (LivingEntity pl : Fx.foes(am, target, 2.2)) {
                         hit(am, pl, 4);
                         pl.addPotionEffect(new PotionEffect(PotionEffectType.POISON, 50, 0, false, true, true));
                     }
@@ -325,7 +323,7 @@ public final class Moorkoenigin extends MobType {
 
         @Override
         public void onAttack(ActiveMob am, EntityDamageByEntityEvent e) {
-            if (e.getEntity() instanceof Player p) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 0));
+            if (e.getEntity() instanceof LivingEntity p) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 0));
         }
     }
 }

@@ -214,8 +214,9 @@ public final class HealthBars implements Listener {
                 if (p != null && !p.isDead() && !bars.containsKey(id)) create(p, true);
             }
         }
-        LivingEntity npc = players ? plugin.arena().npcBody() : null;
-        if (npc != null && ticks % 20 == 0 && !bars.containsKey(npc.getUniqueId())) create(npc, true);
+        if (players && ticks % 20 == 0) {
+            for (LivingEntity npc : plugin.arena().npcBodies()) if (!bars.containsKey(npc.getUniqueId())) create(npc, true);
+        }
         Iterator<Bar> it = bars.values().iterator();
         while (it.hasNext()) {
             Bar b = it.next();

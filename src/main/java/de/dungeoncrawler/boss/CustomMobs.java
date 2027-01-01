@@ -136,6 +136,7 @@ public final class CustomMobs implements Listener {
 
         ActiveMob am = new ActiveMob(type, le);
         am.runId = Keys.str(le, Keys.RUN);
+        am.arena = plugin.arena().side(le) >= 0;
         am.dmgMult = Keys.dbl(le, Keys.DMG_MULT, 1.0);
         am.model = type.model();
         if (am.model != null) am.model.spawn(le.getLocation());
@@ -168,6 +169,7 @@ public final class CustomMobs implements Listener {
             var pdc = e.getPersistentDataContainer();
             if (owner.runId != null) pdc.set(Keys.RUN, PersistentDataType.STRING, owner.runId);
             pdc.set(Keys.DMG_MULT, PersistentDataType.DOUBLE, owner.dmgMult);
+            if (owner.arena) pdc.set(Keys.NOLOOT, PersistentDataType.STRING, "1");
             pdc.set(Keys.SUMMONER, PersistentDataType.STRING, owner.entity.getUniqueId().toString());
             if (configure != null) configure.accept(e);
         };
@@ -221,7 +223,11 @@ public final class CustomMobs implements Listener {
             }
             am.age++;
             if (am.model != null) am.model.follow(am.entity.getLocation(), am.entity.getBodyYaw());
-            if (am.entity instanceof Mob m && m.getTarget() == null && am.age % 10 == 0) {
+            if (am.arena && plugin.arena().frozen()) { // vor dem Startsignal und nach dem Kampf
+                if (am.bar != null && am.age % 5 == 0) updateBar(am);
+                continue;
+            }
+            if (!am.arena && am.entity instanceof Mob m && m.getTarget() == null && am.age % 10 == 0) {
                 List<Player> near = Fx.players(am.entity.getLocation(), 24);
                 for (Player p : near) {
                     if (plugin.dungeon().isActive(p)) {
@@ -313,11 +319,11 @@ public final class CustomMobs implements Listener {
     public void onDamage(EntityDamageByEntityEvent e) {
         ActiveMob victim = active.get(e.getEntity().getUniqueId());
         if (victim != null) victim.type.onHurt(victim, e);
-        if (e.isCancelled() || !(e.getEntity() instanceof Player)) return;
+        if (e.isCancelled()) return;
         Entity d = e.getDamager();
         if (d instanceof Projectile pr && pr.getShooter() instanceof Entity sh) d = sh;
         ActiveMob attacker = active.get(d.getUniqueId());
-        if (attacker != null) attacker.type.onAttack(attacker, e);
+        if (attacker != null && (e.getEntity() instanceof Player || attacker.arena)) attacker.type.onAttack(attacker, e);
     }
 
     @EventHandler(priority = EventPriority.HIGH)

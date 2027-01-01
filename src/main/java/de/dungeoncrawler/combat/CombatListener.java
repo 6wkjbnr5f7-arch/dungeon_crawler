@@ -116,6 +116,13 @@ public final class CombatListener implements Listener {
             return;
         }
 
+        // --- Arena-Monster trifft ein Monster aus dem anderen Team
+        if (attacker == null && direct instanceof LivingEntity mob && e.getEntity() instanceof LivingEntity other
+                && plugin.arena().canHit(mob, other) && Keys.str(mob, Keys.SUMMON) == null) {
+            e.setDamage(e.getDamage() * cfg("combat.mob-damage-multiplier", 4.0) * Keys.dbl(mob, Keys.DMG_MULT, 1.0) * plugin.arena().damageMultiplier());
+            return;
+        }
+
         // --- Spieler trifft ein Monster
         if (attacker == null || fighter(attacker) == null || !(e.getEntity() instanceof LivingEntity target)) return;
         if (target instanceof Player) return;

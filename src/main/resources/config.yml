@@ -190,6 +190,12 @@ arena:
     # Anteil der Belohnung oben gegen einen NPC mit mittlerem Können und gleich guter Ausrüstung (0 = keine);
     # stärkere NPCs bringen mehr, schwächere weniger
     reward-factor: 0.5
+  # Team-Kämpfe: zwei Seiten aus Spielern, NPCs und Monstern in beliebiger Mischung. Die Belohnung richtet sich nach
+  # der Stärke beider Teams; ohne Spieler im anderen Team gilt auch hier der reward-factor der NPCs
+  team:
+    enabled: true
+    # Plätze pro Team (1-6)
+    max-size: 5
 
 # ------------------------------------------------------------
 # Lebensleisten über Mobs und Spielern (nur in Dungeon-Welten)

@@ -7,12 +7,16 @@ import org.bukkit.Particle;
 import org.bukkit.Material;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import de.dungeoncrawler.DungeonCrawler;
 import de.dungeoncrawler.core.Keys;
 import org.bukkit.persistence.PersistentDataType;
 import org.joml.Matrix4f;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
@@ -40,8 +44,23 @@ public final class Fx {
         return out;
     }
 
-    /** Schaden an einem Spieler im Namen des Gegners (wird wie ein Treffer skaliert). */
-    public static void hurt(Player p, double dmg, LivingEntity source) {
+    /** Wen der Gegner im Umkreis treffen kann: Spieler, in der Arena alle aus dem anderen Team. */
+    public static List<LivingEntity> foes(ActiveMob am, Location c, double r) {
+        if (am.arena) return JavaPlugin.getPlugin(DungeonCrawler.class).arena().enemiesNear(am.entity, c, r);
+        return new ArrayList<>(players(c, r));
+    }
+
+    /** Wen Trommeln und Heilung des Gegners stärken, ihn selbst eingeschlossen: andere Gegner, in der Arena sein Team. */
+    public static List<LivingEntity> allies(ActiveMob am, double r, double height) {
+        Location l = am.entity.getLocation();
+        if (am.arena) return JavaPlugin.getPlugin(DungeonCrawler.class).arena().alliesNear(am.entity, l, r);
+        List<LivingEntity> out = new ArrayList<>();
+        for (Entity e : l.getWorld().getNearbyEntities(l, r, height, r)) if (e instanceof LivingEntity le && e instanceof Enemy) out.add(le);
+        return out;
+    }
+
+    /** Schaden an einem Ziel im Namen des Gegners (wird wie ein Treffer skaliert). */
+    public static void hurt(LivingEntity p, double dmg, LivingEntity source) {
         if (p.isDead()) return;
         p.setNoDamageTicks(0);
         p.damage(dmg, source);

@@ -95,13 +95,13 @@ public final class Sonnengrab {
                 am.model.setBlock("core", Material.SHROOMLIGHT);
                 am.model.setGlowing(true);
                 later(am, 30, () -> am.model.setGlowing(false));
-                for (Player p : near(am, 40)) Titles.show(p, "<yellow>Mittagsglut!", "<gray>Aurex brennt mit zwei Strahlen", 200, 1500, 400);
+                for (Player p : viewers(am, 40)) Titles.show(p, "<yellow>Mittagsglut!", "<gray>Aurex brennt mit zwei Strahlen", 200, 1500, 400);
                 sandlings(am, 3);
                 am.cooldown = 30;
                 return;
             }
             if (am.busy || --am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null) return;
             int roll = rnd().nextInt(100);
             if (roll < 40) beam(am, t);
@@ -111,7 +111,7 @@ public final class Sonnengrab {
         }
 
         /** Sonnenstrahl: startet in Richtung des Ziels und dreht sich um 200 Grad. */
-        private void beam(ActiveMob am, Player t) {
+        private void beam(ActiveMob am, LivingEntity t) {
             freeze(am, true);
             Vector start = Kit.face(am, t.getLocation());
             Location o = am.entity.getLocation();
@@ -119,7 +119,7 @@ public final class Sonnengrab {
             int dirSign = rnd().nextBoolean() ? 1 : -1;
             am.model.rotate("armL", 90, 10);
             sound(o, Sound.BLOCK_BEACON_POWER_SELECT, 2f, 0.8f);
-            for (Player p : near(am, 30)) HudTask.notice(p, "<yellow>Der Sonnenstrahl dreht sich – lauf mit ihm oder spring darüber!");
+            for (Player p : viewers(am, 30)) HudTask.notice(p, "<yellow>Der Sonnenstrahl dreht sich – lauf mit ihm oder spring darüber!");
             Fx.telegraphLine(plugin(), o, start, 13, 24, SUN, am::alive, () -> {});
             if (dbl) Fx.telegraphLine(plugin(), o, start.clone().multiply(-1), 13, 24, SUN, am::alive, () -> {});
             Map<UUID, Integer> lastHit = new HashMap<>();
@@ -151,7 +151,7 @@ public final class Sonnengrab {
                         for (double d = 1; d <= 13; d += 0.6) {
                             Fx.dust(eye.clone().add(dir.clone().multiply(d)).add(0, -d * 0.12, 0), SUN, 1.5f, 1, 0.02);
                         }
-                        for (Player p : Kit.inLine(o, dir, 13, 0.9)) {
+                        for (LivingEntity p : Kit.inLine(am, o, dir, 13, 0.9)) {
                             if (step - lastHit.getOrDefault(p.getUniqueId(), -100) < 10) continue;
                             if (p.getLocation().getY() > o.getY() + 1.4) continue; // drübergesprungen
                             lastHit.put(p.getUniqueId(), step);
@@ -172,7 +172,7 @@ public final class Sonnengrab {
             am.model.rotate("armR", 150, 10);
             sound(am.entity.getLocation(), Sound.BLOCK_SAND_BREAK, 2f, 0.5f);
             int wind = am.phase >= 2 ? 18 : 24;
-            for (Player p : near(am, 24)) {
+            for (LivingEntity p : near(am, 24)) {
                 for (int i = 0; i < (am.phase >= 2 ? 2 : 1); i++) {
                     Location c = i == 0 ? p.getLocation() : Kit.around(p.getLocation(), 3, rnd().nextDouble(Math.PI * 2));
                     Fx.telegraphCircle(plugin(), c, 2.0, wind + i * 8, SAND, am::alive, () -> {
@@ -181,7 +181,7 @@ public final class Sonnengrab {
                             Fx.growBlock(plugin(), Kit.around(c, rnd().nextDouble(0, 1.4), k * 1.6), Material.SMOOTH_SANDSTONE, 0.4f, 1.6f, 0.4f, 24, false);
                         }
                         c.getWorld().spawnParticle(Particle.BLOCK, c.clone().add(0, 0.5, 0), 25, 0.8, 0.4, 0.8, 0, Material.SAND.createBlockData());
-                        for (Player pl : Fx.players(c, 2.0)) {
+                        for (LivingEntity pl : Fx.foes(am, c, 2.0)) {
                             hit(am, pl, 8);
                             pl.setVelocity(pl.getVelocity().setY(0.7));
                         }
@@ -224,7 +224,7 @@ public final class Sonnengrab {
                 Fx.telegraphCircle(plugin(), c, 1.6, 30 + i * 3, SUN, () -> true, () -> {});
                 Fx.lob(plugin(), from, c, Material.GOLD_BLOCK, 30 + i * 3, 4, () -> true, () -> {
                     c.getWorld().spawnParticle(Particle.FLASH, c.clone().add(0, 0.5, 0), 1, 0, 0, 0, 0, Color.WHITE);
-                    for (Player p : Fx.players(c, 1.6)) {
+                    for (LivingEntity p : Fx.foes(am, c, 1.6)) {
                         p.setNoDamageTicks(0);
                         p.damage(5);
                     }
@@ -316,7 +316,7 @@ public final class Sonnengrab {
                 }
             }
             if (am.age % 10 != 0) return;
-            for (Player p : Fx.players(l, 3.5)) {
+            for (LivingEntity p : Fx.foes(am, l, 3.5)) {
                 p.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 30, 0, false, false, true));
                 p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 25, 1, false, false, true));
                 if (am.age % 40 == 0) hit(am, p, 2);
@@ -365,7 +365,7 @@ public final class Sonnengrab {
         public void tick(ActiveMob am) {
             Kit.walk(am, 12, null);
             if (--am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 14) {
                 am.cooldown = 20;
                 return;
@@ -391,7 +391,7 @@ public final class Sonnengrab {
                         cancel();
                         c.getWorld().playSound(c, Sound.ENTITY_EVOKER_CAST_SPELL, 1.2f, 0.6f);
                         c.getWorld().spawnParticle(Particle.WITCH, c.clone().add(0, 1, 0), 40, 1.5, 0.5, 1.5, 0.05);
-                        for (Player p : Fx.players(c, 3)) {
+                        for (LivingEntity p : Fx.foes(am, c, 3)) {
                             Fx.hurt(p, p == t ? 4 : 7, am.entity);
                             p.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 60, 0, false, false, true));
                         }

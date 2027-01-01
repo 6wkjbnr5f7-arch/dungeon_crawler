@@ -12,7 +12,7 @@ import org.bukkit.inventory.meta.SkullMeta;
 import java.util.ArrayList;
 import java.util.List;
 
-/** PvP-Arena am Kartentisch: eigener Score, Gegnersuche, Herausforderungen, NPC-Gegner und Rangliste. */
+/** PvP-Arena am Kartentisch: eigener Score, Gegnersuche, Herausforderungen, NPC-Gegner, Team-Kämpfe und Rangliste. */
 public final class ArenaMenu extends Menu {
     private static final int[] SLOTS = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
 
@@ -83,10 +83,17 @@ public final class ArenaMenu extends Menu {
             });
         }
         if (arena.npcsEnabled()) {
-            set(40, icon(Material.ARMOR_STAND, "<gold>Gegen einen NPC kämpfen", "<gray>Du bestimmst, wie gut er kämpft",
+            set(arena.teams().enabled() ? 39 : 40, icon(Material.ARMOR_STAND, "<gold>Gegen einen NPC kämpfen", "<gray>Du bestimmst, wie gut er kämpft",
                     "<gray>und welche Ausrüstung er trägt.", "", "<gray>Zählt nicht für den Score.", "<yellow>Klicken zum Einstellen"), e -> {
                 click();
                 new NpcMenu(plugin, player, theme, backTitle).open();
+            });
+        }
+        if (arena.teams().enabled()) {
+            set(arena.npcsEnabled() ? 41 : 40, icon(Material.ORANGE_BANNER, "<gold>Team-Kampf", "<gray>Zwei Teams aus Spielern, NPCs",
+                    "<gray>und Monstern, beliebig gemischt.", "", "<yellow>Klicken zum Zusammenstellen"), e -> {
+                click();
+                new TeamMenu(plugin, player, theme, backTitle).open();
             });
         }
         set(49, icon(Material.ARROW, "<gray>Zurück zu den Missionen"), e -> {

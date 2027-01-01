@@ -5,8 +5,6 @@ import de.dungeoncrawler.boss.BlockModel;
 import de.dungeoncrawler.boss.CustomMobs;
 import de.dungeoncrawler.boss.Fx;
 import de.dungeoncrawler.boss.MobType;
-import de.dungeoncrawler.util.Text;
-import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -107,7 +105,7 @@ public final class Kryos extends MobType {
                 am.data.remove("shell");
                 sound(l, Sound.BLOCK_GLASS_BREAK, 2f, 0.6f);
                 l.getWorld().spawnParticle(Particle.BLOCK, l.clone().add(0, 2, 0), 80, 1.2, 1.5, 1.2, 0, Material.ICE.createBlockData());
-                for (Player p : near(am, 30)) de.dungeoncrawler.hud.HudTask.notice(p, ("<aqua>Der Eisschild ist zerbrochen!"));
+                for (Player p : viewers(am, 30)) de.dungeoncrawler.hud.HudTask.notice(p, ("<aqua>Der Eisschild ist zerbrochen!"));
             } else {
                 shell.teleport(l);
                 if (am.age % 4 == 0) {
@@ -120,14 +118,14 @@ public final class Kryos extends MobType {
         }
         if (am.phase == 1 && am.healthFraction() < 0.5 && !am.busy) {
             am.phase = 2;
-            for (Player p : near(am, 40)) {
+            for (Player p : viewers(am, 40)) {
                 de.dungeoncrawler.util.Titles.show(p, "<aqua>Kryos ruft den ewigen Winter!", "<gray>Die Wächter kehren zurück");
             }
             shield(am);
             return;
         }
         if (am.busy || --am.cooldown > 0) return;
-        Player t = am.target();
+        LivingEntity t = am.target();
         if (t == null) return;
         double d = dist(am, t);
         int roll = rnd().nextInt(100);
@@ -159,7 +157,7 @@ public final class Kryos extends MobType {
     }
 
     /** Kegel vor ihm, dann Schwerthieb. */
-    private void swing(ActiveMob am, Player t) {
+    private void swing(ActiveMob am, LivingEntity t) {
         freeze(am, true);
         Location o = am.entity.getLocation();
         Vector dir = Fx.flatDir(o, t.getLocation());
@@ -175,7 +173,7 @@ public final class Kryos extends MobType {
                 Vector v = dir.clone().rotateAroundY(Math.toRadians(a));
                 o.getWorld().spawnParticle(Particle.SNOWFLAKE, o.clone().add(v.multiply(4)).add(0, 1, 0), 3, 0.3, 0.3, 0.3, 0.02);
             }
-            for (Player p : Fx.players(o, 7)) {
+            for (LivingEntity p : Fx.foes(am, o, 7)) {
                 if (!Fx.inCone(o, dir, p.getLocation(), 7, 120)) continue;
                 hit(am, p, 10);
                 p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 60, 1, false, true, true));
@@ -195,7 +193,7 @@ public final class Kryos extends MobType {
         am.model.rotate("armL", 120, 10);
         sound(am.entity.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 2f, 0.5f);
         int wind = am.phase >= 2 ? 16 : 22;
-        for (Player p : near(am, 22)) {
+        for (LivingEntity p : near(am, 22)) {
             List<Location> spots = new ArrayList<>();
             spots.add(p.getLocation());
             if (am.phase >= 2) {
@@ -210,7 +208,7 @@ public final class Kryos extends MobType {
                         Location s = c.clone().add(rnd().nextDouble(-0.9, 0.9), -0.3, rnd().nextDouble(-0.9, 0.9));
                         Fx.growBlock(plugin(), s, Material.ICE, 0.35f, rnd().nextFloat(1.2f, 1.9f), 0.35f, 40, false);
                     }
-                    for (Player pl : Fx.players(c, 1.6)) {
+                    for (LivingEntity pl : Fx.foes(am, c, 1.6)) {
                         hit(am, pl, 7);
                         pl.setVelocity(new Vector(0, 0.9, 0));
                     }
@@ -229,7 +227,7 @@ public final class Kryos extends MobType {
         freeze(am, true);
         Location c = am.entity.getLocation();
         sound(c, Sound.ITEM_ELYTRA_FLYING, 1.5f, 0.6f);
-        for (Player p : near(am, 30)) de.dungeoncrawler.hud.HudTask.notice(p, ("<aqua>Ein Blizzard zieht dich zu Kryos!"));
+        for (Player p : viewers(am, 30)) de.dungeoncrawler.hud.HudTask.notice(p, ("<aqua>Ein Blizzard zieht dich zu Kryos!"));
         new BukkitRunnable() {
             int t;
 
@@ -239,14 +237,14 @@ public final class Kryos extends MobType {
                     cancel();
                     if (am.alive()) {
                         freeze(am, false);
-                        Player tg = am.target();
+                        LivingEntity tg = am.target();
                         if (tg != null && dist(am, tg) < 7) swing(am, tg);
                         else am.cooldown = 30;
                     }
                     return;
                 }
                 c.getWorld().spawnParticle(Particle.SNOWFLAKE, c.clone().add(0, 2, 0), 40, 7, 2, 7, 0.05);
-                for (Player p : Fx.players(c, 15)) {
+                for (LivingEntity p : Fx.foes(am, c, 15)) {
                     Vector v = c.toVector().subtract(p.getLocation().toVector()).setY(0);
                     if (v.lengthSquared() > 4) p.setVelocity(p.getVelocity().add(v.normalize().multiply(0.13)));
                     p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 20, 0, false, false, true));
@@ -258,7 +256,7 @@ public final class Kryos extends MobType {
     }
 
     /** Phase 2: springt hoch und landet auf dem markierten Spieler. */
-    private void leap(ActiveMob am, Player t) {
+    private void leap(ActiveMob am, LivingEntity t) {
         freeze(am, true);
         Location target = t.getLocation();
         double r = 3.5;
@@ -272,7 +270,7 @@ public final class Kryos extends MobType {
             target.getWorld().spawnParticle(Particle.EXPLOSION, target, 4, 1, 0.2, 1, 0);
             target.getWorld().spawnParticle(Particle.BLOCK, target, 80, r / 2, 0.3, r / 2, 0, Material.PACKED_ICE.createBlockData());
             sound(target, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.8f);
-            for (Player p : Fx.players(target, r)) {
+            for (LivingEntity p : Fx.foes(am, target, r)) {
                 hit(am, p, 9);
                 Fx.knock(p, target, 1.2, 0.6);
             }
@@ -303,7 +301,7 @@ public final class Kryos extends MobType {
         if (e.getDamager() != am.entity) return;
         am.model.rotate("armR", 110, 3);
         later(am, 5, () -> am.model.rotate("armR", 0, 6));
-        if (e.getEntity() instanceof Player p) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 0));
+        if (e.getEntity() instanceof LivingEntity p) p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 30, 0));
     }
 
     @Override
@@ -319,7 +317,7 @@ public final class Kryos extends MobType {
                 Fx.growBlock(plugin(), l.clone().add(Math.cos(a) * 3, -0.3, Math.sin(a) * 3), Material.PACKED_ICE, 0.5f, 2.4f, 0.5f, 50, false);
             }
             sound(l, Sound.BLOCK_GLASS_BREAK, 2f, 0.7f);
-            for (Player p : Fx.players(l, 5)) {
+            for (LivingEntity p : Fx.foes(am, l, 5)) {
                 p.setNoDamageTicks(0);
                 p.damage(6); // Umgebungsschaden, wird vom Plugin skaliert
                 p.setVelocity(new Vector(0, 0.8, 0));

@@ -66,14 +66,18 @@ public final class ArenaScores {
         return e == null ? new Entry(id, name) : e;
     }
 
-    public void record(UUID winner, String winnerName, int points, UUID loser, String loserName) {
-        Entry w = entries.computeIfAbsent(winner, id -> new Entry(id, winnerName));
-        w.name = winnerName;
-        w.score += points;
-        w.wins++;
-        Entry l = entries.computeIfAbsent(loser, id -> new Entry(id, loserName));
-        l.name = loserName;
-        l.losses++;
+    public void win(UUID id, String name, int points) {
+        Entry e = entries.computeIfAbsent(id, k -> new Entry(k, name));
+        e.name = name;
+        e.score += points;
+        e.wins++;
+        save();
+    }
+
+    public void loss(UUID id, String name) {
+        Entry e = entries.computeIfAbsent(id, k -> new Entry(k, name));
+        e.name = name;
+        e.losses++;
         save();
     }
 

@@ -91,7 +91,7 @@ public final class Schlackenkoloss extends MobType {
             am.model.setBlock("schulter", Material.SHROOMLIGHT);
             sound(l, Sound.ENTITY_BLAZE_SHOOT, 2f, 0.4f);
             sound(l, Sound.ENTITY_RAVAGER_ROAR, 2f, 0.6f);
-            for (Player p : near(am, 30)) de.dungeoncrawler.hud.HudTask.notice(p, ("<gold>Der Kern des Kolosses beginnt zu glühen!"));
+            for (Player p : viewers(am, 30)) de.dungeoncrawler.hud.HudTask.notice(p, ("<gold>Der Kern des Kolosses beginnt zu glühen!"));
         }
         if (am.busy) return;
         if (!am.flag("melt") && hf < 0.25) {
@@ -100,7 +100,7 @@ public final class Schlackenkoloss extends MobType {
             return;
         }
         if (--am.cooldown > 0) return;
-        Player t = am.target();
+        LivingEntity t = am.target();
         if (t == null) return;
         double d = dist(am, t);
         int roll = rnd().nextInt(100);
@@ -129,7 +129,7 @@ public final class Schlackenkoloss extends MobType {
             c.getWorld().spawnParticle(Particle.BLOCK, c.clone().add(0, 0.3, 0), 80, r / 2, 0.2, r / 2, 0,
                     Material.BLACKSTONE.createBlockData());
             sound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.6f);
-            for (Player p : Fx.players(c, r)) {
+            for (LivingEntity p : Fx.foes(am, c, r)) {
                 hit(am, p, 8);
                 Fx.knock(p, c, 1.1, 0.6);
             }
@@ -139,7 +139,7 @@ public final class Schlackenkoloss extends MobType {
     }
 
     /** Orangefarbene Linie zum Ziel, dann wandert ein glühender Riss den Boden entlang. */
-    private void slagLine(ActiveMob am, Player t) {
+    private void slagLine(ActiveMob am, LivingEntity t) {
         freeze(am, true);
         Location start = am.entity.getLocation();
         Vector dir = Fx.flatDir(start, t.getLocation());
@@ -173,7 +173,7 @@ public final class Schlackenkoloss extends MobType {
                 p.getWorld().spawnParticle(Particle.LAVA, p, 3, 0.2, 0.1, 0.2, 0);
                 p.getWorld().spawnParticle(Particle.FLAME, p.clone().add(0, 0.4, 0), 6, 0.2, 0.5, 0.2, 0.02);
                 if (((int) (d * 2)) % 3 == 0) sound(p, Sound.ENTITY_BLAZE_SHOOT, 0.6f, 0.6f);
-                for (Player pl : Fx.players(p, 1.4)) {
+                for (LivingEntity pl : Fx.foes(am, p, 1.4)) {
                     if (hitSet.add(pl.getUniqueId())) {
                         hit(am, pl, 6);
                         pl.setFireTicks(60);
@@ -217,7 +217,7 @@ public final class Schlackenkoloss extends MobType {
         am.model.rotate("armL", 90, 20);
         am.model.rotate("armR", 90, 20);
         sound(c, Sound.ENTITY_WARDEN_SONIC_CHARGE, 2f, 0.5f);
-        for (Player p : near(am, 40)) {
+        for (Player p : viewers(am, 40)) {
             de.dungeoncrawler.util.Titles.show(p, "<red>Kernschmelze!", "<gray>Lauf aus dem roten Kreis!");
         }
         new BukkitRunnable() {
@@ -240,7 +240,7 @@ public final class Schlackenkoloss extends MobType {
             c.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, c, 2, 1, 0.2, 1, 0);
             c.getWorld().spawnParticle(Particle.LAVA, c, 60, r / 2, 0.3, r / 2, 0);
             sound(c, Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.4f);
-            for (Player p : Fx.players(c, r)) {
+            for (LivingEntity p : Fx.foes(am, c, r)) {
                 hit(am, p, 15);
                 p.setFireTicks(80);
                 Fx.knock(p, c, 1.6, 0.8);
@@ -255,7 +255,7 @@ public final class Schlackenkoloss extends MobType {
         if (e.getDamager() != am.entity) return;
         am.model.rotate("armR", 95, 3);
         later(am, 5, () -> am.model.rotate("armR", 0, 6));
-        if (e.getEntity() instanceof Player p) Fx.knock(p, am.entity.getLocation(), 0.8, 0.35);
+        if (e.getEntity() instanceof LivingEntity p) Fx.knock(p, am.entity.getLocation(), 0.8, 0.35);
     }
 
     @Override

@@ -49,7 +49,7 @@ public final class Nebelhafen {
             c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 1.1f);
             c.getWorld().spawnParticle(Particle.EXPLOSION, c.clone().add(0, 0.5, 0), 1);
             c.getWorld().spawnParticle(Particle.SOUL_FIRE_FLAME, c.clone().add(0, 0.3, 0), 15, 0.8, 0.2, 0.8, 0.02);
-            for (Player p : Fx.players(c, 2.0)) {
+            for (LivingEntity p : Fx.foes(am, c, 2.0)) {
                 Fx.hurt(p, dmg, am.entity);
                 Fx.knock(p, c, 0.7, 0.4);
             }
@@ -110,14 +110,14 @@ public final class Nebelhafen {
             if (am.phase == 1 && am.healthFraction() < 0.5 && !am.busy) {
                 am.phase = 2;
                 am.model.setBlock("mantel", Material.CYAN_STAINED_GLASS);
-                for (Player p : near(am, 40)) Titles.show(p, "<dark_aqua>Nebel zieht auf!", "<gray>Grauflut verschwindet im Dunst", 200, 1500, 400);
+                for (Player p : viewers(am, 40)) Titles.show(p, "<dark_aqua>Nebel zieht auf!", "<gray>Grauflut verschwindet im Dunst", 200, 1500, 400);
                 sound(l, Sound.AMBIENT_SOUL_SAND_VALLEY_MOOD, 2f, 0.8f);
                 crew(am, 3);
                 am.cooldown = 30;
                 return;
             }
             if (am.busy || --am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null) return;
             int roll = rnd().nextInt(100);
             if (roll < 35) anchor(am, t);
@@ -133,7 +133,7 @@ public final class Nebelhafen {
             am.model.rotate("armR", 150, 8);
             Location from = am.entity.getLocation().add(0, 6, 0);
             sound(am.entity.getLocation(), Sound.BLOCK_BELL_USE, 2f, 0.8f);
-            for (Player p : near(am, 26)) {
+            for (LivingEntity p : near(am, 26)) {
                 Vector dir = Fx.flatDir(am.entity.getLocation(), p.getLocation());
                 int n = am.phase >= 2 ? 4 : 3;
                 for (int i = 0; i < n; i++) {
@@ -149,7 +149,7 @@ public final class Nebelhafen {
         }
 
         /** Ankerwurf: Linie nach vorne, der Anker fliegt hinaus und kommt zurück. */
-        private void anchor(ActiveMob am, Player t) {
+        private void anchor(ActiveMob am, LivingEntity t) {
             freeze(am, true);
             Vector dir = Kit.face(am, t.getLocation());
             Location o = am.entity.getLocation();
@@ -177,7 +177,7 @@ public final class Nebelhafen {
                         at.getWorld().spawnParticle(Particle.BLOCK, at, 3, 0.2, 0.2, 0.2, 0, Material.IRON_BLOCK.createBlockData());
                         if (k % 4 == 0) sound(at, Sound.BLOCK_CHAIN_HIT, 1f, 0.7f);
                         Set<UUID> once = k <= len ? out : back;
-                        for (Player p : Fx.players(at, 1.6)) {
+                        for (LivingEntity p : Fx.foes(am, at, 1.6)) {
                             if (!once.add(p.getUniqueId())) continue;
                             hit(am, p, 9);
                             // zurück: zieht zum Kapitän
@@ -192,7 +192,7 @@ public final class Nebelhafen {
         }
 
         /** Phase 2: verschwindet im Nebel und taucht hinter einem Spieler mit einem Rundumhieb auf. */
-        private void fogStep(ActiveMob am, Player t) {
+        private void fogStep(ActiveMob am, LivingEntity t) {
             freeze(am, true);
             Location from = am.entity.getLocation();
             from.getWorld().spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, from.clone().add(0, 1.5, 0), 40, 1, 1.5, 1, 0.02);
@@ -206,7 +206,7 @@ public final class Nebelhafen {
                 am.model.rotate("armR", 120, 3);
                 sound(to, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 2f, 0.6f);
                 to.getWorld().spawnParticle(Particle.SWEEP_ATTACK, to.clone().add(0, 1.2, 0), 8, 1.5, 0.2, 1.5, 0);
-                for (Player p : Fx.players(to, 3.5)) {
+                for (LivingEntity p : Fx.foes(am, to, 3.5)) {
                     hit(am, p, 11);
                     Fx.knock(p, to, 0.9, 0.4);
                 }
@@ -235,9 +235,8 @@ public final class Nebelhafen {
             sound(l, Sound.ENTITY_WITHER_DEATH, 0.6f, 1.6f);
             l.getWorld().spawnParticle(Particle.SOUL, l.clone().add(0, 2, 0), 80, 1, 1.5, 1, 0.05);
             // Überraschung: die Glocke läutet, das Geisterschiff feuert eine letzte Salve
-            List<Player> ps = Fx.players(l, 40);
-            for (Player p : ps) HudTask.notice(p, "<dark_aqua>Die Schiffsglocke läutet – eine letzte Salve!");
-            for (Player p : ps) {
+            for (Player p : Fx.players(l, 40)) HudTask.notice(p, "<dark_aqua>Die Schiffsglocke läutet – eine letzte Salve!");
+            for (LivingEntity p : Fx.foes(am, l, 40)) {
                 for (int i = 0; i < 3; i++) {
                     Location c = i == 0 ? p.getLocation() : Kit.around(p.getLocation(), 2.5, rnd().nextDouble(Math.PI * 2));
                     Location from = c.clone().add(rnd().nextDouble(-8, 8), 10, rnd().nextDouble(-8, 8));
@@ -245,7 +244,7 @@ public final class Nebelhafen {
                     Fx.lob(plugin(), from, c, Material.COAL_BLOCK, 30 + i * 8, 2, () -> true, () -> {
                         c.getWorld().playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.2f);
                         c.getWorld().spawnParticle(Particle.EXPLOSION, c.clone().add(0, 0.5, 0), 1);
-                        for (Player pl : Fx.players(c, 2.0)) {
+                        for (LivingEntity pl : Fx.foes(am, c, 2.0)) {
                             pl.setNoDamageTicks(0);
                             pl.damage(5);
                         }
@@ -339,7 +338,7 @@ public final class Nebelhafen {
         public void tick(ActiveMob am) {
             Kit.walk(am, 14, null);
             if (--am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 13 || dist(am, t) < 3) {
                 am.cooldown = 20;
                 return;
@@ -354,7 +353,7 @@ public final class Nebelhafen {
             Fx.lob(plugin(), from, c, Material.IRON_BLOCK, 24, 4, am::alive, () -> {
                 sound(c, Sound.BLOCK_ANVIL_LAND, 1.2f, 0.6f);
                 c.getWorld().spawnParticle(Particle.BLOCK, c.clone().add(0, 0.3, 0), 20, 0.7, 0.2, 0.7, 0, Material.DARK_OAK_PLANKS.createBlockData());
-                for (Player p : Fx.players(c, 2.2)) {
+                for (LivingEntity p : Fx.foes(am, c, 2.2)) {
                     hit(am, p, 7);
                     p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 50, 2, false, true, true));
                 }
@@ -396,7 +395,7 @@ public final class Nebelhafen {
             Location l = am.entity.getLocation();
             if (am.age % 5 == 0) l.getWorld().spawnParticle(Particle.SOUL, l.clone().add(0, 0.3, 0), 1, 0.2, 0.2, 0.2, 0.01);
             Object tg = am.data.get("tether");
-            if (tg instanceof Player p) {
+            if (tg instanceof LivingEntity p) {
                 int left = am.num("tetherLeft") - 1;
                 am.data.put("tetherLeft", left);
                 if (left <= 0 || !p.isValid() || p.isDead() || dist(am, p) > 8) {
@@ -415,7 +414,7 @@ public final class Nebelhafen {
                 return;
             }
             if (--am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 6) {
                 am.cooldown = 15;
                 return;

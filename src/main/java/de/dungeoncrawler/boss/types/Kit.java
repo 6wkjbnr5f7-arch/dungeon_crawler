@@ -5,7 +5,6 @@ import de.dungeoncrawler.boss.Fx;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
@@ -64,9 +63,9 @@ final class Kit {
         return Moorkoenigin.ground(c.clone().add(Math.cos(angle) * r, 0, Math.sin(angle) * r));
     }
 
-    static List<Player> inLine(Location start, Vector dir, double length, double width) {
-        List<Player> out = new java.util.ArrayList<>();
-        for (Player p : Fx.players(start, length + 1)) {
+    static List<LivingEntity> inLine(ActiveMob am, Location start, Vector dir, double length, double width) {
+        List<LivingEntity> out = new java.util.ArrayList<>();
+        for (LivingEntity p : Fx.foes(am, start, length + 1)) {
             Vector to = p.getLocation().toVector().subtract(start.toVector()).setY(0);
             double along = to.dot(dir);
             if (along < -0.5 || along > length) continue;

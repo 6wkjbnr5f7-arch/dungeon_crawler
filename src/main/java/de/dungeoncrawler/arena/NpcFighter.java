@@ -2,6 +2,7 @@ package de.dungeoncrawler.arena;
 
 import de.dungeoncrawler.DungeonCrawler;
 import de.dungeoncrawler.core.Keys;
+import de.dungeoncrawler.data.Profile;
 import de.dungeoncrawler.gear.Gear;
 import de.dungeoncrawler.gear.GearType;
 import de.dungeoncrawler.potion.Tonic;
@@ -18,7 +19,6 @@ import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
-import org.bukkit.entity.Player;
 import org.bukkit.entity.Pose;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
@@ -49,7 +49,8 @@ public final class NpcFighter {
 
     private final DungeonCrawler plugin;
     private final Mannequin body;
-    private final Player target;
+    /** Wen er gerade bekämpft; null, wenn kein Gegner da ist. */
+    private LivingEntity target;
     private final NpcSkill skill;
     private final NpcSetup.Kit kit;
     private final ArenaGrid grid;
@@ -67,11 +68,10 @@ public final class NpcFighter {
     /** Zuletzt selbst gesetztes Tempo, um Stöße von außen zu erkennen; null = gerade nicht selbst gelaufen. */
     private Vector driven;
 
-    NpcFighter(DungeonCrawler plugin, Location at, Player target, NpcSetup setup, ArenaGrid grid) {
+    NpcFighter(DungeonCrawler plugin, Location at, Profile owner, NpcSetup setup, ArenaGrid grid) {
         this.plugin = plugin;
-        this.target = target;
         this.skill = setup.skill;
-        this.kit = setup.kit(plugin, plugin.dungeon().profile(target));
+        this.kit = setup.kit(plugin, owner);
         this.grid = grid;
         this.meleeItem = kit.melee() == null ? null : kit.melee().toItem(plugin.catalog());
         this.rangedItem = kit.ranged() == null ? null : kit.ranged().toItem(plugin.catalog());
@@ -148,8 +148,19 @@ public final class NpcFighter {
 
     /** Jeden Tick, solange gekämpft wird. */
     void tick() {
-        if (!body.isValid() || !target.isOnline() || !target.getWorld().equals(body.getWorld())) return;
+        if (!body.isValid()) return;
         now++;
+        if (now % 15 == 0 || target == null || !plugin.arena().canHit(body, target) || !target.isValid()) {
+            LivingEntity next = plugin.arena().nearestEnemy(body, target);
+            if (next != target) {
+                target = next;
+                memory.clear();
+            }
+        }
+        if (target == null) {
+            if (drawing >= 0) stopDrawing();
+            return;
+        }
         // Getarnte Gegner verliert er aus den Augen: er geht zur letzten bekannten Stelle
         boolean hidden = plugin.tonics().stealthed(target);
         memory.addLast(hidden && !memory.isEmpty() ? memory.peekLast().clone() : target.getLocation());
@@ -222,7 +233,7 @@ public final class NpcFighter {
         Vector to = seen.toVector().subtract(at.toVector()).setY(0);
         to = to.lengthSquared() < 1e-4 ? new Vector() : to.normalize();
         Vector strafe = new Vector(-to.getZ(), 0, to.getX()).multiply(side * skill.strafe);
-        double pace = 1;
+        double pace = 1, near = 2.3 + Math.max(0, target.getWidth() - 0.6) / 2; // große Gegner stehen ihm eher im Weg
         Vector dir;
         if (bow) {
             // Sonst nur beim Näherkommen schießen, damit er nicht dauerhaft auf Abstand bleibt
@@ -230,7 +241,7 @@ public final class NpcFighter {
             double radial = !stay || dist > 13 ? 0.8 : dist < 7 ? -0.8 : 0;
             dir = to.clone().multiply(radial).add(strafe);
             pace = drawing >= 0 ? 0.35 : 1;
-        } else if (dist > 2.3 || !sight) {
+        } else if (dist > near || !sight) {
             dir = grid.towards(at, seen);
             if (sight && dist < 6) dir.add(strafe.multiply(0.5));
             pace = SPRINT;
@@ -243,7 +254,7 @@ public final class NpcFighter {
         AttributeInstance attr = body.getAttribute(Attribute.MOVEMENT_SPEED);
         dir.multiply((attr == null ? 0.1 : attr.getValue()) * WALK * pace * skill.speed);
         if (dir.lengthSquared() > 1e-6 && !grid.clear(at.getX(), at.getZ(), at.getX() + dir.getX() * 2, at.getZ() + dir.getZ() * 2)
-                && (bow || dist <= 2.3)) {
+                && (bow || dist <= near)) {
             side = -side; // Wand im Weg: andere Seite
         }
         driven = dir;
