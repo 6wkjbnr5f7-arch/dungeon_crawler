@@ -136,6 +136,7 @@ public final class CustomMobs implements Listener {
 
         ActiveMob am = new ActiveMob(type, le);
         am.runId = Keys.str(le, Keys.RUN);
+        am.arena = plugin.arena().side(le) >= 0;
         am.dmgMult = Keys.dbl(le, Keys.DMG_MULT, 1.0);
         am.model = type.model();
         if (am.model != null) am.model.spawn(le.getLocation());
@@ -168,6 +169,7 @@ public final class CustomMobs implements Listener {
             var pdc = e.getPersistentDataContainer();
             if (owner.runId != null) pdc.set(Keys.RUN, PersistentDataType.STRING, owner.runId);
             pdc.set(Keys.DMG_MULT, PersistentDataType.DOUBLE, owner.dmgMult);
+            if (owner.arena) pdc.set(Keys.NOLOOT, PersistentDataType.STRING, "1");
             pdc.set(Keys.SUMMONER, PersistentDataType.STRING, owner.entity.getUniqueId().toString());
             if (configure != null) configure.accept(e);
         };
@@ -216,12 +218,19 @@ public final class CustomMobs implements Listener {
     public void tick() {
         for (ActiveMob am : new ArrayList<>(active.values())) {
             if (!am.alive()) {
+                // Der Server kann einen Chunk kurz aus dem Spiel nehmen und gleich wieder aufnehmen
+                if (!am.entity.isDead() && ++am.paused < 40) continue;
                 finish(am);
                 continue;
             }
+            am.paused = 0;
             am.age++;
             if (am.model != null) am.model.follow(am.entity.getLocation(), am.entity.getBodyYaw());
-            if (am.entity instanceof Mob m && m.getTarget() == null && am.age % 10 == 0) {
+            if (am.arena && plugin.arena().frozen()) { // vor dem Startsignal und nach dem Kampf
+                if (am.bar != null && am.age % 5 == 0) updateBar(am);
+                continue;
+            }
+            if (!am.arena && am.entity instanceof Mob m && m.getTarget() == null && am.age % 10 == 0) {
                 List<Player> near = Fx.players(am.entity.getLocation(), 24);
                 for (Player p : near) {
                     if (plugin.dungeon().isActive(p)) {
@@ -313,11 +322,11 @@ public final class CustomMobs implements Listener {
     public void onDamage(EntityDamageByEntityEvent e) {
         ActiveMob victim = active.get(e.getEntity().getUniqueId());
         if (victim != null) victim.type.onHurt(victim, e);
-        if (e.isCancelled() || !(e.getEntity() instanceof Player)) return;
+        if (e.isCancelled()) return;
         Entity d = e.getDamager();
         if (d instanceof Projectile pr && pr.getShooter() instanceof Entity sh) d = sh;
         ActiveMob attacker = active.get(d.getUniqueId());
-        if (attacker != null) attacker.type.onAttack(attacker, e);
+        if (attacker != null && (e.getEntity() instanceof Player || attacker.arena)) attacker.type.onAttack(attacker, e);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -343,7 +352,8 @@ public final class CustomMobs implements Listener {
     @EventHandler
     public void onLoad(EntitiesLoadEvent e) {
         for (Entity ent : e.getEntities()) {
-            if (active.containsKey(ent.getUniqueId())) continue;
+            // Nicht gespeicherte stammen aus dieser Sitzung: Ihr Chunk war nur kurz außer Betrieb
+            if (!ent.isPersistent() || active.containsKey(ent.getUniqueId())) continue;
             if (Keys.str(ent, Keys.CUSTOM) != null || "model".equals(Keys.str(ent, Keys.SUMMON))) ent.remove();
         }
     }

@@ -15,7 +15,6 @@ import org.bukkit.Sound;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
@@ -51,7 +50,7 @@ public final class Glutschlund {
                 }
                 c.getWorld().spawnParticle(Particle.LAVA, c.clone().add(0, 0.2, 0), 1, r * 0.5, 0, r * 0.5, 0);
                 if (t % 10 == 0) {
-                    for (Player p : Fx.players(c, r)) {
+                    for (LivingEntity p : Fx.foes(am, c, r)) {
                         Fx.hurt(p, dps / 2, am.entity);
                         p.setFireTicks(Math.max(p.getFireTicks(), 30));
                     }
@@ -119,14 +118,14 @@ public final class Glutschlund {
                 am.model.setBlock("torso", Material.MAGMA_BLOCK);
                 am.model.setBlock("core", Material.SHROOMLIGHT);
                 am.model.setBlock("schulter", Material.GOLD_BLOCK);
-                for (Player p : near(am, 40)) Titles.show(p, "<gold>Die Esse lodert!", "<gray>Achtung, es regnet Ambosse", 200, 1500, 400);
+                for (Player p : viewers(am, 40)) Titles.show(p, "<gold>Die Esse lodert!", "<gray>Achtung, es regnet Ambosse", 200, 1500, 400);
                 sound(l, Sound.ITEM_FIRECHARGE_USE, 2f, 0.5f);
                 summon(am, 3);
                 am.cooldown = 30;
                 return;
             }
             if (am.busy || --am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null) return;
             int roll = rnd().nextInt(100);
             if (dist(am, t) < 10 && roll < 40) slam(am, t);
@@ -137,7 +136,7 @@ public final class Glutschlund {
         }
 
         /** Hammerschlag: Linie nach vorne, danach brennt sie. */
-        private void slam(ActiveMob am, Player t) {
+        private void slam(ActiveMob am, LivingEntity t) {
             freeze(am, true);
             Vector dir = Kit.face(am, t.getLocation());
             Location o = am.entity.getLocation();
@@ -153,7 +152,7 @@ public final class Glutschlund {
                     p.getWorld().spawnParticle(Particle.LAVA, p.clone().add(0, 0.3, 0), 3, 0.3, 0.1, 0.3, 0);
                     p.getWorld().spawnParticle(Particle.BLOCK, p, 8, 0.3, 0.1, 0.3, 0, Material.BLACKSTONE.createBlockData());
                 }
-                for (Player p : Kit.inLine(o, dir, 11, 1.3)) {
+                for (LivingEntity p : Kit.inLine(am, o, dir, 11, 1.3)) {
                     hit(am, p, 11);
                     Fx.knock(p, o, 0.6, 0.7);
                 }
@@ -173,13 +172,13 @@ public final class Glutschlund {
             Location from = am.entity.getLocation().add(0, 4, 0);
             sound(from, Sound.ENTITY_BLAZE_SHOOT, 2f, 0.6f);
             int wind = 26;
-            for (Player p : near(am, 24)) {
+            for (LivingEntity p : near(am, 24)) {
                 Location c = p.getLocation();
                 Fx.telegraphCircle(plugin(), c, 2.2, wind, EMBER, am::alive, () -> {});
                 Fx.lob(plugin(), from, c, Material.MAGMA_BLOCK, wind, 6, am::alive, () -> {
                     sound(c, Sound.ENTITY_GENERIC_BURN, 1.2f, 0.8f);
                     c.getWorld().spawnParticle(Particle.FLAME, c.clone().add(0, 0.3, 0), 30, 1, 0.2, 1, 0.05);
-                    for (Player pl : Fx.players(c, 2.2)) {
+                    for (LivingEntity pl : Fx.foes(am, c, 2.2)) {
                         hit(am, pl, 7);
                         pl.setFireTicks(60);
                     }
@@ -198,9 +197,9 @@ public final class Glutschlund {
             am.model.rotate("armL", 175, 10);
             am.model.rotate("armR", 175, 10);
             sound(am.entity.getLocation(), Sound.BLOCK_ANVIL_USE, 2f, 0.4f);
-            for (Player p : near(am, 30)) HudTask.notice(p, "<gold>Ambossregen – raus aus den Kreisen!");
+            for (Player p : viewers(am, 30)) HudTask.notice(p, "<gold>Ambossregen – raus aus den Kreisen!");
             int n = 0;
-            for (Player p : near(am, 26)) {
+            for (LivingEntity p : near(am, 26)) {
                 for (int i = 0; i < 3 && n < 12; i++, n++) {
                     Location c = i == 0 ? p.getLocation() : Kit.around(p.getLocation(), rnd().nextDouble(2, 5), rnd().nextDouble(Math.PI * 2));
                     int wind = 22 + i * 6;
@@ -208,7 +207,7 @@ public final class Glutschlund {
                     Fx.lob(plugin(), c.clone().add(0, 12, 0), c, Material.ANVIL, wind, 0, am::alive, () -> {
                         sound(c, Sound.BLOCK_ANVIL_LAND, 1.5f, 0.8f);
                         c.getWorld().spawnParticle(Particle.BLOCK, c, 20, 0.6, 0.2, 0.6, 0, Material.ANVIL.createBlockData());
-                        for (Player pl : Fx.players(c, 1.8)) hit(am, pl, 10);
+                        for (LivingEntity pl : Fx.foes(am, c, 1.8)) hit(am, pl, 10);
                     });
                 }
             }
@@ -242,7 +241,7 @@ public final class Glutschlund {
                 sound(l, Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.6f);
                 Fx.ring(l, 7, EMBER, 2f);
                 l.getWorld().spawnParticle(Particle.EXPLOSION, l, 6, 2.5, 0.3, 2.5, 0);
-                for (Player p : Fx.players(l, 7)) {
+                for (LivingEntity p : Fx.foes(am, l, 7)) {
                     p.setNoDamageTicks(0);
                     p.damage(8);
                     p.setFireTicks(60);
@@ -328,7 +327,7 @@ public final class Glutschlund {
         @Override
         public void tick(ActiveMob am) {
             Kit.walk(am, 14, null);
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t != null && dist(am, t) < 5 && am.age % 10 == 0 && !am.busy) {
                 // zurückweichen
                 Vector away = am.entity.getLocation().toVector().subtract(t.getLocation().toVector()).setY(0);
@@ -350,7 +349,7 @@ public final class Glutschlund {
                 Fx.telegraphCircle(plugin(), at, 1.7, 26, EMBER, am::alive, () -> {
                     at.getWorld().spawnParticle(Particle.FLAME, at.clone().add(0, 0.5, 0), 25, 0.7, 0.4, 0.7, 0.03);
                     sound(at, Sound.ENTITY_BLAZE_SHOOT, 0.8f, 1.2f);
-                    for (Player p : Fx.players(at, 1.7)) {
+                    for (LivingEntity p : Fx.foes(am, at, 1.7)) {
                         hit(am, p, 5);
                         p.setFireTicks(40);
                     }
@@ -400,7 +399,7 @@ public final class Glutschlund {
         @Override
         public void tick(ActiveMob am) {
             if (--am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 12 || dist(am, t) < 3) {
                 am.cooldown = 20;
                 return;
@@ -427,7 +426,7 @@ public final class Glutschlund {
                         at.setDirection(dir);
                         if (at.clone().add(0, 0.5, 0).getBlock().isPassable()) am.entity.teleport(at);
                         at.getWorld().spawnParticle(Particle.FLAME, at.clone().add(0, 0.2, 0), 4, 0.3, 0.05, 0.3, 0.01);
-                        for (Player p : Fx.players(at, 1.4)) {
+                        for (LivingEntity p : Fx.foes(am, at, 1.4)) {
                             if (hitOnce.add(p.getUniqueId())) {
                                 hit(am, p, 7);
                                 Fx.knock(p, at, 0.9, 0.5);

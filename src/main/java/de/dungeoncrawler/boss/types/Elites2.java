@@ -14,12 +14,10 @@ import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
-import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
-import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
@@ -70,7 +68,7 @@ public final class Elites2 {
         public void tick(ActiveMob am) {
             if (am.age % 8 == 0) am.entity.getWorld().spawnParticle(Particle.WHITE_ASH, am.entity.getLocation().add(0, 0.8, 0), 3, 0.5, 0.3, 0.5, 0);
             if (--am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 16 || dist(am, t) < 2.5) {
                 am.cooldown = 20;
                 return;
@@ -81,10 +79,10 @@ public final class Elites2 {
             sound(am.entity.getLocation(), Sound.ENTITY_SPIDER_AMBIENT, 1.2f, 0.6f);
             Fx.telegraphCircle(plugin(), target, r, 26, WEB, () -> true, () -> {});
             Fx.lob(plugin(), am.entity.getLocation().add(0, 0.8, 0), target, Material.COBWEB, 26, 3, () -> true,
-                    () -> webField(target, r));
+                    () -> webField(am, target, r));
         }
 
-        private void webField(Location c, double r) {
+        private void webField(ActiveMob am, Location c, double r) {
             sound(c, Sound.BLOCK_WOOL_PLACE, 1.4f, 0.6f);
             List<BlockDisplay> parts = new ArrayList<>();
             for (int i = 0; i < 6; i++) {
@@ -110,7 +108,7 @@ public final class Elites2 {
                         return;
                     }
                     if (t % 10 == 0) Fx.ring(c, r, WEB, 0.8f);
-                    for (Player p : Fx.players(c, r)) {
+                    for (LivingEntity p : Fx.foes(am, c, r)) {
                         p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 25, 3, false, false, true));
                         if (t % 20 == 0) HudTask.notice(p, "<white>Du klebst im Netz fest! Raus aus dem Kreis.", 1500);
                     }
@@ -153,7 +151,7 @@ public final class Elites2 {
         @Override
         public void tick(ActiveMob am) {
             if (am.busy || --am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 12 || dist(am, t) < 4) {
                 am.cooldown = 20;
                 return;
@@ -173,7 +171,7 @@ public final class Elites2 {
                     o.getWorld().spawnParticle(Particle.BLOCK, o.clone().add(dir.clone().multiply(d)).add(0, 1.1, 0), 1, 0, 0, 0, 0,
                             Material.IRON_CHAIN.createBlockData());
                 }
-                for (Player p : Fx.players(o, len + 0.5)) {
+                for (LivingEntity p : Fx.foes(am, o, len + 0.5)) {
                     Vector to = p.getLocation().toVector().subtract(o.toVector()).setY(0);
                     double along = to.dot(dir);
                     double side = to.clone().subtract(dir.clone().multiply(along)).length();
@@ -231,7 +229,7 @@ public final class Elites2 {
         @Override
         public void tick(ActiveMob am) {
             Location l = am.entity.getLocation();
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t != null && am.age % 10 == 0 && am.entity instanceof Mob mob && dist(am, t) < 7) {
                 mob.getPathfinder().moveTo(l.clone().add(Fx.flatDir(t.getLocation(), l).multiply(6)), 1.2);
             }
@@ -246,8 +244,7 @@ public final class Elites2 {
         private void heal(ActiveMob am) {
             Location l = am.entity.getLocation();
             sound(l, Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.6f);
-            for (Entity e : l.getWorld().getNearbyEntities(l, 8, 4, 8)) {
-                if (!(e instanceof LivingEntity le) || !(e instanceof Enemy) || e instanceof Player) continue;
+            for (LivingEntity le : Fx.allies(am, 8, 4)) {
                 var max = le.getAttribute(Attribute.MAX_HEALTH);
                 if (max == null) continue;
                 le.setHealth(Math.min(max.getValue(), le.getHealth() + max.getValue() * 0.25));
@@ -297,7 +294,7 @@ public final class Elites2 {
                 return;
             }
             if (am.busy || --am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 18 || dist(am, t) < 4) {
                 am.cooldown = 20;
                 return;
@@ -319,7 +316,7 @@ public final class Elites2 {
         private void buriedTick(ActiveMob am) {
             int bt = am.num("buriedTicks") + 1;
             am.data.put("buriedTicks", bt);
-            Player t = am.data.get("victim") instanceof Player p && p.isValid() && !p.isDead() ? p : null;
+            LivingEntity t = am.data.get("victim") instanceof LivingEntity p && p.isValid() && !p.isDead() ? p : null;
             Location l = am.entity.getLocation();
             if (t == null || !t.getWorld().equals(l.getWorld())) {
                 surface(am, null);
@@ -355,7 +352,7 @@ public final class Elites2 {
             sound(at, Sound.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 1.2f, 0.7f);
             at.getWorld().spawnParticle(Particle.BLOCK, at, 50, 0.8, 0.3, 0.8, 0, Material.COARSE_DIRT.createBlockData());
             if (spot == null) return;
-            for (Player p : Fx.players(at, 1.8)) {
+            for (LivingEntity p : Fx.foes(am, at, 1.8)) {
                 hit(am, p, 7);
                 p.setVelocity(new Vector(0, 0.85, 0));
             }

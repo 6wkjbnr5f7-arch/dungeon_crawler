@@ -61,6 +61,11 @@ public final class HudTask extends BukkitRunnable {
         notice(p, miniMessage, NOTICE_MS);
     }
 
+    /** Hinweis, wenn der Getroffene ein Spieler ist; Arena-NPCs und Monster lesen nichts. */
+    public static void notice(org.bukkit.entity.LivingEntity e, String miniMessage, long millis) {
+        if (e instanceof Player p) notice(p, miniMessage, millis);
+    }
+
     public static void notice(Player p, String miniMessage, long millis) {
         Component c = Text.mm(miniMessage);
         if (instance == null || !instance.plugin.dungeon().isActive(p)) {

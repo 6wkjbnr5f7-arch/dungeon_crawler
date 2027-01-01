@@ -50,7 +50,7 @@ public final class Kristallkluft {
             for (double d = 1; d <= len; d += 1.5) {
                 Fx.growBlock(Kit.plugin(), o.clone().add(dir.clone().multiply(d)), Material.AMETHYST_BLOCK, 0.35f, 1.3f, 0.35f, 20, true);
             }
-            for (Player p : Kit.inLine(o, dir, len, 1.1)) Fx.hurt(p, dmg, am.entity);
+            for (LivingEntity p : Kit.inLine(am, o, dir, len, 1.1)) Fx.hurt(p, dmg, am.entity);
         });
     }
 
@@ -67,7 +67,7 @@ public final class Kristallkluft {
                     return;
                 }
                 Fx.ring(c, r, color, 1.4f);
-                for (Player p : Fx.players(c, r + 0.6)) {
+                for (LivingEntity p : Fx.foes(am, c, r + 0.6)) {
                     if (p.getLocation().distance(c) < r - 0.6 || !((Entity) p).isOnGround() || !once.add(p.getUniqueId())) continue;
                     Fx.hurt(p, dmg, am.entity);
                 }
@@ -143,14 +143,14 @@ public final class Kristallkluft {
                 am.phase = 2;
                 am.model.setBlock("rock", Material.MAGENTA_STAINED_GLASS);
                 am.model.setBlock("kopf#kern", Material.MAGENTA_STAINED_GLASS);
-                for (Player p : near(am, 40)) Titles.show(p, "<light_purple>Die Kluft singt!", "<gray>Spring über die Ringwellen", 200, 1500, 400);
+                for (Player p : viewers(am, 40)) Titles.show(p, "<light_purple>Die Kluft singt!", "<gray>Spring über die Ringwellen", 200, 1500, 400);
                 sound(l, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 2f, 0.5f);
                 pillars(am);
                 am.cooldown = 30;
                 return;
             }
             if (am.busy || --am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null) return;
             int roll = rnd().nextInt(100);
             if (am.data.get("pillarsAt") == null || (am.age - am.num("pillarsAt") > 600 && mobs.aliveSummons(am) == 0)) pillars(am);
@@ -159,7 +159,7 @@ public final class Kristallkluft {
             else fan(am, t);
         }
 
-        private void fan(ActiveMob am, Player t) {
+        private void fan(ActiveMob am, LivingEntity t) {
             freeze(am, true);
             Vector dir = Kit.face(am, t.getLocation());
             Location o = am.entity.getLocation();
@@ -189,7 +189,7 @@ public final class Kristallkluft {
                 for (int k = 0; k < 10; k++) {
                     Fx.growBlock(plugin(), Kit.around(c, rnd().nextDouble(1, 4.8), k * 0.63), Material.AMETHYST_BLOCK, 0.4f, 1.6f, 0.4f, 24, true);
                 }
-                for (Player p : Fx.players(c, 5)) {
+                for (LivingEntity p : Fx.foes(am, c, 5)) {
                     hit(am, p, 10);
                     Fx.knock(p, c, 1.0, 0.5);
                 }
@@ -205,7 +205,7 @@ public final class Kristallkluft {
         private void waves(ActiveMob am) {
             freeze(am, true);
             Location c = am.entity.getLocation();
-            for (Player p : near(am, 30)) HudTask.notice(p, "<light_purple>Ringwellen – spring darüber!");
+            for (Player p : viewers(am, 30)) HudTask.notice(p, "<light_purple>Ringwellen – spring darüber!");
             sound(c, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 2f, 0.6f);
             for (int w = 0; w < 3; w++) later(am, 10 + w * 18, () -> {
                 sound(c, Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 2f, 1.6f);
@@ -222,7 +222,7 @@ public final class Kristallkluft {
             am.data.put("pillarsAt", am.age);
             Location l = am.entity.getLocation();
             sound(l, Sound.BLOCK_AMETHYST_CLUSTER_PLACE, 2f, 0.6f);
-            for (Player p : near(am, 40)) HudTask.notice(p, "<light_purple>Resonanzsäulen schützen Vitrea – zerschlage sie!");
+            for (Player p : viewers(am, 40)) HudTask.notice(p, "<light_purple>Resonanzsäulen schützen Vitrea – zerschlage sie!");
             for (int i = 0; i < 3; i++) {
                 Location s = Kit.around(l, 7, Math.PI * 2 * i / 3 + rnd().nextDouble(0.5));
                 s.getWorld().spawnParticle(Particle.END_ROD, s.clone().add(0, 1, 0), 20, 0.3, 0.8, 0.3, 0.02);
@@ -265,7 +265,7 @@ public final class Kristallkluft {
                     for (double d = 1; d <= 12; d += 1.5) {
                         Fx.growBlock(plugin(), l.clone().add(dir.clone().multiply(d)), Material.AMETHYST_BLOCK, 0.35f, 1.2f, 0.35f, 20, true);
                     }
-                    for (Player p : Kit.inLine(l, dir, 12, 1.0)) {
+                    for (LivingEntity p : Kit.inLine(am, l, dir, 12, 1.0)) {
                         p.setNoDamageTicks(0);
                         p.damage(6);
                     }
@@ -308,9 +308,9 @@ public final class Kristallkluft {
             am.entity.setVelocity(new Vector());
             if (--am.cooldown > 0) return;
             am.cooldown = 70;
-            Player near = null;
+            LivingEntity near = null;
             double best = 18;
-            for (Player p : near(am, 18)) {
+            for (LivingEntity p : near(am, 18)) {
                 double d = dist(am, p);
                 if (d < best) {
                     best = d;
@@ -363,7 +363,7 @@ public final class Kristallkluft {
         public void tick(ActiveMob am) {
             Kit.walk(am, 18, null);
             if (--am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 14) {
                 am.cooldown = 20;
                 return;
@@ -406,7 +406,7 @@ public final class Kristallkluft {
         @Override
         public void tick(ActiveMob am) {
             if (--am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 10) {
                 am.cooldown = 20;
                 return;

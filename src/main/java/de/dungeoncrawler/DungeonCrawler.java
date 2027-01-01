@@ -115,7 +115,7 @@ public final class DungeonCrawler extends JavaPlugin {
         getServer().getScheduler().runTaskTimer(this, missions.mechanics()::tick, 2L, 2L);
         getServer().getScheduler().runTaskTimer(this, arena::tick, 20L, 20L);
         getServer().getScheduler().runTaskTimer(this, quests::tick, 20L * 10, 20L * 30);
-        getServer().getScheduler().runTaskTimer(this, arena::tickNpc, 1L, 1L);
+        getServer().getScheduler().runTaskTimer(this, arena::tickFight, 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, mobs::tick, 1L, 1L);
 
         // Spieler, die beim (Neu-)Laden schon online sind
@@ -415,8 +415,8 @@ public final class DungeonCrawler extends JavaPlugin {
 
     /**
      * config.yml älterer Versionen: Der Abschnitt der PvP-Arena fehlt noch und kommt samt Überschrift an dieselbe
-     * Stelle wie in der mitgelieferten Datei (vor die Lebensleisten). Hat die Datei ihn schon, aber noch ohne die
-     * NPC-Gegner, kommen nur deren Einstellungen ans Ende des Abschnitts. Alles andere bleibt, wie es ist.
+     * Stelle wie in der mitgelieferten Datei (vor die Lebensleisten). Hat die Datei ihn schon, aber noch ohne
+     * NPC-Gegner oder Teams, kommen nur deren Einstellungen ans Ende des Abschnitts. Alles andere bleibt, wie es ist.
      */
     private void migrateConfig() {
         java.nio.file.Path path = getDataFolder().toPath().resolve("config.yml");
@@ -427,9 +427,10 @@ public final class DungeonCrawler extends JavaPlugin {
             int arenaAt = -1;
             for (int i = 0; i < lines.size() && arenaAt < 0; i++) if (lines.get(i).startsWith("arena:")) arenaAt = i;
             if (arenaAt >= 0) {
-                if (addNpcSettings(lines, def, arenaAt)) {
+                boolean npc = addArenaSettings(lines, def, arenaAt, "npc"), team = addArenaSettings(lines, def, arenaAt, "team");
+                if (npc || team) {
                     java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
-                    getLogger().info("config.yml: Einstellungen der NPC-Gegner ergänzt.");
+                    getLogger().info("config.yml: Einstellungen der Arena ergänzt (" + (npc && team ? "NPC-Gegner, Teams" : npc ? "NPC-Gegner" : "Teams") + ").");
                 }
                 return;
             }
@@ -460,21 +461,21 @@ public final class DungeonCrawler extends JavaPlugin {
         }
     }
 
-    /** Hängt den Block "npc:" samt Kommentar an den vorhandenen Abschnitt "arena:" an. @return false, wenn er schon da ist oder nicht passt */
-    private static boolean addNpcSettings(List<String> lines, List<String> def, int arenaAt) {
+    /** Hängt einen Block wie "npc:" samt Kommentar an den vorhandenen Abschnitt "arena:" an. @return false, wenn er schon da ist oder nicht passt */
+    private static boolean addArenaSettings(List<String> lines, List<String> def, int arenaAt, String block) {
         if (!lines.get(arenaAt).strip().equals("arena:")) return false; // z. B. einzeilig geschrieben: nicht anfassen
         int end = arenaAt + 1; // hinter die letzte Zeile des Abschnitts
         for (int i = arenaAt + 1; i < lines.size(); i++) {
             String l = lines.get(i);
             if (l.isBlank()) continue;
             if (!l.startsWith(" ")) break;
-            if (l.startsWith("  npc:")) return false;
+            if (l.startsWith("  " + block + ":")) return false;
             end = i + 1;
         }
         // Einrückung muss zur mitgelieferten Datei passen, sonst wäre das Ergebnis kein gültiges YAML
         String first = arenaAt + 1 < end ? lines.get(arenaAt + 1) : "  ";
         if (first.length() - first.stripLeading().length() != 2) return false;
-        int from = def.indexOf("  npc:"), to = from + 1;
+        int from = def.indexOf("  " + block + ":"), to = from + 1;
         while (from > 0 && def.get(from - 1).startsWith("  #")) from--;
         while (to < def.size() && def.get(to).startsWith("    ")) to++;
         if (from < 0) return false;

@@ -82,21 +82,21 @@ public final class Abilities {
         return out;
     }
 
-    /** Alles, was {@code p} bekämpft: Gegner im Umkreis und im Duell den anderen Kämpfer. */
+    /** Alles, was {@code p} bekämpft: Gegner im Umkreis und in der Arena alle aus dem anderen Team. */
     public List<LivingEntity> targetsNear(Location l, double radius, LivingEntity p) {
         List<LivingEntity> out = enemiesNear(l, radius);
-        LivingEntity rival = plugin.arena().opponent(p);
-        if (rival != null && rival.getWorld().equals(l.getWorld()) && rival.getLocation().distanceSquared(l) <= radius * radius) out.add(rival);
+        if (!plugin.arena().inDuel(p)) return out;
+        out.removeIf(e -> plugin.arena().side(e) >= 0);
+        out.addAll(plugin.arena().enemiesNear(p, l, radius));
         return out;
     }
 
-    /** Alle, denen Heilung und Schutz von {@code p} zugutekommen: Spieler im Umkreis außer dem Duellgegner; ein NPC hilft nur sich selbst. */
+    /** Alle, denen Heilung und Schutz von {@code p} zugutekommen: Spieler im Umkreis, in der Arena nur das eigene Team. */
     private List<LivingEntity> alliesNear(Location l, double radius, LivingEntity p) {
+        if (plugin.arena().inDuel(p)) return plugin.arena().alliesNear(p, l, radius);
         List<LivingEntity> out = new ArrayList<>();
-        for (LivingEntity o : p instanceof Player ? l.getWorld().getPlayers() : List.of(p)) {
-            if (o.isDead() || !o.getWorld().equals(l.getWorld()) || o.getLocation().distanceSquared(l) > radius * radius) continue;
-            if (o instanceof Player pl && !plugin.dungeon().isActive(pl) || o.equals(plugin.arena().opponent(p))) continue;
-            out.add(o);
+        for (Player o : l.getWorld().getPlayers()) {
+            if (!o.isDead() && o.getLocation().distanceSquared(l) <= radius * radius && plugin.dungeon().isActive(o)) out.add(o);
         }
         return out;
     }
@@ -351,7 +351,7 @@ public final class Abilities {
                     w.setHealth(40);
                 }
             });
-            LivingEntity rival = plugin.arena().opponent(p);
+            LivingEntity rival = plugin.arena().nearestEnemy(p, null);
             if (rival != null) wolf.setTarget(rival);
             list.add(wolf);
         }

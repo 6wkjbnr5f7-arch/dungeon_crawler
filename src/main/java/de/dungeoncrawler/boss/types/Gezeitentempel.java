@@ -50,7 +50,7 @@ public final class Gezeitentempel {
         Fx.telegraphCircle(Kit.plugin(), c, r, wind, FOAM, am::alive, () -> {
             c.getWorld().playSound(c, Sound.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE, 1.5f, 1f);
             c.getWorld().spawnParticle(Particle.BUBBLE_POP, c.clone().add(0, 1, 0), 40, r * 0.5, 1, r * 0.5, 0.05);
-            for (Player p : Fx.players(c, r)) {
+            for (LivingEntity p : Fx.foes(am, c, r)) {
                 Fx.hurt(p, dmg, am.entity);
                 p.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 30, 1, false, false, true));
                 HudTask.notice(p, "<aqua>Du steckst in einer Blase!", 1200);
@@ -119,14 +119,14 @@ public final class Gezeitentempel {
                 am.phase = 2;
                 am.model.setBlock("rock", Material.DARK_PRISMARINE);
                 am.model.setBlock("core", Material.BEACON);
-                for (Player p : near(am, 40)) Titles.show(p, "<aqua>Die Flut steigt!", "<gray>Strudel reißen dich mit", 200, 1500, 400);
+                for (Player p : viewers(am, 40)) Titles.show(p, "<aqua>Die Flut steigt!", "<gray>Strudel reißen dich mit", 200, 1500, 400);
                 sound(l, Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1.5f, 1f);
                 crabs(am, 3);
                 am.cooldown = 30;
                 return;
             }
             if (am.busy || --am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null) return;
             int roll = rnd().nextInt(100);
             if (roll < 35) wave(am, t);
@@ -137,7 +137,7 @@ public final class Gezeitentempel {
         }
 
         /** Flutwelle: drei Linien nebeneinander, die Welle rollt nach vorne. */
-        private void wave(ActiveMob am, Player t) {
+        private void wave(ActiveMob am, LivingEntity t) {
             freeze(am, true);
             Vector dir = Kit.face(am, t.getLocation());
             Location o = am.entity.getLocation();
@@ -166,7 +166,7 @@ public final class Gezeitentempel {
                         at.getWorld().spawnParticle(Particle.SPLASH, at.clone().add(0, 0.6, 0), 30, 1.8, 0.4, 0.3, 0.1);
                         at.getWorld().spawnParticle(Particle.BUBBLE_POP, at.clone().add(0, 0.4, 0), 6, 1.8, 0.3, 0.3, 0.02);
                         if (k % 3 == 0) sound(at, Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 1f, 0.8f);
-                        for (Player p : Kit.inLine(o, dir, k + 1.5, 2.3)) {
+                        for (LivingEntity p : Kit.inLine(am, o, dir, k + 1.5, 2.3)) {
                             if (p.getLocation().toVector().subtract(o.toVector()).setY(0).dot(dir) < k - 1) continue;
                             if (once.add(p.getUniqueId())) {
                                 hit(am, p, 10);
@@ -189,7 +189,7 @@ public final class Gezeitentempel {
             freeze(am, true);
             am.model.rotate("armR", 170, 8);
             sound(am.entity.getLocation(), Sound.BLOCK_CONDUIT_ACTIVATE, 1.5f, 1.2f);
-            for (Player p : near(am, 24)) {
+            for (LivingEntity p : near(am, 24)) {
                 bubble(am, p.getLocation(), 2.0, 26, 6);
                 if (am.phase >= 2) bubble(am, Kit.around(p.getLocation(), 3, rnd().nextDouble(Math.PI * 2)), 2.0, 34, 6);
             }
@@ -205,9 +205,9 @@ public final class Gezeitentempel {
             freeze(am, true);
             am.model.rotate("armL", 120, 10);
             sound(am.entity.getLocation(), Sound.BLOCK_WATER_AMBIENT, 2f, 0.5f);
-            for (Player p : near(am, 24)) HudTask.notice(p, "<blue>Strudel! Raus aus den dunkelblauen Kreisen.");
+            for (Player p : viewers(am, 24)) HudTask.notice(p, "<blue>Strudel! Raus aus den dunkelblauen Kreisen.");
             int n = 0;
-            for (Player p : near(am, 24)) {
+            for (LivingEntity p : near(am, 24)) {
                 if (n++ >= 4) break;
                 Location c = p.getLocation();
                 Fx.telegraphCircle(plugin(), c, 2.8, 20, DEEP, am::alive, () -> new BukkitRunnable() {
@@ -225,7 +225,7 @@ public final class Gezeitentempel {
                             c.getWorld().spawnParticle(Particle.BUBBLE_POP, c.clone().add(Math.cos(a) * r, 0.2, Math.sin(a) * r), 1, 0, 0, 0, 0);
                         }
                         Fx.ring(c, 2.8, DEEP, 1f);
-                        for (Player pl : Fx.players(c, 2.8)) {
+                        for (LivingEntity pl : Fx.foes(am, c, 2.8)) {
                             Vector pull = c.toVector().subtract(pl.getLocation().toVector()).setY(0);
                             if (pull.lengthSquared() > 0.2) pl.setVelocity(pl.getVelocity().add(pull.normalize().multiply(0.06)));
                             pl.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 15, 1, false, false, true));
@@ -272,7 +272,7 @@ public final class Gezeitentempel {
                             return;
                         }
                         Fx.ring(l, r, TIDE, 1.6f);
-                        for (Player p : Fx.players(l, r + 0.6)) {
+                        for (LivingEntity p : Fx.foes(am, l, r + 0.6)) {
                             double d = p.getLocation().distance(l);
                             if (d < r - 0.6 || !((Entity) p).isOnGround() || !once.add(p.getUniqueId())) continue;
                             p.setNoDamageTicks(0);
@@ -429,7 +429,7 @@ public final class Gezeitentempel {
             Kit.walk(am, 16, null);
             if (am.age % 10 == 0) am.entity.getWorld().spawnParticle(Particle.BUBBLE_POP, am.entity.getLocation().add(0, 1.8, 0), 2, 0.2, 0.2, 0.2, 0);
             if (--am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 16) {
                 am.cooldown = 20;
                 return;

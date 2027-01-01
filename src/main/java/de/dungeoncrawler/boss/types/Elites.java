@@ -6,7 +6,6 @@ import de.dungeoncrawler.boss.CustomMobs;
 import de.dungeoncrawler.boss.Fx;
 import de.dungeoncrawler.boss.MobType;
 import de.dungeoncrawler.combat.CombatListener;
-import de.dungeoncrawler.util.Text;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -21,7 +20,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Vex;
 import org.bukkit.entity.Zombie;
-import org.bukkit.entity.Enemy;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.EntityEquipment;
@@ -85,7 +83,7 @@ public final class Elites {
         @Override
         public void tick(ActiveMob am) {
             Location l = am.entity.getLocation();
-            Player t = am.target();
+            LivingEntity t = am.target();
             // Abstand halten
             if (t != null && am.age % 10 == 0 && am.entity instanceof Mob mob && dist(am, t) < 6) {
                 Vector away = Fx.flatDir(t.getLocation(), l).multiply(6);
@@ -97,8 +95,8 @@ public final class Elites {
             if (beat == 0 && am.age > 0) {
                 sound(l, Sound.EVENT_RAID_HORN, 0.5f, 1.6f);
                 l.getWorld().spawnParticle(Particle.NOTE, l.clone().add(0, 2, 0), 8, 0.5, 0.3, 0.5, 1);
-                for (Entity e : l.getWorld().getNearbyEntities(l, 10, 5, 10)) {
-                    if (e == am.entity || !(e instanceof LivingEntity le) || !(e instanceof Enemy)) continue;
+                for (LivingEntity le : Fx.allies(am, 10, 5)) {
+                    if (le == am.entity) continue;
                     le.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 120, 1, false, true));
                     le.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 120, 0, false, true));
                     le.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, le.getLocation().add(0, 2, 0), 1);
@@ -147,7 +145,7 @@ public final class Elites {
                 if (visible == 1) am.entity.setInvisible(true);
             }
             if (am.busy || --am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) < 3 || dist(am, t) > 16) {
                 am.cooldown = 20;
                 return;
@@ -288,7 +286,7 @@ public final class Elites {
         @Override
         public void tick(ActiveMob am) {
             if (am.busy || --am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 9 || dist(am, t) < 3) {
                 am.cooldown = 20;
                 return;
@@ -305,7 +303,7 @@ public final class Elites {
                 for (int i = 0; i < 8; i++) {
                     later(am, i, () -> {
                         am.entity.setVelocity(dir.clone().multiply(1.1).setY(-0.1));
-                        for (Player p : Fx.players(am.entity.getLocation(), 1.6)) {
+                        for (LivingEntity p : Fx.foes(am, am.entity.getLocation(), 1.6)) {
                             if (hit.add(p.getUniqueId())) {
                                 hit(am, p, 5);
                                 Fx.knock(p, am.entity.getLocation(), 1.4, 0.5);
@@ -342,6 +340,7 @@ public final class Elites {
         Kristalldieb(CustomMobs m) {
             super(m, "kristalldieb", false, "Kristalldieb", 16, 1, 1.0, 1.2);
             loot = 1;
+            arena = false; // stiehlt Spielern Kristalle, in der Arena verliert aber niemand etwas
             info = "Stiehlt Kristalle und flieht – erwische ihn, um das Doppelte zurückzubekommen";
         }
 
@@ -443,7 +442,7 @@ public final class Elites {
                 am.entity.getWorld().spawnParticle(Particle.SMALL_FLAME, am.entity.getEyeLocation().add(0, 0.6, 0), 1, 0.05, 0.05, 0.05, 0.01);
             }
             if (--am.cooldown > 0) return;
-            Player t = am.target();
+            LivingEntity t = am.target();
             if (t == null || dist(am, t) > 18) {
                 am.cooldown = 20;
                 return;
@@ -458,7 +457,7 @@ public final class Elites {
                 target.getWorld().spawnParticle(Particle.EXPLOSION, target, 2, 0.5, 0.2, 0.5, 0);
                 target.getWorld().spawnParticle(Particle.FLAME, target, 40, r / 2, 0.2, r / 2, 0.05);
                 sound(target, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.3f);
-                for (Player p : Fx.players(target, r)) {
+                for (LivingEntity p : Fx.foes(am, target, r)) {
                     if (am.entity.isValid()) hit(am, p, 6);
                     else {
                         p.setNoDamageTicks(0);

@@ -32,6 +32,8 @@ public final class NpcMenu extends Menu {
     private final String backTitle;
     private final Profile prof;
     private final NpcSetup setup;
+    /** Zurück zur Team-Aufstellung; null = Einzelkampf. */
+    private final Runnable back;
 
     public NpcMenu(DungeonCrawler plugin, Player player, Glyphs.GuiTheme theme, String backTitle) {
         super(player, theme, "NPC-Gegner");
@@ -40,13 +42,29 @@ public final class NpcMenu extends Menu {
         this.backTitle = backTitle;
         this.prof = plugin.dungeon().profile(player);
         this.setup = NpcSetup.load(plugin, prof);
-        setup.save(prof); // eine gewürfelte Erstausrüstung bleibt beim nächsten Öffnen dieselbe
+        this.back = null;
+        save(); // eine gewürfelte Erstausrüstung bleibt beim nächsten Öffnen dieselbe
+    }
+
+    /** Einstellungen eines NPCs in einem Team; Änderungen gelten sofort, {@code back} öffnet wieder die Aufstellung. */
+    public NpcMenu(DungeonCrawler plugin, Player player, Glyphs.GuiTheme theme, NpcSetup setup, Runnable back) {
+        super(player, theme, "NPC im Team");
+        this.plugin = plugin;
+        this.theme = theme;
+        this.backTitle = "";
+        this.prof = plugin.dungeon().profile(player);
+        this.setup = setup;
+        this.back = back;
+    }
+
+    private void save() {
+        if (back == null) setup.save(prof);
     }
 
     /** Änderung übernehmen, speichern und neu zeichnen. */
     private void change(Runnable r) {
         r.run();
-        setup.save(prof);
+        save();
         click();
         redraw();
     }
@@ -101,6 +119,13 @@ public final class NpcMenu extends Menu {
                     e -> change(() -> setup.enchant = (setup.enchant + 1) % (Ench.MAX_LEVEL + 1)));
         }
 
+        if (back != null) {
+            set(49, icon(Material.LIME_CONCRETE, "<green><bold>Fertig", "<gray>Zurück zu den Teams"), e -> {
+                click();
+                back.run();
+            });
+            return;
+        }
         set(45, icon(Material.ARROW, "<gray>Zurück zur Arena"), e -> {
             click();
             new ArenaMenu(plugin, player, theme, backTitle).open();
@@ -109,7 +134,7 @@ public final class NpcMenu extends Menu {
         set(49, icon(Material.LIME_CONCRETE, "<green><bold>Kampf starten", "<gray>Gegner: " + setup.skill.color + setup.skill.fighter + " (" + setup.skill.label + ")", "",
                 "<gray>Dein Sieg bringt:", "<#7ff0dc>" + r.crystals() + " Kristalle <gray>· " + r.xp() + " EP",
                 "<gray>" + Math.round(r.itemChance() * 100) + " % Chance auf ein Item", "<dark_gray>Keine Score-Punkte."), e -> {
-            setup.save(prof);
+            save();
             player.closeInventory();
             // Teleport nicht direkt im Klick-Event, sondern im nächsten Tick
             plugin.getServer().getScheduler().runTask(plugin, () -> {
@@ -148,7 +173,7 @@ public final class NpcMenu extends Menu {
         set(slot, it, e -> {
             click();
             List<Option> options = new ArrayList<>();
-            NpcSetup shown = NpcSetup.load(plugin, prof); // Werte so zeigen, wie sie nach der Auswahl gelten
+            NpcSetup shown = setup.copy(); // Werte so zeigen, wie sie nach der Auswahl gelten
             shown.unmirror(plugin, prof);
             for (ItemDef d : NpcSetup.choices(plugin.catalog(), type)) options.add(new Option(d.id(), shown.gear(plugin.catalog(), d.id()).toItem(plugin.catalog())));
             new Picker(label, options, pick).open();
@@ -186,7 +211,7 @@ public final class NpcMenu extends Menu {
         private void choose(String id) {
             setup.unmirror(plugin, prof);
             pick.accept(id);
-            setup.save(prof);
+            save();
             click();
             NpcMenu.this.open();
         }

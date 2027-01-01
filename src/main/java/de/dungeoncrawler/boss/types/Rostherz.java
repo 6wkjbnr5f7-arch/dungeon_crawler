@@ -95,7 +95,7 @@ public final class Rostherz extends MobType {
         if (am.phase == 1 && am.healthFraction() < 0.5 && !am.busy) {
             am.phase = 2;
             rust(am, Material.WEATHERED_CUT_COPPER, Material.WEATHERED_COPPER, Material.WEATHERED_CHISELED_COPPER);
-            for (Player p : near(am, 40)) Titles.show(p, "<gold>Überhitzt!", "<gray>Rostherz ruft seine Zahnradlinge", 200, 1500, 400);
+            for (Player p : viewers(am, 40)) Titles.show(p, "<gold>Überhitzt!", "<gray>Rostherz ruft seine Zahnradlinge", 200, 1500, 400);
             summonGearlings(am, 3);
             am.cooldown = 40;
             return;
@@ -103,10 +103,10 @@ public final class Rostherz extends MobType {
         if (am.phase == 2 && am.healthFraction() < 0.25 && !am.flag("oxidized")) {
             am.data.put("oxidized", true);
             rust(am, Material.OXIDIZED_CUT_COPPER, Material.OXIDIZED_COPPER, Material.OXIDIZED_CHISELED_COPPER);
-            for (Player p : near(am, 40)) HudTask.notice(p, "<aqua>Rostherz' Kern sprüht Funken – gleich entlädt er sich!");
+            for (Player p : viewers(am, 40)) HudTask.notice(p, "<aqua>Rostherz' Kern sprüht Funken – gleich entlädt er sich!");
         }
         if (am.busy || --am.cooldown > 0) return;
-        Player t = am.target();
+        LivingEntity t = am.target();
         if (t == null) return;
         double d = dist(am, t);
         int roll = rnd().nextInt(100);
@@ -134,7 +134,7 @@ public final class Rostherz extends MobType {
         Location from = am.entity.getLocation().add(0, 3.5, 0);
         sound(from, Sound.BLOCK_PISTON_CONTRACT, 2f, 0.6f);
         int wind = am.phase >= 2 ? 22 : 28;
-        for (Player p : near(am, 24)) {
+        for (LivingEntity p : near(am, 24)) {
             int n = am.phase >= 2 ? 2 : 1;
             for (int i = 0; i < n; i++) {
                 Location c = p.getLocation().add(i == 0 ? 0 : rnd().nextDouble(-3, 3), 0, i == 0 ? 0 : rnd().nextDouble(-3, 3));
@@ -142,7 +142,7 @@ public final class Rostherz extends MobType {
                 Fx.lob(plugin(), from, c, Material.WAXED_COPPER_GRATE, wind, 4, am::alive, () -> {
                     sound(c, Sound.BLOCK_ANVIL_LAND, 1f, 1.4f);
                     c.getWorld().spawnParticle(Particle.BLOCK, c, 20, 0.6, 0.2, 0.6, 0, Material.COPPER_BLOCK.createBlockData());
-                    for (Player pl : Fx.players(c, 2.0)) {
+                    for (LivingEntity pl : Fx.foes(am, c, 2.0)) {
                         hit(am, pl, 7);
                         Fx.knock(pl, c, 0.6, 0.4);
                     }
@@ -157,7 +157,7 @@ public final class Rostherz extends MobType {
     }
 
     /** Dampfstoß: Kegel vor ihm, schleudert zurück und verlangsamt. */
-    private void steam(ActiveMob am, Player t) {
+    private void steam(ActiveMob am, LivingEntity t) {
         freeze(am, true);
         Location o = am.entity.getLocation();
         Vector dir = Fx.flatDir(o, t.getLocation());
@@ -172,7 +172,7 @@ public final class Rostherz extends MobType {
                     o.getWorld().spawnParticle(Particle.CLOUD, o.clone().add(v.clone().multiply(dd)).add(0, 1, 0), 2, 0.2, 0.3, 0.2, 0.02);
                 }
             }
-            for (Player p : Fx.players(o, 7)) {
+            for (LivingEntity p : Fx.foes(am, o, 7)) {
                 if (!Fx.inCone(o, dir, p.getLocation(), 7, 90)) continue;
                 hit(am, p, 9);
                 Fx.knock(p, o, 1.3, 0.45);
@@ -195,7 +195,7 @@ public final class Rostherz extends MobType {
             am.model.rotate("armR", -20, 3);
             sound(c, Sound.ENTITY_GENERIC_EXPLODE, 1.5f, 0.6f);
             c.getWorld().spawnParticle(Particle.EXPLOSION, c, 4, 1.5, 0.2, 1.5, 0);
-            for (Player p : Fx.players(c, 5.5)) {
+            for (LivingEntity p : Fx.foes(am, c, 5.5)) {
                 hit(am, p, 8);
                 Fx.knock(p, c, 1.1, 0.6);
             }
@@ -219,12 +219,12 @@ public final class Rostherz extends MobType {
         sound(l, Sound.ENTITY_CREEPER_PRIMED, 2f, 0.5f);
         boolean fast = am.flag("oxidized");
         int wind = fast ? 18 : 26;
-        for (Player p : near(am, 26)) {
+        for (LivingEntity p : near(am, 26)) {
             Location c = p.getLocation();
             Fx.telegraphCircle(plugin(), c, 2.2, wind, SPARK, am::alive, () -> {
                 c.getWorld().strikeLightningEffect(c);
                 c.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, c.clone().add(0, 0.5, 0), 40, 1, 0.5, 1, 0.2);
-                for (Player pl : Fx.players(c, 2.2)) hit(am, pl, 10);
+                for (LivingEntity pl : Fx.foes(am, c, 2.2)) hit(am, pl, 10);
             });
             Fx.line(l.clone().add(0, 3.6, 0), c.clone().add(0, 1, 0), SPARK, 0.7);
         }
@@ -267,7 +267,7 @@ public final class Rostherz extends MobType {
                         at.getWorld().spawnParticle(Particle.BLOCK, at.clone().add(0, 0.5, 0), 6, 0.3, 0.3, 0.3, 0,
                                 Material.WAXED_COPPER_GRATE.createBlockData());
                         if (step % 3 == 0) sound(at, Sound.BLOCK_COPPER_GRATE_STEP, 1f, 0.8f);
-                        for (Player p : Fx.players(at, 1.2)) {
+                        for (LivingEntity p : Fx.foes(am, at, 1.2)) {
                             p.setNoDamageTicks(0);
                             p.damage(4); // Umgebungsschaden, wird vom Plugin skaliert
                         }

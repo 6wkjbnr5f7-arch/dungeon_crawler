@@ -24,6 +24,8 @@ public abstract class MobType {
     public double loot = 1;
     /** Nur intern (Beschwörungen) – nicht in /dc gegner liste und Missionen vorschlagen. */
     public boolean hidden;
+    /** Kann in einem Arena-Team mitkämpfen. */
+    public boolean arena = true;
     /** Kurzbeschreibung für /dc gegner liste. */
     public String info = "";
 
@@ -69,7 +71,7 @@ public abstract class MobType {
     /** Gegner wird getroffen (nach der Schadensberechnung des Plugins). */
     public void onHurt(ActiveMob am, EntityDamageByEntityEvent e) {}
 
-    /** Gegner trifft einen Spieler. */
+    /** Gegner trifft einen Spieler (in der Arena: jemanden aus dem anderen Team). */
     public void onAttack(ActiveMob am, EntityDamageByEntityEvent e) {}
 
     public void onDeath(ActiveMob am, EntityDeathEvent e) {}
@@ -96,11 +98,17 @@ public abstract class MobType {
         }, Math.max(1, ticks));
     }
 
-    protected static List<Player> near(ActiveMob am, double r) {
+    /** Alle im Umkreis, die der Gegner bekämpft. */
+    protected static List<LivingEntity> near(ActiveMob am, double r) {
+        return Fx.foes(am, am.entity.getLocation(), r);
+    }
+
+    /** Spieler im Umkreis, die Hinweise zu seinen Fähigkeiten sehen. */
+    protected static List<Player> viewers(ActiveMob am, double r) {
         return Fx.players(am.entity.getLocation(), r);
     }
 
-    protected static double dist(ActiveMob am, Player p) {
+    protected static double dist(ActiveMob am, LivingEntity p) {
         return p.getWorld().equals(am.entity.getWorld()) ? p.getLocation().distance(am.entity.getLocation()) : 1e9;
     }
 
@@ -113,7 +121,7 @@ public abstract class MobType {
     }
 
     /** Treffer im Namen des Gegners (Rüstung und Schwierigkeitsfaktor werden angewendet). */
-    protected static void hit(ActiveMob am, Player p, double dmg) {
+    protected static void hit(ActiveMob am, LivingEntity p, double dmg) {
         Fx.hurt(p, dmg, am.entity);
     }
 }

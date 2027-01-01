@@ -99,7 +99,7 @@ public final class DcCommand implements BasicCommand {
         s.sendMessage(Text.mm("<yellow>/dc missionen</yellow> <gray>– Mission auswählen"));
         s.sendMessage(Text.mm("<yellow>/dc kristalle</yellow> <gray>– Kontostand"));
         s.sendMessage(Text.mm("<yellow>/dc verlassen</yellow> <gray>– aktuelle Mission oder Duell verlassen"));
-        s.sendMessage(Text.mm("<yellow>/dc arena</yellow> <gray>– PvP-Arena; auch: npc, suchen, abbrechen, fordern <spieler>, rangliste"));
+        s.sendMessage(Text.mm("<yellow>/dc arena</yellow> <gray>– PvP-Arena; auch: npc, team, suchen, abbrechen, fordern <spieler>, rangliste"));
         s.sendMessage(Text.mm("<yellow>/dc quests</yellow> <gray>– Quests ansehen und Belohnungen abholen"));
         s.sendMessage(Text.mm("<yellow>/dc geschenke</yellow> <gray>– Postfach mit erhaltenen Geschenken"));
         s.sendMessage(Text.mm("<yellow>/dc annehmen</yellow> <gray>/</gray> <yellow>/dc ablehnen</yellow> <gray>– Missions-Einladung beantworten"));
@@ -164,6 +164,18 @@ public final class DcCommand implements BasicCommand {
             case "npc" -> withDungeonPlayer(s, p -> {
                 if (arena.npcsEnabled()) new de.dungeoncrawler.gui.NpcMenu(plugin, p, Glyphs.GuiTheme.MISSIONS, "Missionen").open();
                 else Text.send(p, "<red>NPC-Gegner sind auf diesem Server abgeschaltet.");
+            });
+            case "team" -> withDungeonPlayer(s, p -> {
+                if (!arena.teams().enabled()) {
+                    Text.send(p, "<red>Team-Kämpfe sind auf diesem Server abgeschaltet.");
+                    return;
+                }
+                switch (a.length > 2 ? a[2].toLowerCase(Locale.ROOT) : "") {
+                    case "annehmen" -> arena.teams().accept(p);
+                    case "ablehnen" -> arena.teams().decline(p);
+                    case "verlassen" -> arena.teams().leave(p);
+                    default -> new de.dungeoncrawler.gui.TeamMenu(plugin, p, Glyphs.GuiTheme.MISSIONS, "Missionen").open();
+                }
             });
             case "rangliste" -> {
                 Text.send(s, "<gold>Rangliste der PvP-Arena:");
@@ -289,7 +301,7 @@ public final class DcCommand implements BasicCommand {
                     return;
                 }
                 if (arena && plugin.arena().running()) {
-                    Text.send(s, "<red>In der Arena läuft gerade ein Duell.");
+                    Text.send(s, "<red>In der Arena läuft gerade ein Kampf.");
                     return;
                 }
                 org.bukkit.Location here = null;
@@ -381,7 +393,7 @@ public final class DcCommand implements BasicCommand {
 
     private void withDungeonPlayer(CommandSender s, java.util.function.Consumer<Player> action) {
         withPlayer(s, p -> {
-            if (plugin.arena().inDuel(p)) Text.send(p, "<red>Das geht nicht im Duell. <gray>Aufgeben: /dc verlassen");
+            if (plugin.arena().inDuel(p)) Text.send(p, "<red>Das geht nicht im Arena-Kampf. <gray>Aufgeben: /dc verlassen");
             else if (plugin.dungeon().isActive(p)) action.accept(p);
             else Text.send(p, "<red>Das geht nur im Dungeon-Modus (in einer Dungeon-Welt).");
         });
@@ -410,7 +422,8 @@ public final class DcCommand implements BasicCommand {
             out.addAll(PLAYER_SUBS);
             if (admin) out.addAll(ADMIN_SUBS);
         } else if (args[0].equalsIgnoreCase("arena")) {
-            if (args.length == 2) out.addAll(List.of("npc", "suchen", "abbrechen", "fordern", "annehmen", "ablehnen", "rangliste"));
+            if (args.length == 2) out.addAll(List.of("npc", "team", "suchen", "abbrechen", "fordern", "annehmen", "ablehnen", "rangliste"));
+            else if (args.length == 3 && args[1].equalsIgnoreCase("team")) out.addAll(List.of("annehmen", "ablehnen", "verlassen"));
             else if (args.length == 3 && args[1].equalsIgnoreCase("fordern")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
         } else if (admin) {
             String sub = args[0].toLowerCase(Locale.ROOT);
