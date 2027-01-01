@@ -21,6 +21,7 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -268,6 +269,7 @@ public final class TonicManager {
             return;
         }
         apply(p, t);
+        splash(p, t);
         p.setCooldown(cdKey, t.cooldown() * 20);
         // Kurze gemeinsame Sperre, damit nicht alle Tränke im selben Moment getrunken werden
         if (sharedLockSeconds > 0) {
@@ -278,8 +280,17 @@ public final class TonicManager {
             }
         }
         p.playSound(p.getLocation(), Sound.ENTITY_GENERIC_DRINK, 1f, 1.1f);
+    }
+
+    /** Farbige Partikel beim Trinken. */
+    public static void splash(LivingEntity p, Tonic t) {
         Color c = Color.fromRGB(t.color() & 0xFFFFFF);
         p.getWorld().spawnParticle(Particle.ENTITY_EFFECT, p.getLocation().add(0, 1, 0), 20, 0.4, 0.6, 0.4, 1, c);
+    }
+
+    /** Sperre für alle anderen Tränke nach dem Trinken (Sekunden). */
+    public int sharedLockSeconds() {
+        return sharedLockSeconds;
     }
 
     /** Ersetzt den Trank auf einem Gürtelplatz durch den nächsten gekauften, der noch nicht im Gürtel steckt. */
@@ -295,14 +306,16 @@ public final class TonicManager {
         refreshSlot(p);
     }
 
-    private void apply(Player p, Tonic t) {
+    /** Wirkung eines Tranks auf einen Spieler oder Arena-NPC (ohne Abklingzeit). */
+    public void apply(LivingEntity p, Tonic t) {
         if (t.effect() == Tonic.Effect.COOLDOWN) {
-            Profile prof = plugin.dungeon().profile(p);
+            if (!(p instanceof Player pl)) return; // Abklingzeiten eines NPCs verwaltet der NPC selbst
+            Profile prof = plugin.dungeon().profile(pl);
             for (ItemStack art : prof.artifacts) {
                 Gear g = Gear.read(art, plugin.catalog());
-                if (g != null && g.def.type() == GearType.ARTIFACT) p.setCooldown(Gear.cooldownKey(g.def.id()), 0);
+                if (g != null && g.def.type() == GearType.ARTIFACT) pl.setCooldown(Gear.cooldownKey(g.def.id()), 0);
             }
-            p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.3f);
+            pl.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.3f);
             return;
         }
         long until = System.currentTimeMillis() + t.seconds() * 1000L;
@@ -327,7 +340,7 @@ public final class TonicManager {
 
     // ------------------------------------------------------------ Wirkungen
 
-    private double strength(Player p, Tonic.Effect effect) {
+    private double strength(LivingEntity p, Tonic.Effect effect) {
         EnumMap<Tonic.Effect, Active> map = active.get(p.getUniqueId());
         if (map == null) return 0;
         Active a = map.get(effect);
@@ -335,31 +348,31 @@ public final class TonicManager {
     }
 
     /** Faktor auf ausgeteilten Schaden (1 = keine Wirkung). */
-    public double damageFactor(Player p) {
+    public double damageFactor(LivingEntity p) {
         return 1 + strength(p, Tonic.Effect.DAMAGE) / 100.0;
     }
 
     /** Faktor auf erlittenen Schaden (1 = keine Wirkung). */
-    public double defenseFactor(Player p) {
+    public double defenseFactor(LivingEntity p) {
         return Math.max(0.1, 1 - strength(p, Tonic.Effect.DEFENSE) / 100.0);
     }
 
     /** Anteil des ausgeteilten Schadens, der als Leben zurückkommt (0 = keine Wirkung). */
-    public double lifesteal(Player p) {
+    public double lifesteal(LivingEntity p) {
         return strength(p, Tonic.Effect.LIFESTEAL) / 100.0;
     }
 
     /** Anteil des erlittenen Schadens, der auf den Angreifer zurückgeht (0 = keine Wirkung). */
-    public double thorns(Player p) {
+    public double thorns(LivingEntity p) {
         return strength(p, Tonic.Effect.THORNS) / 100.0;
     }
 
     /** Getarnt durch den Nebeltrunk? Bosse lassen sich davon nicht täuschen. */
-    public boolean stealthed(Player p) {
+    public boolean stealthed(LivingEntity p) {
         return strength(p, Tonic.Effect.STEALTH) > 0 || hasStealthEntry(p);
     }
 
-    private boolean hasStealthEntry(Player p) {
+    private boolean hasStealthEntry(LivingEntity p) {
         EnumMap<Tonic.Effect, Active> map = active.get(p.getUniqueId());
         if (map == null) return false;
         Active a = map.get(Tonic.Effect.STEALTH);
@@ -367,7 +380,7 @@ public final class TonicManager {
     }
 
     /** Angriff beendet die Tarnung. */
-    public void breakStealth(Player p) {
+    public void breakStealth(LivingEntity p) {
         EnumMap<Tonic.Effect, Active> map = active.get(p.getUniqueId());
         if (map == null || map.remove(Tonic.Effect.STEALTH) == null) return;
         p.removePotionEffect(org.bukkit.potion.PotionEffectType.INVISIBILITY);
@@ -378,8 +391,8 @@ public final class TonicManager {
         Iterator<Map.Entry<UUID, EnumMap<Tonic.Effect, Active>>> it = active.entrySet().iterator();
         while (it.hasNext()) {
             var entry = it.next();
-            Player p = Bukkit.getPlayer(entry.getKey());
-            if (p == null || !plugin.dungeon().isActive(p)) {
+            LivingEntity p = plugin.arena().fighter(entry.getKey());
+            if (p == null || p instanceof Player pl && !plugin.dungeon().isActive(pl)) {
                 if (p != null) {
                     setSpeed(p, 0);
                     setAbsorb(p, 0);
@@ -405,7 +418,7 @@ public final class TonicManager {
         }
     }
 
-    private static void setAbsorb(Player p, double amount) {
+    private static void setAbsorb(LivingEntity p, double amount) {
         AttributeInstance inst = p.getAttribute(Attribute.MAX_ABSORPTION);
         if (inst == null) return;
         inst.removeModifier(MOD_TONIC_ABSORB);
@@ -417,7 +430,7 @@ public final class TonicManager {
         }
     }
 
-    private static void setSpeed(Player p, double value) {
+    private static void setSpeed(LivingEntity p, double value) {
         AttributeInstance inst = p.getAttribute(Attribute.MOVEMENT_SPEED);
         if (inst == null) return;
         inst.removeModifier(MOD_TONIC_SPEED);
@@ -425,7 +438,7 @@ public final class TonicManager {
     }
 
     /** Beim Verlassen des Dungeons / Ausloggen: alle Wirkungen beenden. */
-    public void cleanup(Player p) {
+    public void cleanup(LivingEntity p) {
         EnumMap<Tonic.Effect, Active> map = active.remove(p.getUniqueId());
         setSpeed(p, 0);
         setAbsorb(p, 0);

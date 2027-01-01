@@ -4,6 +4,8 @@ import de.dungeoncrawler.DungeonCrawler;
 import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.data.Profile;
 import de.dungeoncrawler.gear.ItemDef;
+import de.dungeoncrawler.arena.ArenaManager;
+import de.dungeoncrawler.gui.ArenaMenu;
 import de.dungeoncrawler.gui.GearMenu;
 import de.dungeoncrawler.gui.MissionMenu;
 import de.dungeoncrawler.hud.Glyphs;
@@ -24,7 +26,7 @@ import java.util.Locale;
 /** /dc – alle Befehle des Plugins. */
 public final class DcCommand implements BasicCommand {
     private static final String ADMIN = "dungeoncrawler.admin";
-    private static final List<String> PLAYER_SUBS = List.of("hilfe", "ausruestung", "missionen", "kristalle", "verlassen", "geschenke", "annehmen", "ablehnen");
+    private static final List<String> PLAYER_SUBS = List.of("hilfe", "ausruestung", "missionen", "kristalle", "verlassen", "geschenke", "annehmen", "ablehnen", "arena");
     private static final List<String> ADMIN_SUBS = List.of("kristalle-geben", "item", "punkte", "shop", "mission",
             "gegner", "setcamp", "bauen", "reload", "pack", "bedrock");
 
@@ -50,7 +52,11 @@ public final class DcCommand implements BasicCommand {
                 Text.send(p, "Kristalle: <#7ff0dc>" + prof.crystals + "</#7ff0dc> · Stufe <gold>" + prof.level
                         + "</gold> · Verzauberungspunkte <aqua>" + prof.points);
             });
-            case "verlassen" -> withPlayer(sender, p -> plugin.missions().leave(p));
+            case "verlassen" -> withPlayer(sender, p -> {
+                if (plugin.arena().inDuel(p)) plugin.arena().giveUp(p);
+                else plugin.missions().leave(p);
+            });
+            case "arena" -> arena(sender, args);
             case "geschenke" -> withDungeonPlayer(sender, p -> new de.dungeoncrawler.gui.GiftMenu(plugin, p, "Geschenke", true).open());
             case "annehmen" -> withPlayer(sender, p -> plugin.missions().acceptInvite(p));
             case "ablehnen" -> withPlayer(sender, p -> plugin.missions().declineInvite(p));
@@ -91,7 +97,8 @@ public final class DcCommand implements BasicCommand {
         s.sendMessage(Text.mm("<yellow>/dc ausruestung</yellow> <gray>– Ausrüstung & Lager"));
         s.sendMessage(Text.mm("<yellow>/dc missionen</yellow> <gray>– Mission auswählen"));
         s.sendMessage(Text.mm("<yellow>/dc kristalle</yellow> <gray>– Kontostand"));
-        s.sendMessage(Text.mm("<yellow>/dc verlassen</yellow> <gray>– aktuelle Mission verlassen"));
+        s.sendMessage(Text.mm("<yellow>/dc verlassen</yellow> <gray>– aktuelle Mission oder Duell verlassen"));
+        s.sendMessage(Text.mm("<yellow>/dc arena</yellow> <gray>– PvP-Arena; auch: npc, suchen, abbrechen, fordern <spieler>, rangliste"));
         s.sendMessage(Text.mm("<yellow>/dc geschenke</yellow> <gray>– Postfach mit erhaltenen Geschenken"));
         s.sendMessage(Text.mm("<yellow>/dc annehmen</yellow> <gray>/</gray> <yellow>/dc ablehnen</yellow> <gray>– Missions-Einladung beantworten"));
         if (s.hasPermission(ADMIN)) {
@@ -107,6 +114,33 @@ public final class DcCommand implements BasicCommand {
             s.sendMessage(Text.mm("<yellow>/dc punkte <spieler> <anzahl></yellow>"));
             s.sendMessage(Text.mm("<yellow>/dc bauen</yellow> <gray>– Baumodus an/aus"));
             s.sendMessage(Text.mm("<yellow>/dc reload</yellow>, <yellow>/dc pack</yellow>, <yellow>/dc bedrock</yellow> <gray>– Stand der Bedrock-Anbindung"));
+        }
+    }
+
+    private void arena(CommandSender s, String[] a) {
+        var arena = plugin.arena();
+        switch (a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "") {
+            case "suchen" -> withDungeonPlayer(s, arena::search);
+            case "abbrechen" -> withPlayer(s, arena::cancelSearch);
+            case "annehmen" -> withDungeonPlayer(s, arena::accept);
+            case "ablehnen" -> withPlayer(s, arena::decline);
+            case "fordern" -> withDungeonPlayer(s, p -> {
+                Player t = a.length > 2 ? Bukkit.getPlayerExact(a[2]) : null;
+                if (t == null) Text.send(p, "<red>/dc arena fordern <spieler>");
+                else arena.challenge(p, t);
+            });
+            case "npc" -> withDungeonPlayer(s, p -> {
+                if (arena.npcsEnabled()) new de.dungeoncrawler.gui.NpcMenu(plugin, p, Glyphs.GuiTheme.MISSIONS, "Missionen").open();
+                else Text.send(p, "<red>NPC-Gegner sind auf diesem Server abgeschaltet.");
+            });
+            case "rangliste" -> {
+                Text.send(s, "<gold>Rangliste der PvP-Arena:");
+                for (String line : ArenaMenu.ranking(plugin, 10)) s.sendMessage(Text.mm(line));
+            }
+            default -> withDungeonPlayer(s, p -> {
+                if (arena.enabled()) new ArenaMenu(plugin, p, Glyphs.GuiTheme.MISSIONS, "Missionen").open();
+                else Text.send(p, "<red>Die PvP-Arena ist auf diesem Server abgeschaltet.");
+            });
         }
     }
 
@@ -216,9 +250,14 @@ public final class DcCommand implements BasicCommand {
                 else mm.start(p, m, mm.difficulty(plugin.dungeon().profile(p).difficulty));
             });
             case "struktur-neu", "struktur-hier" -> {
-                MissionDef m = id == null ? null : mm.get(id);
+                boolean arena = ArenaManager.ID.equals(id);
+                MissionDef m = arena ? plugin.arena().site() : id == null ? null : mm.get(id);
                 if (m == null) {
                     Text.send(s, "<red>/dc mission " + action + " <id>");
+                    return;
+                }
+                if (arena && plugin.arena().running()) {
+                    Text.send(s, "<red>In der Arena läuft gerade ein Duell.");
                     return;
                 }
                 org.bukkit.Location here = null;
@@ -310,7 +349,8 @@ public final class DcCommand implements BasicCommand {
 
     private void withDungeonPlayer(CommandSender s, java.util.function.Consumer<Player> action) {
         withPlayer(s, p -> {
-            if (plugin.dungeon().isActive(p)) action.accept(p);
+            if (plugin.arena().inDuel(p)) Text.send(p, "<red>Das geht nicht im Duell. <gray>Aufgeben: /dc verlassen");
+            else if (plugin.dungeon().isActive(p)) action.accept(p);
             else Text.send(p, "<red>Das geht nur im Dungeon-Modus (in einer Dungeon-Welt).");
         });
     }
@@ -337,6 +377,9 @@ public final class DcCommand implements BasicCommand {
         if (args.length <= 1) {
             out.addAll(PLAYER_SUBS);
             if (admin) out.addAll(ADMIN_SUBS);
+        } else if (args[0].equalsIgnoreCase("arena")) {
+            if (args.length == 2) out.addAll(List.of("npc", "suchen", "abbrechen", "fordern", "annehmen", "ablehnen", "rangliste"));
+            else if (args.length == 3 && args[1].equalsIgnoreCase("fordern")) Bukkit.getOnlinePlayers().forEach(p -> out.add(p.getName()));
         } else if (admin) {
             String sub = args[0].toLowerCase(Locale.ROOT);
             switch (sub) {
@@ -355,7 +398,10 @@ public final class DcCommand implements BasicCommand {
                 case "mission" -> {
                     if (args.length == 2) out.addAll(List.of("liste", "neu", "start-setzen", "spawn-hinzu", "spawns-leeren", "starten",
                             "struktur-neu", "struktur-hier", "struktur-tp", "struktur-vergessen"));
-                    else if (args.length == 3) plugin.missions().all().forEach(m -> out.add(m.id()));
+                    else if (args.length == 3) {
+                        plugin.missions().all().forEach(m -> out.add(m.id()));
+                        if (args[1].toLowerCase(Locale.ROOT).startsWith("struktur-")) out.add(ArenaManager.ID);
+                    }
                 }
                 default -> {}
             }

@@ -245,6 +245,10 @@ public final class MissionManager implements Listener {
             Text.send(leader, "<red>Du bist bereits in einer Mission. Verlassen mit /dc verlassen");
             return;
         }
+        if (plugin.arena().inDuel(leader)) {
+            Text.send(leader, "<red>Du bist gerade in einem Duell.");
+            return;
+        }
         Location start;
         List<Location> spawns;
         var structures = plugin.structures();
@@ -282,7 +286,7 @@ public final class MissionManager implements Listener {
         // Spieler in der Nähe werden nicht mehr mitgezogen, sondern bekommen eine Einladung.
         List<Player> nearby = new ArrayList<>();
         for (Player p : leader.getWorld().getPlayers()) {
-            if (!p.equals(leader) && plugin.dungeon().isActive(p) && !inRun(p)
+            if (!p.equals(leader) && plugin.dungeon().isActive(p) && !inRun(p) && !plugin.arena().inDuel(p)
                     && p.getLocation().distanceSquared(leader.getLocation()) <= PARTY_RADIUS * PARTY_RADIUS) {
                 nearby.add(p);
             }
@@ -354,6 +358,10 @@ public final class MissionManager implements Listener {
         }
         if (inRun(p)) {
             Text.send(p, "<red>Du bist bereits in einer Mission. Verlassen mit /dc verlassen");
+            return;
+        }
+        if (plugin.arena().inDuel(p)) {
+            Text.send(p, "<red>Du bist gerade in einem Duell.");
             return;
         }
         if (!plugin.dungeon().isActive(p)) {

@@ -1,5 +1,6 @@
 package de.dungeoncrawler.structure;
 
+import de.dungeoncrawler.arena.ArenaManager;
 import de.dungeoncrawler.structure.designs.Aschekessel;
 import de.dungeoncrawler.structure.designs.Eishof;
 import de.dungeoncrawler.structure.designs.Flutsaal;
@@ -11,6 +12,7 @@ import de.dungeoncrawler.structure.designs.Splitterkrater;
 import de.dungeoncrawler.structure.designs.Windkanzel;
 import de.dungeoncrawler.structure.designs.Wrackhafen;
 import de.dungeoncrawler.structure.designs.Gruftsaal;
+import de.dungeoncrawler.structure.designs.Klingenrund;
 import de.dungeoncrawler.structure.designs.Netzhain;
 import de.dungeoncrawler.structure.designs.Pfahlwacht;
 import de.dungeoncrawler.structure.designs.Steinring;
@@ -38,13 +40,14 @@ public final class Designs {
             Map.entry("nebelhafen", "wrackhafen"),
             Map.entry("verlassener-hof", "gehoeft"),
             Map.entry("pilzgrotte", "pilzhoehle"),
-            Map.entry("raeuberlager", "zeltlager"));
+            Map.entry("raeuberlager", "zeltlager"),
+            Map.entry(ArenaManager.ID, "klingenrund"));
 
     static {
         for (Design d : new Design[]{new Stollenhalle(), new Pfahlwacht(), new Eishof(), new Netzhain(),
                 new Gruftsaal(), new Zahnwerkhalle(), new Aschekessel(), new Windkanzel(), new Flutsaal(),
                 new Sonnenhof(), new Splitterkrater(), new Wrackhafen(), new Gehoeft(), new Pilzhoehle(), new Zeltlager(),
-                new Steinring()}) {
+                new Steinring(), new Klingenrund()}) {
             ALL.put(d.id(), d);
         }
     }

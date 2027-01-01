@@ -64,7 +64,7 @@ public final class Totem implements Listener {
         if (e.getCause() == EntityDamageEvent.DamageCause.VOID || e.getCause() == EntityDamageEvent.DamageCause.KILL) return;
         if (e.getFinalDamage() < p.getHealth()) return;
         NamespacedKey key = Gear.cooldownKey(ID);
-        if (!hasTotem(p) || p.getCooldown(key) > 0) return;
+        if (!hasTotem(p) || p.getCooldown(key) > 0 || !plugin.arena().totemAllowed(p)) return;
         e.setCancelled(true);
         ConfigurationSection c = plugin.catalog().artifact(ID);
         double max = plugin.dungeon().maxHealthOf(p);

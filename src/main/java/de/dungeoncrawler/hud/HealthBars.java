@@ -214,12 +214,14 @@ public final class HealthBars implements Listener {
                 if (p != null && !p.isDead() && !bars.containsKey(id)) create(p, true);
             }
         }
+        LivingEntity npc = players ? plugin.arena().npcBody() : null;
+        if (npc != null && ticks % 20 == 0 && !bars.containsKey(npc.getUniqueId())) create(npc, true);
         Iterator<Bar> it = bars.values().iterator();
         while (it.hasNext()) {
             Bar b = it.next();
             boolean gone = !b.target.isValid() || b.target.isDead() || !b.display.isValid()
                     || !b.target.getWorld().equals(b.display.getWorld())
-                    || (b.player && (!(b.target instanceof Player p) || !p.isOnline() || !plugin.dungeon().isActive(p)));
+                    || (b.target instanceof Player p && (!p.isOnline() || !plugin.dungeon().isActive(p)));
             if (gone) {
                 discard(b);
                 it.remove();

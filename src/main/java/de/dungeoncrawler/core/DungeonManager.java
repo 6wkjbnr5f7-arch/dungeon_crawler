@@ -1,6 +1,7 @@
 package de.dungeoncrawler.core;
 
 import de.dungeoncrawler.DungeonCrawler;
+import de.dungeoncrawler.arena.NpcFighter;
 import de.dungeoncrawler.bedrock.Bedrock;
 import de.dungeoncrawler.data.Profile;
 import de.dungeoncrawler.gear.Catalog;
@@ -21,6 +22,7 @@ import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -166,6 +168,7 @@ public final class DungeonManager implements Listener {
         Profile prof = profile(p);
         boolean wasActive = active.remove(p.getUniqueId());
         plugin.missions().onLeave(p);
+        plugin.arena().onLeave(p);
         plugin.abilities().cleanup(p);
         plugin.tonics().cleanup(p);
         if (!wasActive && !prof.inDungeon) return;
@@ -298,7 +301,12 @@ public final class DungeonManager implements Listener {
         return g == null ? stored : g.toItem(plugin.catalog());
     }
 
-    public Gear gear(Player p, GearType type) {
+    /** Ausgerüstetes Teil eines Spielers oder Arena-NPCs. */
+    public Gear gear(LivingEntity e, GearType type) {
+        if (!(e instanceof Player p)) {
+            NpcFighter npc = plugin.arena().npc(e);
+            return npc == null ? null : npc.gear(type);
+        }
         Profile prof = profile(p);
         return switch (type) {
             case MELEE -> Gear.read(prof.melee, plugin.catalog());
@@ -308,12 +316,13 @@ public final class DungeonManager implements Listener {
         };
     }
 
-    public int enchantLevel(Player p, GearType type, Ench e) {
+    public int enchantLevel(LivingEntity p, GearType type, Ench e) {
         Gear g = gear(p, type);
         return g == null ? 0 : g.level(e);
     }
 
-    public void updateStats(Player p) {
+    /** Werte aus der Rüstung: maximales Leben und Tempo. Gilt für Spieler und Arena-NPCs. */
+    public void updateStats(LivingEntity p) {
         int vit = enchantLevel(p, GearType.ARMOR, Ench.VITALITAET);
         int spd = enchantLevel(p, GearType.ARMOR, Ench.SCHNELLIGKEIT);
         double target = maxHealth * (1 + vit * Ench.VITALITAET.perLevel / 100.0);
@@ -323,21 +332,21 @@ public final class DungeonManager implements Listener {
         if (p.getHealth() > maxHealthOf(p)) p.setHealth(maxHealthOf(p));
     }
 
-    public double maxHealthOf(Player p) {
+    public double maxHealthOf(LivingEntity p) {
         AttributeInstance a = p.getAttribute(Attribute.MAX_HEALTH);
         return a == null ? 20 : a.getValue();
     }
 
-    public double armorReduction(Player p) {
+    public double armorReduction(LivingEntity p) {
         Gear g = gear(p, GearType.ARMOR);
         return g == null ? 0 : g.armorPercent() / 100.0;
     }
 
-    public double cooldownFactor(Player p) {
+    public double cooldownFactor(LivingEntity p) {
         return Math.max(0.3, 1 - enchantLevel(p, GearType.ARMOR, Ench.ABKLINGEN) * Ench.ABKLINGEN.perLevel / 100.0);
     }
 
-    private static void setModifier(Player p, Attribute attr, org.bukkit.NamespacedKey key, double value,
+    private static void setModifier(LivingEntity p, Attribute attr, org.bukkit.NamespacedKey key, double value,
                                     AttributeModifier.Operation op) {
         AttributeInstance inst = p.getAttribute(attr);
         if (inst == null) return;
@@ -437,6 +446,7 @@ public final class DungeonManager implements Listener {
     public void onQuit(PlayerQuitEvent e) {
         Player p = e.getPlayer();
         plugin.missions().onLeave(p);
+        plugin.arena().onLeave(p);
         plugin.abilities().cleanup(p);
         plugin.tonics().cleanup(p);
         active.remove(p.getUniqueId());
@@ -503,6 +513,7 @@ public final class DungeonManager implements Listener {
         if (!isActive(e.getPlayer())) return;
         // Taste "Hand wechseln" (F) trinkt den dritten Trank aus dem Gürtel (Nebenhand)
         e.setCancelled(true);
+        if (plugin.arena().locked(e.getPlayer())) return;
         if (plugin.tonics().isTonic(e.getPlayer().getInventory().getItemInOffHand())) plugin.tonics().use(e.getPlayer(), 2);
     }
 

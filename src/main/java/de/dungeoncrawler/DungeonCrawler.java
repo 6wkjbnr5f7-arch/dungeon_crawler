@@ -31,6 +31,8 @@ public final class DungeonCrawler extends JavaPlugin {
     private PackService pack;
     private ShopManager shops;
     private MissionManager missions;
+    private de.dungeoncrawler.arena.ArenaManager arena;
+    private CombatListener combat;
     private de.dungeoncrawler.structure.StructureManager structures;
     private Abilities abilities;
     private CustomMobs mobs;
@@ -57,12 +59,14 @@ public final class DungeonCrawler extends JavaPlugin {
         shops = new ShopManager(this);
         tonics = new TonicManager(this);
         missions = new MissionManager(this);
+        arena = new de.dungeoncrawler.arena.ArenaManager(this);
         structures = new de.dungeoncrawler.structure.StructureManager(this);
         mobs = new CustomMobs(this);
         drops = new de.dungeoncrawler.loot.WeaponDrops(this);
         healthBars = new de.dungeoncrawler.hud.HealthBars(this);
         gifts = new de.dungeoncrawler.gift.GiftManager(this);
         totem = new de.dungeoncrawler.ability.Totem(this);
+        migrateConfig();
         migrateMissions();
         migrateMobs();
         migrateShops();
@@ -81,12 +85,14 @@ public final class DungeonCrawler extends JavaPlugin {
         var pm = getServer().getPluginManager();
         pm.registerEvents(dungeon, this);
         pm.registerEvents(pack, this);
-        pm.registerEvents(new CombatListener(this), this);
+        combat = new CombatListener(this);
+        pm.registerEvents(combat, this);
         pm.registerEvents(new AbilityListener(this), this);
         pm.registerEvents(new MenuListener(), this);
         pm.registerEvents(shops, this);
         pm.registerEvents(totem, this); // vor den Missionen: das Totem rettet, bevor ein Leben verloren geht
         pm.registerEvents(missions, this);
+        pm.registerEvents(arena, this);
         pm.registerEvents(mobs, this);
         pm.registerEvents(healthBars, this);
 
@@ -101,6 +107,8 @@ public final class DungeonCrawler extends JavaPlugin {
         new HudTask(this).runTaskTimer(this, 20L, 2L);
         getServer().getScheduler().runTaskTimer(this, profiles::saveDirty, 20L * 60, 20L * 60);
         getServer().getScheduler().runTaskTimer(this, missions::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, arena::tick, 20L, 20L);
+        getServer().getScheduler().runTaskTimer(this, arena::tickNpc, 1L, 1L);
         getServer().getScheduler().runTaskTimer(this, mobs::tick, 1L, 1L);
 
         // Spieler, die beim (Neu-)Laden schon online sind
@@ -111,6 +119,7 @@ public final class DungeonCrawler extends JavaPlugin {
     @Override
     public void onDisable() {
         if (missions != null) missions.stopAll("Server wird neu gestartet.");
+        if (arena != null) arena.shutdown();
         if (mobs != null) mobs.shutdown();
         if (abilities != null) abilities.shutdown();
         if (healthBars != null) healthBars.shutdown();
@@ -374,6 +383,66 @@ public final class DungeonCrawler extends JavaPlugin {
     }
 
     /**
+     * config.yml älterer Versionen: Der Abschnitt der PvP-Arena fehlt noch und kommt samt Überschrift an dieselbe
+     * Stelle wie in der mitgelieferten Datei (vor die Lebensleisten). Hat die Datei ihn schon, aber noch ohne die
+     * NPC-Gegner, kommen nur deren Einstellungen ans Ende des Abschnitts. Alles andere bleibt, wie es ist.
+     */
+    private void migrateConfig() {
+        java.nio.file.Path path = getDataFolder().toPath().resolve("config.yml");
+        List<String> def = resourceLines("config.yml");
+        if (def == null) return;
+        try {
+            List<String> lines = new java.util.ArrayList<>(java.nio.file.Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8));
+            int arenaAt = -1;
+            for (int i = 0; i < lines.size() && arenaAt < 0; i++) if (lines.get(i).startsWith("arena:")) arenaAt = i;
+            if (arenaAt >= 0) {
+                if (addNpcSettings(lines, def, arenaAt)) {
+                    java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
+                    getLogger().info("config.yml: Einstellungen der NPC-Gegner ergänzt.");
+                }
+                return;
+            }
+            List<String> block = def.subList(sectionStart(def, "arena:"), sectionStart(def, "healthbars:"));
+            if (!lines.contains("healthbars:")) lines.add(""); // Abstand zum bisherigen Dateiende
+            lines.addAll(sectionStart(lines, "healthbars:"), block);
+            java.nio.file.Files.write(path, lines, java.nio.charset.StandardCharsets.UTF_8);
+            getLogger().info("config.yml: Einstellungen der PvP-Arena ergänzt.");
+        } catch (java.io.IOException e) {
+            getLogger().warning("config.yml konnte nicht aktualisiert werden: " + e.getMessage());
+        }
+    }
+
+    /** Hängt den Block "npc:" samt Kommentar an den vorhandenen Abschnitt "arena:" an. @return false, wenn er schon da ist oder nicht passt */
+    private static boolean addNpcSettings(List<String> lines, List<String> def, int arenaAt) {
+        if (!lines.get(arenaAt).strip().equals("arena:")) return false; // z. B. einzeilig geschrieben: nicht anfassen
+        int end = arenaAt + 1; // hinter die letzte Zeile des Abschnitts
+        for (int i = arenaAt + 1; i < lines.size(); i++) {
+            String l = lines.get(i);
+            if (l.isBlank()) continue;
+            if (!l.startsWith(" ")) break;
+            if (l.startsWith("  npc:")) return false;
+            end = i + 1;
+        }
+        // Einrückung muss zur mitgelieferten Datei passen, sonst wäre das Ergebnis kein gültiges YAML
+        String first = arenaAt + 1 < end ? lines.get(arenaAt + 1) : "  ";
+        if (first.length() - first.stripLeading().length() != 2) return false;
+        int from = def.indexOf("  npc:"), to = from + 1;
+        while (from > 0 && def.get(from - 1).startsWith("  #")) from--;
+        while (to < def.size() && def.get(to).startsWith("    ")) to++;
+        if (from < 0) return false;
+        lines.addAll(end, def.subList(from, to));
+        return true;
+    }
+
+    /** Erste Zeile eines Abschnitts einschließlich der Kommentare direkt darüber; Dateiende, wenn es ihn nicht gibt. */
+    private static int sectionStart(List<String> lines, String key) {
+        int i = lines.indexOf(key);
+        if (i < 0) return lines.size();
+        while (i > 0 && lines.get(i - 1).startsWith("#")) i--;
+        return i;
+    }
+
+    /**
      * mobs.yml älterer Versionen: Der Schlackenkoloss ist jetzt nur noch 2 Blöcke hoch. Steht in der Datei
      * noch der alte Standardwert (scale: 2.1), wird er auf 1.0 gesetzt. Selbst gewählte Werte bleiben.
      * Ersetzt nur die eine Zeile im Text, damit Kommentare und Formatierung erhalten bleiben.
@@ -436,6 +505,8 @@ public final class DungeonCrawler extends JavaPlugin {
     public de.dungeoncrawler.bedrock.Bedrock bedrock() { return bedrock; }
     public ShopManager shops() { return shops; }
     public MissionManager missions() { return missions; }
+    public de.dungeoncrawler.arena.ArenaManager arena() { return arena; }
+    public CombatListener combat() { return combat; }
     public de.dungeoncrawler.structure.StructureManager structures() { return structures; }
     public Abilities abilities() { return abilities; }
     public CustomMobs mobs() { return mobs; }

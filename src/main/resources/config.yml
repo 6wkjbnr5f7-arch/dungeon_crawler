@@ -139,6 +139,48 @@ difficulties:
     power-bonus: 12
 
 # ------------------------------------------------------------
+# PvP-Arena (Duelle eins gegen eins, Zugang über den Kartentisch)
+# Wer verliert, verliert nichts. Der Sieg bringt Punkte, Kristalle, Erfahrung und manchmal ein Item, alles
+# gewichtet nach dem Score-Unterschied. Die Arena entsteht beim ersten Duell von selbst in der Dungeon-Welt.
+# Admin: /dc mission struktur-hier|struktur-neu|struktur-tp|struktur-vergessen pvp-arena
+# ------------------------------------------------------------
+arena:
+  enabled: true
+  countdown-seconds: 5
+  # Längste Kampfdauer; danach gewinnt, wer anteilig mehr Leben hat
+  max-seconds: 300
+  # Faktor auf Schaden zwischen Spielern (kleiner = längere Kämpfe)
+  damage-multiplier: 0.5
+  # Darf das Totem der Wiederkehr im Duell retten?
+  totem: false
+  score:
+    # Punkte für einen Sieg gegen einen gleich starken Gegner
+    points: 20
+    # Wie schnell der Score-Unterschied zählt: Ist der Gegner um diesen Wert besser, gibt es das 1,8-fache,
+    # ist er um diesen Wert schlechter, das 0,2-fache. Höchstens das Doppelte.
+    spread: 200
+  # Belohnung für einen Sieg gegen einen gleich starken Gegner
+  reward:
+    crystals: 60
+    xp: 40
+    # Chance (0-1) auf ein zufälliges Item
+    item-chance: 0.2
+  # Kleinste Gewichtung gegen viel schwächere Gegner
+  min-factor: 0.1
+  # Gegen Absprachen: Nach so vielen Siegen gegen denselben Gegner innerhalb der Zeit schrumpfen Punkte und
+  # Belohnung mit jedem weiteren Sieg um den Faktor (1.0 = aus)
+  repeat:
+    free-wins: 3
+    factor: 0.5
+    minutes: 60
+  # Kämpfe gegen NPCs: Können und Ausrüstung wählt der Spieler im Menü, der Score ändert sich dabei nicht
+  npc:
+    enabled: true
+    # Anteil der Belohnung oben gegen einen NPC mit mittlerem Können und gleich guter Ausrüstung (0 = keine);
+    # stärkere NPCs bringen mehr, schwächere weniger
+    reward-factor: 0.5
+
+# ------------------------------------------------------------
 # Lebensleisten über Mobs und Spielern (nur in Dungeon-Welten)
 # Die Leiste kommt aus dem Resource Pack (Schrift dungeon:bar).
 # ------------------------------------------------------------
