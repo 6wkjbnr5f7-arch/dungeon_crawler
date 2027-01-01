@@ -173,6 +173,10 @@ public final class Teams {
             Text.send(host, "<red>" + why);
             return;
         }
+        if (host.getWorld().getDifficulty() == org.bukkit.Difficulty.PEACEFUL && t.all().stream().anyMatch(m -> m.monster != null)) {
+            Text.send(host, "<red>In dieser Welt ist die Schwierigkeit „Friedlich“ eingestellt, Monster verschwinden dort sofort.");
+            return;
+        }
         arena.fightTeams(t.copy());
     }
 

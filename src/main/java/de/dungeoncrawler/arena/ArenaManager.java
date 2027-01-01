@@ -18,6 +18,7 @@ import de.dungeoncrawler.util.Titles;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.GameMode;
 import org.bukkit.GameRules;
 import org.bukkit.Location;
@@ -119,6 +120,8 @@ public final class ArenaManager implements Listener {
     private Set<UUID> building;
     /** Welt, in der PvP nur für die Dauer des Duells eingeschaltet wurde. */
     private World pvpOpened;
+    /** Chunks der Arena, die für den laufenden Kampf geladen bleiben. */
+    private final List<Chunk> held = new ArrayList<>();
 
     public ArenaManager(DungeonCrawler plugin) {
         this.plugin = plugin;
@@ -686,7 +689,27 @@ public final class ArenaManager implements Listener {
     private Duel create(boolean team) {
         Duel d = new Duel(team, Math.max(1, cfg("countdown-seconds", 5)) + 1);
         duel = d;
+        keepLoaded(true);
         return d;
+    }
+
+    /**
+     * Hält die Arena während des Kampfs geladen. Ohne das nimmt der Server sie beim Hinteleportieren für einen Moment
+     * wieder aus dem Spiel, und gerade aufgestellte Monster gelten als verschwunden.
+     */
+    private void keepLoaded(boolean on) {
+        for (Chunk c : held) c.removePluginChunkTicket(plugin);
+        held.clear();
+        if (!on) return;
+        Location o = plugin.structures().placed(ID).origin();
+        int half = plugin.structures().design(site).half();
+        for (int x = o.getBlockX() - half >> 4; x <= o.getBlockX() + half >> 4; x++) {
+            for (int z = o.getBlockZ() - half >> 4; z <= o.getBlockZ() + half >> 4; z++) {
+                Chunk c = o.getWorld().getChunkAt(x, z);
+                c.addPluginChunkTicket(plugin);
+                held.add(c);
+            }
+        }
     }
 
     /** PvP in der Welt für die Dauer des Kampfs erlauben. */
@@ -1121,6 +1144,7 @@ public final class ArenaManager implements Listener {
             else if (f.body != null) f.body.remove();
         }
         duel = null;
+        keepLoaded(false);
         if (pvpOpened != null) {
             pvpOpened.setGameRule(GameRules.PVP, false);
             pvpOpened = null;

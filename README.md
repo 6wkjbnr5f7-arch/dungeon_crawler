@@ -34,7 +34,7 @@ Ein Dungeon-Crawler-Modus in der Ego-Perspektive. Er ist nur in bestimmten Welte
 
 ## Installation
 
-1. `DungeonCrawler-1.13.0.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
+1. `DungeonCrawler-1.13.1.jar` (aus dem [Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases/latest)) in den Ordner `plugins/` des Servers legen.
 2. Server starten. Die Welt **`dungeon`** wird automatisch angelegt (in `config.yml → worlds` änderbar).
 3. **Resource Pack:** Spieler laden das Pack direkt aus dem [GitHub-Release](https://github.com/6wkjbnr5f7-arch/dungeon_crawler/releases) der installierten Plugin-Version. Es muss kein Port geöffnet werden. Beim Start prüft das Plugin, ob die Datei erreichbar ist und zum Plugin passt, und warnt sonst im Log.
    - Eigenes Hosting: `plugins/DungeonCrawler/pack.zip` hochladen (Direktlink!) und die URL bei `resource-pack.url-override` eintragen.
@@ -311,10 +311,12 @@ mvn package
 - **1.11.0:** auf Paper 26.3 (Build 273) mit zwei simulierten Java-Spielern geprüft: Quest-Menüs, Questgeberin, Zählen von Nahkampf, Bogen und Artefakten, eine ganze Mission zu zweit, Arena-Sieg gegen einen NPC, Kristalle, Abholen (auch mit vollem Lager), Tageswechsel, Neuverbinden, Reload und das Ergänzen einer `shops.yml` von 1.10.0. **Nicht** geprüft sind Bedrock-Spieler, das Aussehen in einem echten Client und die Höhe der Belohnungen im laufenden Spiel.
 - **1.12.0:** auf Paper 26.3 (Build 273) mit simulierten Java-Spielern geprüft: alle 15 Missionen mit ihrer Besonderheit vom Start bis zum Sieg, Aufräumen nach jeder Welle, Flut und Trockenlegen (auch nach einer Niederlage und nach einem Absturz), zwei Spieler mit Verlassen, Abschalten und das Ergänzen einer `config.yml` von 1.8.0 und 1.10.0. **Nicht** geprüft sind Bedrock-Spieler, das Aussehen in einem echten Client und die Balance.
 - **1.13.0:** auf Paper 26.3 (Build 273) mit drei simulierten Java-Spielern geprüft: Zusammenstellen, Einladen, Zusagen und Absagen, gemischter Team-Kampf mit Spielern, NPC und Monster, Ausscheiden, Sieg, Aufgeben, Logout, 5 gegen 5 mit Zuschauer, Boss-Kampf, alle 38 wählbaren Monster gegen NPCs und andere Monster und das Ergänzen einer `config.yml` von 1.8.0 und 1.10.0. Die Duelle zwischen Spielern und gegen NPCs wurden erneut geprüft. **Nicht** geprüft sind das Aussehen in einem echten Client, Bedrock-Spieler und die Balance.
+- **1.13.1:** auf Paper 26.3 (Build 273) je vier Team-Kämpfe nacheinander gestartet, während niemand bei der Arena war: mit 1.13.0 fehlten jedes Mal die Spezialgegner und Bosse, mit 1.13.1 blieben alle. Die übrigen Prüfungen der Team-Kämpfe und Duelle wurden wiederholt.
 - **Nicht** getestet ist das Spielen mit einem echten Client (Aussehen im Spiel, Kampfgefühl, Balancing). Für Version 26.3 gab es keinen Test-Client. Bitte zuerst auf einem Testserver ausprobieren.
 
 ## Änderungen
 
+- **1.13.1:** Monster verschwinden im Team-Kampf nicht mehr gleich nach dem Erscheinen. Das passierte, wenn beim Start des Kampfs niemand in der Nähe der Arena war. Die Arena bleibt jetzt während jedes Kampfs geladen.
 - **1.13.0:** Team-Kämpfe in der PvP-Arena: zwei Teams mit je bis zu fünf Spielern, NPCs und Monstern in beliebiger Mischung, zusammengestellt in einem Menü. Bosse und Spezialgegner können dabei auch gegen NPCs und andere Monster kämpfen. Neu sind `/dc arena team` und der Block `team` unter `arena` in `config.yml` (wird in vorhandenen Dateien automatisch ergänzt).
 - **1.12.0:** Jede Mission hat eine eigene Besonderheit, die den Kampf verändert (siehe *Besonderheiten der Missionen*). Neu sind der Abschnitt `mechanics` in `config.yml` (wird in vorhandenen Dateien automatisch ergänzt) und die Angabe `mechanic` in `missions.yml`. Behoben: Der Prismenangriff der *Splitterkönigin* und die herabfallenden Splitter beim Tod des *Sonnenwächters* brachen mit einem Fehler ab und machten keinen Schaden.
 - **1.11.0:** Quests mit Belohnungen: täglich, wöchentlich, Abenteuer für jede Mission und Meilensteine. Neu sind `/dc quests`, die Händlerin *Botin Runa* (`/dc shop setzen questgeberin`, wird in vorhandener `shops.yml` ergänzt) und die Datei `quests.yml`.

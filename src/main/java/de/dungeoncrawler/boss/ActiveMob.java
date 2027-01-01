@@ -27,6 +27,8 @@ public final class ActiveMob {
     public boolean arena;
 
     public int age;
+    /** Ticks, in denen der Gegner nicht aktiv war, ohne tot oder entfernt zu sein. */
+    public int paused;
     public int cooldown = 60;
     public int phase = 1;
     public boolean busy;

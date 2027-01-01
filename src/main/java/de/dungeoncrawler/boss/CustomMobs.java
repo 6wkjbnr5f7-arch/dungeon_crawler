@@ -218,9 +218,12 @@ public final class CustomMobs implements Listener {
     public void tick() {
         for (ActiveMob am : new ArrayList<>(active.values())) {
             if (!am.alive()) {
+                // Der Server kann einen Chunk kurz aus dem Spiel nehmen und gleich wieder aufnehmen
+                if (!am.entity.isDead() && ++am.paused < 40) continue;
                 finish(am);
                 continue;
             }
+            am.paused = 0;
             am.age++;
             if (am.model != null) am.model.follow(am.entity.getLocation(), am.entity.getBodyYaw());
             if (am.arena && plugin.arena().frozen()) { // vor dem Startsignal und nach dem Kampf
@@ -349,7 +352,8 @@ public final class CustomMobs implements Listener {
     @EventHandler
     public void onLoad(EntitiesLoadEvent e) {
         for (Entity ent : e.getEntities()) {
-            if (active.containsKey(ent.getUniqueId())) continue;
+            // Nicht gespeicherte stammen aus dieser Sitzung: Ihr Chunk war nur kurz außer Betrieb
+            if (!ent.isPersistent() || active.containsKey(ent.getUniqueId())) continue;
             if (Keys.str(ent, Keys.CUSTOM) != null || "model".equals(Keys.str(ent, Keys.SUMMON))) ent.remove();
         }
     }
